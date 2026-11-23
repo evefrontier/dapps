@@ -6,7 +6,13 @@ vi.mock('../../graphql/client', () => ({
 
 import { getEventsByType } from '../../graphql/client'
 import type { CharacterSummary } from '../../types'
-import { fetchCharacterDirectory, searchCharacters } from '../characters'
+import {
+  fetchCharacterDirectory,
+  resolveIndexedCharacters,
+  searchCharacters,
+  searchIndexedCharacters,
+} from '../characters'
+import { FENRIS_INDEXER_URL } from '../constants'
 
 // ============================================================================
 // GraphQL client mock helpers
@@ -224,6 +230,28 @@ describe('searchCharacters', () => {
     expect(searchCharacters(shared, WALLET_A, 0)).toEqual([])
   })
 
+  it("finds a name only on its wallet's most recent character", () => {
+    const older: CharacterSummary = {
+      characterId: `0x${'71'.repeat(32)}`,
+      name: 'Raudur',
+      keyId: '2112000427',
+      walletAddress: WALLET_A,
+    }
+    const newer: CharacterSummary = {
+      characterId: `0x${'72'.repeat(32)}`,
+      name: 'Raudur',
+      keyId: '2112000437',
+      walletAddress: WALLET_A,
+    }
+    expect(searchCharacters([older, ...characters, newer], 'ra')).toEqual([
+      newer,
+    ])
+    // A replaced character's old name no longer matches
+    expect(
+      searchCharacters([older, { ...newer, name: 'Renamed' }], 'raud'),
+    ).toEqual([])
+  })
+
   it('returns nothing for a wallet with no character', () => {
     expect(searchCharacters(characters, `0x${'99'.repeat(32)}`)).toEqual([])
   })
@@ -238,5 +266,282 @@ describe('searchCharacters', () => {
 
   it('caps the number of results', () => {
     expect(searchCharacters(characters, 'nova', 1)).toHaveLength(1)
+  })
+})
+
+// ============================================================================
+// searchIndexedCharacters
+// ============================================================================
+
+describe('searchIndexedCharacters', () => {
+  const fetchMock = vi.fn()
+
+  beforeEach(() => {
+    vi.stubGlobal('fetch', fetchMock)
+  })
+
+  afterEach(() => {
+    fetchMock.mockReset()
+    vi.unstubAllGlobals()
+    vi.unstubAllEnvs()
+  })
+
+  const respond = (body: unknown, ok = true, status = 200) =>
+    fetchMock.mockResolvedValue({ ok, status, json: async () => body })
+
+  const sentBody = () => JSON.parse(fetchMock.mock.calls[0]?.[1].body)
+
+  it('maps indexer characters to summaries', async () => {
+    respond({
+      data: {
+        characters: [
+          {
+            displayName: 'Grauz',
+            characterId: '0xc1',
+            characterAddress: '0xw1',
+          },
+          { displayName: null, characterId: '0xc2', characterAddress: '0xw2' },
+        ],
+      },
+    })
+
+    await expect(searchIndexedCharacters('rau')).resolves.toEqual([
+      { characterId: '0xc1', keyId: '', name: 'Grauz', walletAddress: '0xw1' },
+      { characterId: '0xc2', keyId: '', name: '', walletAddress: '0xw2' },
+    ])
+    expect(fetchMock.mock.calls[0]?.[0]).toBe(FENRIS_INDEXER_URL)
+  })
+
+  it('sends the trimmed query, tenant and limit', async () => {
+    respond({ data: { characters: [] } })
+
+    await searchIndexedCharacters('  rau ', { tenant: 'stillness', limit: 8 })
+
+    expect(sentBody().variables).toEqual({
+      search: 'rau',
+      tenantId: 'stillness',
+      limit: 8,
+    })
+  })
+
+  it('searches every tenant when none is given', async () => {
+    respond({ data: { characters: [] } })
+
+    await searchIndexedCharacters('rau')
+
+    expect(sentBody().variables).toEqual({
+      search: 'rau',
+      tenantId: null,
+      limit: 20,
+    })
+  })
+
+  it("uses the indexer of the tenant's world tier", async () => {
+    respond({ data: { characters: [] } })
+
+    await searchIndexedCharacters('rau', { tenant: 'utopia' })
+
+    expect(fetchMock.mock.calls[0]?.[0]).toBe(
+      'https://sui-indexer.uat.priv.evefrontier.com/graphql',
+    )
+  })
+
+  it('uses VITE_EVE_WORLD_TIER over the tenant', async () => {
+    vi.stubEnv('VITE_EVE_WORLD_TIER', 'test')
+    respond({ data: { characters: [] } })
+
+    await searchIndexedCharacters('rau', { tenant: 'stillness' })
+
+    expect(fetchMock.mock.calls[0]?.[0]).toBe(
+      'https://sui-indexer.test.priv.evefrontier.com/graphql',
+    )
+  })
+
+  it('uses VITE_FENRIS_INDEXER_URL when set', async () => {
+    vi.stubEnv('VITE_FENRIS_INDEXER_URL', 'http://localhost:9000/graphql')
+    respond({ data: { characters: [] } })
+
+    await searchIndexedCharacters('rau')
+
+    expect(fetchMock.mock.calls[0]?.[0]).toBe('http://localhost:9000/graphql')
+  })
+
+  it('never sends an empty query or an address', async () => {
+    await expect(searchIndexedCharacters('   ')).resolves.toEqual([])
+    await expect(searchIndexedCharacters('0xA1A1')).resolves.toEqual([])
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('throws on GraphQL errors', async () => {
+    respond({ errors: [{ message: 'bad search' }] })
+
+    await expect(searchIndexedCharacters('rau')).rejects.toThrow('bad search')
+  })
+
+  it('throws on an HTTP error', async () => {
+    respond({}, false, 502)
+
+    await expect(searchIndexedCharacters('rau')).rejects.toThrow('502')
+  })
+
+  it('leaves out characters with no id or wallet', async () => {
+    respond({
+      data: {
+        characters: [
+          {
+            displayName: 'NoWallet',
+            characterId: '0xc1',
+            characterAddress: null,
+          },
+          { displayName: 'NoId', characterId: null, characterAddress: '0xw2' },
+          {
+            displayName: 'Raudur',
+            characterId: '0xc3',
+            characterAddress: '0xw3',
+          },
+        ],
+      },
+    })
+
+    await expect(searchIndexedCharacters('rau')).resolves.toEqual([
+      { characterId: '0xc3', keyId: '', name: 'Raudur', walletAddress: '0xw3' },
+    ])
+  })
+
+  it("takes the in-game id from the indexer's itemId", async () => {
+    respond({
+      data: {
+        characters: [
+          {
+            displayName: 'Raudur',
+            characterId: '0xc1',
+            characterAddress: '0xw1',
+            itemId: '2112112313',
+            createdCheckpoint: 1,
+          },
+        ],
+      },
+    })
+
+    await expect(searchIndexedCharacters('rau')).resolves.toEqual([
+      {
+        characterId: '0xc1',
+        keyId: '2112112313',
+        name: 'Raudur',
+        walletAddress: '0xw1',
+      },
+    ])
+    expect(sentBody().query).toContain('itemId')
+  })
+
+  it("keeps only each wallet's most recently created character", async () => {
+    respond({
+      data: {
+        characters: [
+          {
+            displayName: 'Raudur',
+            characterId: '0xc1',
+            characterAddress: WALLET_A,
+            itemId: '2112000427',
+            createdCheckpoint: 100,
+          },
+          {
+            displayName: 'Other',
+            characterId: '0xc2',
+            characterAddress: WALLET_B,
+            itemId: '7',
+            createdCheckpoint: null,
+          },
+          {
+            displayName: 'Raudur',
+            characterId: '0xc3',
+            characterAddress: WALLET_A.toUpperCase().replace('0X', '0x'),
+            itemId: '2112000437',
+            createdCheckpoint: 200,
+          },
+        ],
+      },
+    })
+
+    const results = await searchIndexedCharacters('r')
+    expect(results.map((c) => c.keyId)).toEqual(['7', '2112000437'])
+  })
+})
+
+// ============================================================================
+// resolveIndexedCharacters
+// ============================================================================
+
+describe('resolveIndexedCharacters', () => {
+  const older: CharacterSummary = {
+    characterId: `0x${'71'.repeat(32)}`,
+    keyId: '2112000427',
+    name: 'Raudur',
+    walletAddress: WALLET_A,
+  }
+  const newer: CharacterSummary = {
+    characterId: `0x${'72'.repeat(32)}`,
+    keyId: '2112000437',
+    name: 'Raudur',
+    walletAddress: WALLET_A,
+  }
+  const directory = [older, ...characters, newer]
+  const fromIndexer = (character: CharacterSummary): CharacterSummary => ({
+    ...character,
+    keyId: '',
+  })
+
+  it("keeps each wallet's newest character, with its in-game id", () => {
+    expect(
+      resolveIndexedCharacters(
+        [fromIndexer(older), fromIndexer(newer)],
+        directory,
+      ),
+    ).toEqual([newer])
+  })
+
+  it('keeps the indexer order and name', () => {
+    const renamed = { ...fromIndexer(characters[1]!), name: 'Supernova II' }
+    expect(
+      resolveIndexedCharacters([renamed, fromIndexer(newer)], directory),
+    ).toEqual([{ ...renamed, keyId: '1' }, newer])
+  })
+
+  it('keeps a character the directory does not have yet, as given', () => {
+    // Created after the directory was fetched: newer than any it knows of
+    const unseen = {
+      ...newer,
+      characterId: `0x${'73'.repeat(32)}`,
+      keyId: '2112000500',
+    }
+    expect(resolveIndexedCharacters([unseen], directory)).toEqual([unseen])
+  })
+
+  it("keeps the indexer's in-game id over the directory's", () => {
+    const withItemId = { ...newer, keyId: '999' }
+    expect(resolveIndexedCharacters([withItemId], directory)).toEqual([
+      withItemId,
+    ])
+  })
+
+  it('leaves out a character whose wallet does not match the directory', () => {
+    const moved = { ...fromIndexer(newer), walletAddress: WALLET_B }
+    expect(resolveIndexedCharacters([moved], directory)).toEqual([])
+  })
+
+  it('matches ids ignoring case and leading zeros', () => {
+    const upper = {
+      ...fromIndexer(newer),
+      characterId: newer.characterId.toUpperCase().replace('0X', '0x'),
+    }
+    expect(resolveIndexedCharacters([upper], directory)).toEqual([
+      { ...upper, keyId: newer.keyId },
+    ])
+  })
+
+  it('keeps every result while the directory is empty', () => {
+    expect(
+      resolveIndexedCharacters([fromIndexer(older), fromIndexer(newer)], []),
+    ).toEqual([fromIndexer(older), fromIndexer(newer)])
   })
 })

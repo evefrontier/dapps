@@ -58,6 +58,34 @@ export function findLatestCharacterByWallet(
 }
 
 /**
+ * Drops characters that a newer character bound to the same wallet has
+ * replaced: of the characters on one wallet, only the most recent (see
+ * {@link findLatestCharacterByWallet}) is kept. A character whose wallet is not
+ * in `directory` is kept, since there is nothing to compare it with.
+ *
+ * @category Utilities - Access
+ * @param characters - Characters to filter, e.g. search results; order is kept
+ * @param directory - The character directory, in creation order
+ * @returns `characters` without the replaced ones
+ */
+export function withoutReplacedCharacters(
+  characters: CharacterSummary[],
+  directory: CharacterSummary[],
+): CharacterSummary[] {
+  const latest = new Map<string, string>()
+  for (const character of directory) {
+    latest.set(
+      normalizeSuiAddress(character.walletAddress),
+      normalizeSuiAddress(character.characterId),
+    )
+  }
+  return characters.filter((character) => {
+    const newest = latest.get(normalizeSuiAddress(character.walletAddress))
+    return !newest || newest === normalizeSuiAddress(character.characterId)
+  })
+}
+
+/**
  * All characters bound to a wallet, from the character directory. A wallet
  * can be bound to more than one character.
  *

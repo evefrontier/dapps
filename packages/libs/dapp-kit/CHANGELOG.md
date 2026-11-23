@@ -9,12 +9,17 @@
 - `VaultProvider` no longer reconnects on load with a non-silent `connectWallet` when `STORAGE_KEYS.CONNECTED` is set; a previous session is restored only by Mysten dapp-kit's own silent reconnect, so EVE Vault never prompts on load
 - `handleConnect` and `handleDisconnect` record the connection state only when the wallet call succeeds
 - add `shouldAutoConnect`, `AutoConnectState` and `WalletConnectionStatus`
+- `useCharacterSearch` takes `source`: `'events'` (default) searches the character directory as before; `'indexer'` sends each query, debounced and not retried, to the Fenris private indexer, without fetching the directory
+- add `searchIndexedCharacters`: searches names on the Fenris private indexer of the world tier (`getFenrisIndexerUrl`; `VITE_FENRIS_INDEXER_URL` overrides it, `FENRIS_INDEXER_URL` is the live fallback), with the in-game id from the indexer's `itemId` and only each wallet's newest character. Only the live tier's indexer has character search
+- add `resolveIndexedCharacters`, which drops indexer results that a newer character on the same wallet in the directory replaces, and `withoutReplacedCharacters`
 
 ### Patch Changes
 
 - Connect no longer opens a Slush wallet request: `dAppKit` is created with `slushWalletConfig: null`, so Mysten's Slush web wallet is not registered
 - `handleConnect` connects only the EVE Frontier Client Wallet or EVE Vault, never another wallet; with neither installed it opens the EVE Vault download page
 - add `pickConnectWallet` and `EVE_VAULT_DOWNLOAD_URL`
+- `searchCharacters` returns only each wallet's most recent character for a name search too, as it already did for a wallet address: an older character's name no longer matches
+- `useCharacterSearch` with `source: 'indexer'` no longer reports `isLoading` while `enabled` is false, and no longer searches a directory another caller has cached
 
 ## 0.2.0-alpha.3
 

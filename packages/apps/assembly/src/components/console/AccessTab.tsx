@@ -21,7 +21,7 @@ import {
   type ManifestSetupData,
 } from '@eveworld/ui-components'
 import { useQueryClient } from '@tanstack/react-query'
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
 
 import { useFlagVariant, useViewRole } from '../../flags'
 import { addController, removeController } from '../../functions/controllers'
@@ -35,6 +35,7 @@ import {
   waitForCachedRoster,
   waitForRoster,
 } from '../../functions/manifests'
+import { addSearchResults, addSearchSource, isLookupQuery } from './addSearch'
 import { characterCode } from './format'
 import { useControllerRows } from './useControllerRows'
 import { useManifests } from './useManifests'
@@ -45,6 +46,8 @@ const ADD_ERRORS = {
   invalidAddress: 'Enter a full 0x address: 0x and 64 hex digits.',
   unknownCharacter: 'No character is bound to this wallet.',
   alreadyController: 'Already a controller.',
+  unknownKeyId:
+    "This character's in-game id isn't known yet. Try again in a few minutes.",
 } as const
 
 const MAX_RESULTS = 8
@@ -59,15 +62,17 @@ const SUBSCRIPTION_WAIT_MS = 6_000
  * The Controllers list in Settings: the selected entity's controllers, in
  * on-chain order.
  * The shell and controllers both see the list, but only the shell edits it:
- * it adds a controller by pasting the wallet address bound to its character,
- * and removes any controller (the shell's own entry has no Remove).
+ * it adds a controller by pasting the wallet address bound to its character
+ * or by picking it from a name search, and removes any controller (the
+ * shell's own entry has no Remove).
  * Controllers get no Add or Remove. Neither does a shell that is only listed
  * on the attached manifest: only its author edits it. Visitors see nothing.
  *
  * A full wallet address typed or pasted shows the most recent character bound
- * to it, with its in-game id. With `assembly-controller-search` on, the field
- * also finds characters by name; picking a result fills in its wallet and
- * adds exactly that character.
+ * to it, with its in-game id. Any other text finds characters by name, in the
+ * character directory, or on the Fenris private indexer with
+ * `assembly-character-search-indexer` on; picking a result fills in its wallet
+ * and adds exactly that character.
  *
  * @returns React.JSX.Element, or null for visitors
  */
@@ -143,18 +148,43 @@ const AccessTab = React.memo((): React.JSX.Element | null => {
   const [manifestError, setManifestError] = useState<string | null>(null)
   const [confirmingDetach, setConfirmingDetach] = useState(false)
 
-  const searchOn = useFlagVariant('assembly-controller-search') === 'on'
+  const indexerOn = useFlagVariant('assembly-character-search-indexer') === 'on'
   const query = address.trim()
   const isWallet = isFullAddress(query)
-  // A full wallet address is always looked up; a name only with the flag on
-  const showResults =
-    addOpen &&
-    !picked &&
-    (isWallet || (searchOn && query.length >= 2 && !query.startsWith('0x')))
+  const showResults = addOpen && !picked && isLookupQuery(query)
+  const source = addSearchSource(query, indexerOn)
   const search = useCharacterSearch(showResults ? query : '', {
     enabled: isShell,
     limit: MAX_RESULTS,
+    source,
   })
+  // Recomputed only when the results or the directory change: the query
+  // matters only for the directory fallback after the indexer fails
+  const fallbackQuery = source === 'indexer' && search.error ? query : ''
+  const addSearch = useMemo(
+    () =>
+      addSearchResults({
+        source,
+        query: fallbackQuery,
+        search: {
+          results: search.results,
+          isLoading: search.isLoading,
+          error: search.error,
+        },
+        directory: characters,
+        directoryError: directoryError ?? null,
+        limit: MAX_RESULTS,
+      }),
+    [
+      source,
+      fallbackQuery,
+      search.results,
+      search.isLoading,
+      search.error,
+      characters,
+      directoryError,
+    ],
+  )
 
   if (!entity || !canManage) return null
 
@@ -366,6 +396,12 @@ const AccessTab = React.memo((): React.JSX.Element | null => {
         setAddError(ADD_ERRORS.alreadyController)
         return
       }
+      // Adding needs the in-game id; a character without one would fail on
+      // send
+      if (!picked.keyId) {
+        setAddError(ADD_ERRORS.unknownKeyId)
+        return
+      }
       add(picked)
       return
     }
@@ -473,7 +509,6 @@ const AccessTab = React.memo((): React.JSX.Element | null => {
               open: addOpen,
               onOpen: () => setAddOpen(true),
               onClose: closeAdd,
-              searchOn,
               value: address,
               onChange: (value) => {
                 setAddress(value)
@@ -490,12 +525,8 @@ const AccessTab = React.memo((): React.JSX.Element | null => {
               search: showResults
                 ? {
                     ...(isWallet && { emptyNote: ADD_ERRORS.unknownCharacter }),
-                    status: search.isLoading
-                      ? 'loading'
-                      : search.error
-                        ? 'error'
-                        : 'ready',
-                    candidates: candidates(search.results, {
+                    status: addSearch.status,
+                    candidates: candidates(addSearch.results, {
                       controllers,
                       shellId,
                       onPick: pick,

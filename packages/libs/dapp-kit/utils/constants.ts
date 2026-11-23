@@ -4,6 +4,7 @@
 
 import { TENANT_CONFIG, type TenantId } from '@evefrontier/wallet-core/tenant'
 import type { SuiGraphqlNetwork } from '../types'
+import { getWorldTier } from './mvr/worldTypes'
 
 export {
   getEveCoinType,
@@ -102,6 +103,34 @@ export const GRAPHQL_ENDPOINTS: Record<SuiGraphqlNetwork, string> = {
   testnet: 'https://graphql.testnet.sui.io/graphql',
   devnet: 'https://graphql.devnet.sui.io/graphql',
   mainnet: 'https://graphql.mainnet.sui.io/graphql',
+}
+
+/**
+ * The live tier's Fenris private indexer GraphQL endpoint, used for character
+ * search when the page's tier can't be resolved.
+ *  @category Constants
+ */
+export const FENRIS_INDEXER_URL =
+  'https://sui-indexer.live.priv.evefrontier.com/graphql'
+
+/**
+ * Resolve the Fenris private indexer endpoint: VITE_FENRIS_INDEXER_URL when
+ * set, otherwise the indexer of the page's world tier
+ * (`https://sui-indexer.<tier>.priv.evefrontier.com/graphql`, see
+ * {@link getWorldTier}), or {@link FENRIS_INDEXER_URL} when the tier can't be
+ * resolved.
+ * @param tenant - Tenant whose tier to use when VITE_EVE_WORLD_TIER is unset
+ * @returns The indexer's GraphQL endpoint URL
+ * @category Utilities - Config
+ */
+export function getFenrisIndexerUrl(tenant?: string): string {
+  const override = import.meta.env.VITE_FENRIS_INDEXER_URL
+  if (override) return override
+  try {
+    return `https://sui-indexer.${getWorldTier(tenant)}.priv.evefrontier.com/graphql`
+  } catch {
+    return FENRIS_INDEXER_URL
+  }
 }
 
 /**

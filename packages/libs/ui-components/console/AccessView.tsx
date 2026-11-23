@@ -27,8 +27,6 @@ export interface AddControllerForm {
   open: boolean
   onOpen: () => void
   onClose: () => void
-  /** Name search is on: the label and placeholder mention names. */
-  searchOn: boolean
   value: string
   onChange: (value: string) => void
   error: string | null
@@ -145,14 +143,12 @@ const AccessView = ({
                 noValidate
               >
                 <label htmlFor="add-wallet">
-                  {add.searchOn
-                    ? 'Wallet address or character name'
-                    : 'Wallet address'}
+                  Wallet address or character name
                   <input
                     id="add-wallet"
                     ref={input}
                     value={add.value}
-                    placeholder={add.searchOn ? '0x… or a name' : '0x…'}
+                    placeholder="0x… or a name"
                     autoComplete="off"
                     spellCheck={false}
                     aria-invalid={!!add.error}
