@@ -2,7 +2,6 @@ import type { EntityData } from '@evefrontier/dapp-kit'
 import { describe, expect, it, vi } from 'vitest'
 
 vi.mock('@evefrontier/dapp-kit', () => ({
-  Assemblies: { Assembly: 'Assembly' },
   SponsoredTransactionActions: { UPDATE_METADATA: 'update-metadata' },
   createLogger: () => ({ info: vi.fn(), error: vi.fn() }),
 }))
@@ -28,7 +27,7 @@ describe('updateMetadata', () => {
     expect(result).toEqual({ digest: '0xd4' })
     expect(send).toHaveBeenCalledWith({
       txAction: 'update-metadata',
-      assembly: { item_id: '1000000070926', type: 'Assembly' },
+      entityId: '1000000070926',
       metadata: details,
     })
   })

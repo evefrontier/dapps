@@ -1,25 +1,13 @@
 import {
-  Assemblies,
-  type AssemblyType,
   createLogger,
   type EntityData,
   type SendSponsoredTransactionFn,
   type SponsoredTransactionActions,
+  type SponsoredTransactionArgs,
   type SponsoredTransactionOutput,
 } from '@evefrontier/dapp-kit'
 
 const log = createLogger()
-
-/**
- * The sponsored transaction input still takes the old assembly shape; only
- * `item_id` and `type` are read from it.
- * TODO(wallet-core): pass the entity once sponsored transactions accept one.
- */
-const toSponsoredAssembly = (entity: EntityData): AssemblyType<Assemblies> =>
-  ({
-    item_id: entity.key.id,
-    type: Assemblies.Assembly,
-  }) as unknown as AssemblyType<Assemblies>
 
 /**
  * Sends one sponsored action on an entity, logging the attempt and its
@@ -27,28 +15,27 @@ const toSponsoredAssembly = (entity: EntityData): AssemblyType<Assemblies> =>
  *
  * @param txAction - The sponsored action
  * @param entity - The entity it acts on
- * @param metadata - The action's inputs
+ * @param actionFields - Action-specific fields (e.g. `metadata`, `on`)
  */
 export const sendEntityAction = async ({
   txAction,
   entity,
-  metadata,
   sendSponsoredTransaction,
+  ...actionFields
 }: {
   txAction: SponsoredTransactionActions
   entity: EntityData
-  metadata: Record<string, unknown>
   sendSponsoredTransaction: SendSponsoredTransactionFn
+  [key: string]: unknown
 }): Promise<SponsoredTransactionOutput> => {
-  log.info(`${txAction}: sending sponsored transaction`, metadata)
+  const payload = {
+    txAction,
+    entityId: entity.key.id,
+    ...actionFields,
+  } as unknown as SponsoredTransactionArgs
+  log.info(`${txAction}: sending sponsored transaction`, payload)
   try {
-    const result = await sendSponsoredTransaction({
-      txAction,
-      assembly: toSponsoredAssembly(entity),
-      // TODO(wallet-core): SponsoredTransactionMetadata has none of these
-      // actions' inputs yet
-      metadata: metadata as never,
-    })
+    const result = await sendSponsoredTransaction(payload)
     log.info('sponsored transaction result', result)
     return result
   } catch (error) {

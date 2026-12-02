@@ -70,7 +70,6 @@ export type {
 // Wallet Standard Extensions
 // =========================================
 export {
-  getAssemblyTypeApiString,
   getSponsoredTransactionFeature,
   walletSupportsSponsoredTransaction,
 } from './wallet'

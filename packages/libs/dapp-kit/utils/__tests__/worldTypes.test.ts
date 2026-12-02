@@ -9,7 +9,7 @@ import {
 
 // Dev deployment of world-contracts core, from the embedded MVR snapshot
 const DEV_CORE_PACKAGE_ID =
-  '0x0a4f1548929e834800da94990c419bc1ca63a836eeed517aada08788e2f00bca'
+  '0x8ab7d351118cf2c21db57dc4d10e397ba2e2d30d5d025f02cbe6817f2ae04092'
 
 describe('world type resolution', () => {
   afterEach(() => {

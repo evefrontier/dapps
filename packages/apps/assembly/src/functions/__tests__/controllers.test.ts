@@ -2,7 +2,6 @@ import type { EntityData } from '@evefrontier/dapp-kit'
 import { describe, expect, it, vi } from 'vitest'
 
 vi.mock('@evefrontier/dapp-kit', () => ({
-  Assemblies: { Assembly: 'Assembly' },
   createLogger: () => ({ info: vi.fn(), error: vi.fn() }),
 }))
 
@@ -22,7 +21,7 @@ describe('controller transactions', () => {
     expect(result).toEqual({ digest: '0xd1' })
     expect(send).toHaveBeenCalledWith({
       txAction: 'add-assembly-controller',
-      assembly: { item_id: '1000000070926', type: 'Assembly' },
+      entityId: '1000000070926',
       metadata: { characterId: '0xc1' },
     })
   })
