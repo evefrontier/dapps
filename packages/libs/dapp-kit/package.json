@@ -58,7 +58,7 @@
     "@vitest/ui": "4.1.12",
     "typedoc": "^0.28.20",
     "typedoc-plugin-markdown": "^4.14.1",
-    "typescript": "^6.0.3",
+    "typescript": "^7.0.2",
     "vite": "^8.4.0",
     "vite-plugin-svgr": "^5.2.0",
     "vitest": "^4.1.12"
