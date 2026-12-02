@@ -177,8 +177,12 @@ function getSponsoredSigner(
 function buildSponsoredPayload(
   args: UseSponsoredTransactionArgs,
 ): SponsoredTransactionInput {
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const { account: _account, tenant: _tenant, ...payload } = args
+  if (typeof payload.entityId !== 'string' || !/^\d+$/.test(payload.entityId)) {
+    throw new Error(
+      `entityId must be a uint64 decimal string; got "${String(payload.entityId)}"`,
+    )
+  }
   return payload as SponsoredTransactionInput
 }
 

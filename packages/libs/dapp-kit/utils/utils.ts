@@ -47,9 +47,7 @@ export const abbreviateAddress = (
  *
  * @example
  * ```typescript
- * const { assembly } = useSmartObject();
- * const { currentAccount } = useConnection();
- *
+ * // assembly is a DetailedAssemblyResponse from the World API
  * if (isOwner(assembly, currentAccount?.address)) {
  *   // Show owner-only actions
  * }
@@ -161,7 +159,7 @@ export const formatM3 = (quantity: string | bigint): number => {
  *
  * @example
  * ```typescript
- * const { assembly } = useSmartObject();
+ * // assembly is a DetailedAssemblyResponse from the World API
  * const dappUrl = getDappUrl(assembly);
  * if (dappUrl) {
  *   window.open(dappUrl, '_blank');

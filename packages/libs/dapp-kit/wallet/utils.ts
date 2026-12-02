@@ -63,9 +63,9 @@ export function walletSupportsSponsoredTransaction(wallet: {
  *   const sponsoredTx = getSponsoredTransactionFeature(currentWallet);
  *   if (sponsoredTx) {
  *     const result = await sponsoredTx({
- *       txAction: "online",
- *       chain: "sui:testnet",
- *       assembly: "0x123..."
+ *       txAction: "set-power-grid",
+ *       entityId: "42",
+ *       on: true,
  *     });
  *     console.log("Transaction digest:", result.digest);
  *   }

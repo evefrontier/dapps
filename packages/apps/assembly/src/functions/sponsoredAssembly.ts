@@ -2,12 +2,15 @@ import {
   createLogger,
   type EntityData,
   type SendSponsoredTransactionFn,
-  type SponsoredTransactionActions,
-  type SponsoredTransactionArgs,
+  type SponsoredTransactionInput,
   type SponsoredTransactionOutput,
 } from '@evefrontier/dapp-kit'
 
 const log = createLogger()
+
+type DistributiveOmit<T, K extends PropertyKey> = T extends unknown
+  ? Omit<T, K>
+  : never
 
 /**
  * Sends one sponsored action on an entity, logging the attempt and its
@@ -15,25 +18,21 @@ const log = createLogger()
  *
  * @param txAction - The sponsored action
  * @param entity - The entity it acts on
- * @param actionFields - Action-specific fields (e.g. `metadata`, `on`)
+ * @param action - Remaining action fields (e.g. `metadata`, `on`)
  */
 export const sendEntityAction = async ({
-  txAction,
   entity,
   sendSponsoredTransaction,
-  ...actionFields
-}: {
-  txAction: SponsoredTransactionActions
+  ...action
+}: DistributiveOmit<SponsoredTransactionInput, 'entityId'> & {
   entity: EntityData
   sendSponsoredTransaction: SendSponsoredTransactionFn
-  [key: string]: unknown
 }): Promise<SponsoredTransactionOutput> => {
-  const payload = {
-    txAction,
+  const payload: SponsoredTransactionInput = {
+    ...action,
     entityId: entity.key.id,
-    ...actionFields,
-  } as unknown as SponsoredTransactionArgs
-  log.info(`${txAction}: sending sponsored transaction`, payload)
+  }
+  log.info(`${payload.txAction}: sending sponsored transaction`, payload)
   try {
     const result = await sendSponsoredTransaction(payload)
     log.info('sponsored transaction result', result)

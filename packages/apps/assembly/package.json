@@ -34,7 +34,7 @@
     "@vitejs/plugin-react-swc": "^4.3.3",
     "@vitest/ui": "4.1.12",
     "babel-plugin-react-compiler": "^1.0.0",
-    "typescript": "^6.0.3",
+    "typescript": "^7.0.2",
     "vite": "^8.4.0",
     "vite-plugin-babel": "^1.7.3"
   },
