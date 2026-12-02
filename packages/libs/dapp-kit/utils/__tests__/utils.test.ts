@@ -1,8 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { Assemblies } from '../../types'
 import {
   abbreviateAddress,
-  assertAssemblyType,
   clickToCopy,
   findOwnerByAddress,
   formatDuration,
@@ -273,36 +271,6 @@ describe('findOwnerByAddress', () => {
 
   it('returns false when addresses differ', () => {
     expect(findOwnerByAddress('0xabc', '0xdef')).toBe(false)
-  })
-})
-
-describe('assertAssemblyType', () => {
-  it('returns false when assembly is null', () => {
-    expect(assertAssemblyType(null, Assemblies.SmartStorageUnit)).toBe(false)
-  })
-
-  it('returns false when assembly has no type', () => {
-    expect(assertAssemblyType({} as any, Assemblies.SmartStorageUnit)).toBe(
-      false,
-    )
-  })
-
-  it('returns true when assembly type matches', () => {
-    expect(
-      assertAssemblyType(
-        { type: Assemblies.SmartStorageUnit } as any,
-        Assemblies.SmartStorageUnit,
-      ),
-    ).toBe(true)
-  })
-
-  it('returns false when assembly type does not match', () => {
-    expect(
-      assertAssemblyType(
-        { type: Assemblies.SmartGate } as any,
-        Assemblies.SmartStorageUnit,
-      ),
-    ).toBe(false)
   })
 })
 

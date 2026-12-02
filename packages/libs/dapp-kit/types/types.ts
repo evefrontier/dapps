@@ -1,12 +1,4 @@
-import { Assemblies } from '@evefrontier/wallet-core/sponsored-transaction'
 import type { SUI_GRAPHQL_NETWORKS } from '../utils'
-import type {
-  DetailedAssemblyResponse,
-  GateModule,
-  NetworkNodeModule,
-  StorageModule,
-  TurretModule,
-} from './worldApiReturnTypes'
 
 // =========================================
 // Query Parameters
@@ -68,34 +60,6 @@ export interface Notify {
 // Assembly Types
 // =========================================
 
-/**
- * @category Types
- *
- * TODO: This typedoc is not working when re-exported from wallet-core
- */
-export { Assemblies } from '@evefrontier/wallet-core/sponsored-transaction'
-
-/** @category Types */
-export interface AssemblyProperties<T extends Assemblies>
-  extends DetailedAssemblyResponse {
-  type: T
-}
-
-/** @category Types */
-export type AssemblyType<T extends Assemblies> = {
-  [K in T]: K extends Assemblies.SmartStorageUnit
-    ? AssemblyProperties<K> & { storage: StorageModule }
-    : K extends Assemblies.SmartTurret
-      ? AssemblyProperties<K> & { turret: TurretModule }
-      : K extends Assemblies.SmartGate
-        ? AssemblyProperties<K> & { gate: GateModule }
-        : K extends Assemblies.NetworkNode
-          ? AssemblyProperties<K> & { networkNode: NetworkNodeModule }
-          : K extends Assemblies.Assembly
-            ? AssemblyProperties<K>
-            : never
-}[T]
-
 // =========================================
 // Character Related Types
 // =========================================
@@ -106,7 +70,6 @@ export interface DetailedSmartCharacterResponse {
   name: string
   id: string
   tribeId: number
-  smartAssemblies: Assemblies[]
   portrait: string
 }
 
