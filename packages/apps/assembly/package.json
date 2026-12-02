@@ -44,6 +44,7 @@
       "lint:fix",
       "ci:build",
       "deploy:devnet",
+      "test",
       "test:headless"
     ]
   }
