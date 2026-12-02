@@ -24,17 +24,17 @@ EVE Frontier Smart Assembly Base is a client-only dapp framework designed for se
 
 The dapp works out what the connected wallet may do with the assembly and shows only the controls for that. It does not explain the permission model on screen. This section does.
 
-| Can                                    | Visitor | Controller | Shell |
-| -------------------------------------- | :-----: | :--------: | :---: |
-| See state, power, fuel and modules     |   Yes   |    Yes     |  Yes  |
-| See who the shell is                   |   Yes   |    Yes     |  Yes  |
-| See the controller list                |    –    |    Yes     |  Yes  |
-| See airlock contents (items)           |    –    |    Yes     |  Yes  |
-| Switch the main breaker (power grid)   |    –    |    Yes     |  Yes  |
-| Switch module and generator breakers   |    –    |     –      |   –   |
-| Edit name, description and dapp URL    |    –    |    Yes     |  Yes  |
-| Add and remove controllers             |    –    |    Yes     |  Yes  |
-| Remove the shell from the list         |    –    |     –      |   –   |
+| Can                                  | Visitor | Controller | Shell |
+| ------------------------------------ | :-----: | :--------: | :---: |
+| See state, power, fuel and modules   |   Yes   |    Yes     |  Yes  |
+| See who the shell is                 |   Yes   |    Yes     |  Yes  |
+| See the controller list              |    –    |    Yes     |  Yes  |
+| See airlock contents (items)         |    –    |    Yes     |  Yes  |
+| Switch the main breaker (power grid) |    –    |    Yes     |  Yes  |
+| Switch module and generator breakers |    –    |     –      |   –   |
+| Edit name, description and dapp URL  |    –    |    Yes     |  Yes  |
+| Add and remove controllers           |    –    |    Yes     |  Yes  |
+| Remove the shell from the list       |    –    |     –      |   –   |
 
 How the role is worked out:
 

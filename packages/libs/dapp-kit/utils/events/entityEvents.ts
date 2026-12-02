@@ -105,8 +105,8 @@ export function isEventForEntity(
   if (typeof json !== 'object' || json === null) return false
   const fields = json as Record<string, unknown>
   return (
-    sameId(fields['entity_id'], entityId) ||
-    sameId(fields['from_entity_id'], entityId) ||
-    sameId(fields['to_entity_id'], entityId)
+    sameId(fields.entity_id, entityId) ||
+    sameId(fields.from_entity_id, entityId) ||
+    sameId(fields.to_entity_id, entityId)
   )
 }
