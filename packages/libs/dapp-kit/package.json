@@ -6,6 +6,11 @@
   "types": "./dist/index.d.ts",
   "author": "",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/evefrontier/dapps.git",
+    "directory": "packages/libs/dapp-kit"
+  },
   "type": "module",
   "files": [
     "dist"
