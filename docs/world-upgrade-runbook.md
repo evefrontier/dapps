@@ -45,7 +45,7 @@ diff <(git show HEAD:./$f | grep -oE '0x[0-9a-f]{64}[^"]*' | sort -u) \
 Update expected ids in `tests/tenant/index.unit.test.ts`, then bump `version` in
 `package.json`.
 
-**4. Publish wallet-core** to GitHub Packages.
+**4. Publish wallet-core** to npmjs.
 
 **5. Pin it in dapps**
 
