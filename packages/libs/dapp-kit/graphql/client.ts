@@ -1,15 +1,10 @@
-import { parseCharacterFromJson } from '../utils/character'
+import { GRAPHQL_CLIENT_ID, getSuiGraphqlEndpoint } from '../utils/constants'
 import {
-  GRAPHQL_CLIENT_ID,
-  getCharacterOwnerCapType,
-  getCharacterPlayerProfileType,
-  getSuiGraphqlEndpoint,
-} from '../utils/constants'
-import { createLogger } from '../utils/logger'
-import {
-  GET_CHARACTER_AND_OWNED_OBJECTS,
+  GET_ENTITY,
+  GET_EVENTS_BY_TYPE,
   GET_OBJECT_BY_ADDRESS,
-  GET_OBJECT_DYNAMICFIELD_CHARACTER_WITH_JSON,
+  GET_OBJECT_LATEST_VERSION,
+  GET_OBJECT_OWNER,
   GET_OBJECT_OWNER_AND_OWNED_OBJECTS_BY_TYPE,
   GET_OBJECT_OWNER_AND_OWNED_OBJECTS_WITH_JSON,
   GET_OBJECT_WITH_DYNAMIC_FIELDS,
@@ -17,31 +12,26 @@ import {
   GET_OBJECTS_BY_TYPE,
   GET_OWNED_OBJECTS_BY_PACKAGE,
   GET_OWNED_OBJECTS_BY_TYPE,
-  GET_SINGLETON_CONFIG_OBJECT_BY_TYPE,
   GET_SINGLETON_OBJECT_BY_TYPE,
-  GET_WALLET_CHARACTERS,
+  GET_TABLE_ENTRIES,
 } from './queries'
 import type {
-  CharacterInfo,
-  DynamicFieldNode,
-  GetCharacterAndOwnedObjectsResponse,
-  GetObjectAndCharacterOwnerResponse,
+  GetEntityResponse,
+  GetEventsByTypeResponse,
   GetObjectByAddressResponse,
+  GetObjectLatestVersionResponse,
   GetObjectOwnerAndOwnedObjectsResponse,
   GetObjectOwnerAndOwnedObjectsWithJsonResponse,
+  GetObjectOwnerResponse,
   GetObjectResponse,
   GetObjectsByTypeResponse,
   GetObjectWithJsonResponse,
   GetOwnedObjectsByPackageResponse,
   GetOwnedObjectsByTypeResponse,
-  GetSingletonConfigObjectByTypeResponse,
   GetSingletonObjectByTypeResponse,
-  GetWalletCharactersResponse,
+  GetTableEntriesResponse,
   GraphQLResponse,
-  RawSuiObjectData,
 } from './types'
-
-const log = createLogger()
 
 /**
  * Execute a GraphQL query against the Sui blockchain endpoint.
@@ -147,6 +137,80 @@ export async function getObjectWithDynamicFields(objectId: string) {
 }
 
 /**
+ * Fetch a world entity: latest version, contents, and a page of its dynamic
+ * fields (components and action maps).
+ *
+ * Layout sections and inventory item tables nested in component values are
+ * resolved inline, up to `tableFirst` entries each. Page the rest with
+ * {@link getTableEntries} using the table id from the component JSON.
+ *
+ * @category GraphQL Client
+ * @param address - The entity's Sui object ID
+ * @param options - Pagination options
+ * @param options.cursor - Cursor for the next page of the entity's dynamicFields
+ * @param options.tableFirst - Max entries per nested table (default: 50)
+ * @returns Promise resolving to the entity's version, contents and dynamic fields
+ */
+export async function getEntity(
+  address: string,
+  options?: { cursor?: string; tableFirst?: number },
+) {
+  return executeGraphQLQuery<GetEntityResponse>(GET_ENTITY, {
+    address,
+    cursor: options?.cursor ?? null,
+    table_first: options?.tableFirst ?? 50,
+  })
+}
+
+/**
+ * Fetch one page of a Move table's entries by the table's UID.
+ *
+ * @category GraphQL Client
+ * @param tableId - The table's UID (e.g. a Layout's `inner.sections.id`)
+ * @param options - Pagination options
+ * @param options.first - Number of entries per page (default: 50)
+ * @param options.after - Cursor for the next page
+ * @returns Promise resolving to a page of table entries
+ */
+export async function getTableEntries(
+  tableId: string,
+  options?: { first?: number; after?: string },
+) {
+  return executeGraphQLQuery<GetTableEntriesResponse>(GET_TABLE_ENTRIES, {
+    address: tableId,
+    first: options?.first ?? 50,
+    after: options?.after ?? null,
+  })
+}
+
+/**
+ * Fetch only an object's latest version, to detect changes cheaply.
+ *
+ * @category GraphQL Client
+ * @param address - The Sui object ID
+ * @returns Promise resolving to the latest version node
+ */
+export async function getObjectLatestVersion(address: string) {
+  return executeGraphQLQuery<GetObjectLatestVersionResponse>(
+    GET_OBJECT_LATEST_VERSION,
+    { address },
+  )
+}
+
+/**
+ * Fetch an object's owner.
+ *
+ * @category GraphQL Client
+ * @param address - The Sui object ID
+ * @returns Promise resolving to the owner (`__typename` plus address when owned)
+ */
+export async function getObjectOwner(address: string) {
+  return executeGraphQLQuery<GetObjectOwnerResponse>(GET_OBJECT_OWNER, {
+    address,
+  })
+}
+
+/**
  * Fetch a Sui object with JSON-decoded contents.
  *
  * This is the most common way to fetch object data when you need
@@ -188,6 +252,7 @@ export async function getObjectWithJson(address: string) {
  * );
  * const ownerAddress = result.data?.object?.owner?.address?.address;
  * ```
+ * @deprecated Walks `object.owner`, which is empty for shared `Entity` objects. Find a wallet's entities with {@link getOwnedObjectsByType} on the `AccessCap` type instead.
  */
 export async function getObjectOwnerAndOwnedObjectsByType(
   objectAddress: string,
@@ -212,6 +277,7 @@ export async function getObjectOwnerAndOwnedObjectsByType(
  * @param objectAddress - The Sui object address
  * @param ownedObjectType - Optional type filter for owned objects
  * @returns Promise resolving to owner info and owned objects (JSON format)
+ * @deprecated Walks `object.owner`, which is empty for shared `Entity` objects. Find a wallet's entities with {@link getOwnedObjectsByType} on the `AccessCap` type instead.
  */
 export async function getObjectOwnerAndOwnedObjectsWithJson(
   objectAddress: string,
@@ -222,27 +288,6 @@ export async function getObjectOwnerAndOwnedObjectsWithJson(
     {
       object: objectAddress,
       owned_object_type: ownedObjectType,
-    },
-  )
-}
-
-/**
- * Get an assembly object and resolve its owner character.
- *
- * This is a specialized query for EVE Frontier assemblies that
- * follows the owner_cap_id to resolve the owning character.
- *
- * @category GraphQL Client
- * @param objectAddress - The assembly object address
- * @returns Promise resolving to assembly and character data
- * @internal
- */
-export async function getObjectAndCharacterOwner(objectAddress: string) {
-  return executeGraphQLQuery<GetObjectAndCharacterOwnerResponse>(
-    GET_OBJECT_DYNAMICFIELD_CHARACTER_WITH_JSON,
-    {
-      objectId: objectAddress,
-      characterOwnerType: getCharacterOwnerCapType(),
     },
   )
 }
@@ -314,38 +359,6 @@ export async function getOwnedObjectsByPackage(
 }
 
 /**
- * Get all characters owned by a wallet
- * Returns the most recent character owned by the wallet
- *
- * @category GraphQL Client
- */
-export async function getWalletCharacters(wallet: string) {
-  return executeGraphQLQuery<GetWalletCharactersResponse>(
-    GET_WALLET_CHARACTERS,
-    {
-      owner: wallet,
-      characterPlayerProfileType: getCharacterPlayerProfileType(),
-    },
-  )
-}
-
-/**
- * Get all characters owned by a wallet
- * Returns the characters owned by the wallet
- *
- * @category GraphQL Client
- */
-export async function getCharacterAndOwnedObjects(wallet: string) {
-  return executeGraphQLQuery<GetCharacterAndOwnedObjectsResponse>(
-    GET_CHARACTER_AND_OWNED_OBJECTS,
-    {
-      owner: wallet,
-      characterPlayerProfileType: getCharacterPlayerProfileType(),
-    },
-  )
-}
-
-/**
  * Get a singleton object by its Move type.
  *
  * Useful for global/singleton objects where there's only one instance
@@ -366,47 +379,6 @@ export async function getSingletonObjectByType(objectType: string) {
     GET_SINGLETON_OBJECT_BY_TYPE,
     {
       object_type: objectType,
-    },
-  )
-}
-
-/**
- * Get a singleton config object by its Move type and table name, with dynamic fields.
- *
- * Used for on-chain config singletons (e.g. EnergyConfig, FuelConfig) that expose
- * a table of key/value entries via dynamic fields. Returns the first object's full
- * response including contents.extract...addressAt.dynamicFields.nodes.
- *
- * @category GraphQL Client
- * @param objectType - The full Move type string (e.g. from getEnergyConfigType())
- * @param tableName - The table path for extract (e.g. "assembly_energy", "fuel_efficiency")
- * @param options - Pagination options
- * @param options.after - Cursor for the next page of dynamicFields (table can grow unbounded)
- * @returns Promise resolving to the GraphQL response with objects.nodes[0] and dynamicFields.nodes/pageInfo
- *
- * @example Paginated fetch
- * ```typescript
- * let cursor: string | undefined;
- * const nodes = [];
- * do {
- *   const result = await getSingletonConfigObjectByType(getEnergyConfigType(), "assembly_energy", { after: cursor });
- *   const dynamicFields = result.data?.objects?.nodes[0]?.asMoveObject?.contents?.extract?.extract?.asAddress?.addressAt?.dynamicFields;
- *   nodes.push(...(dynamicFields?.nodes ?? []));
- *   cursor = dynamicFields?.pageInfo?.hasNextPage ? dynamicFields?.pageInfo?.endCursor : undefined;
- * } while (cursor);
- * ```
- */
-export async function getSingletonConfigObjectByType(
-  objectType: string,
-  tableName: string,
-  options?: { after?: string },
-) {
-  return executeGraphQLQuery<GetSingletonConfigObjectByTypeResponse>(
-    GET_SINGLETON_CONFIG_OBJECT_BY_TYPE,
-    {
-      object_type: objectType,
-      table_name: tableName,
-      after: options?.after,
     },
   )
 }
@@ -451,142 +423,25 @@ export async function getObjectsByType(
 }
 
 /**
- * Fetch an EVE Frontier assembly and its owner character in one call.
+ * Get events of a Move event type with pagination, oldest first.
  *
- * This is the primary function for loading assembly data in dApps.
- * It fetches the assembly's Move object data, dynamic fields, and
- * resolves the owner character through the ownership chain.
+ * Use with caution as this may return many results. Event fields cannot be
+ * filtered on, so callers page through every event of the type.
  *
  * @category GraphQL Client
- * @param assemblyId - The assembly's Sui object ID
- * @returns Promise resolving to:
- *   - `moveObject` - The assembly's Move object data with JSON contents and dynamic fields
- *   - `character` - The owner character info (id, name, address, tribeId, characterId)
- *
- * @example Basic usage
- * ```typescript
- * const { moveObject, character } = await getAssemblyWithOwner("0x123...");
- *
- * if (moveObject) {
- *   console.log("Assembly data:", moveObject.contents.json);
- *   console.log("Dynamic fields:", moveObject.dynamicFields?.nodes);
- * }
- *
- * if (character) {
- *   console.log("Owner:", character.name);
- * }
- * ```
- *
- * @example Transform to typed Assembly
- * ```typescript
- * import { transformToAssembly } from '@evefrontier/dapp-kit';
- *
- * const { moveObject, character } = await getAssemblyWithOwner(assemblyId);
- * const assembly = await transformToAssembly(assemblyId, moveObject, { character });
- * console.log(assembly.name, assembly.type, assembly.state);
- * ```
- *
- * @see {@link transformToAssembly} for converting raw data to typed Assembly
+ * @param eventType - The full Move event type string
+ * @param options - Pagination options
+ * @param options.first - Number of results per page (default: 50)
+ * @param options.after - Cursor for next page
+ * @returns Promise resolving to paginated event list
  */
-export async function getAssemblyWithOwner(assemblyId: string): Promise<{
-  moveObject: {
-    contents: {
-      json: Record<string, unknown>
-      type?: { repr: string }
-    }
-    dynamicFields?: {
-      nodes: DynamicFieldNode[]
-    }
-  } | null
-  assemblyOwner: CharacterInfo | null
-  energySource: RawSuiObjectData | null
-  destinationGate: RawSuiObjectData | null
-}> {
-  try {
-    const result = await getObjectAndCharacterOwner(assemblyId)
-
-    if (!result.data?.object?.asMoveObject) {
-      log.warn('[DappKit] getAssemblyWithOwner: Assembly not found')
-      return {
-        moveObject: null,
-        assemblyOwner: null,
-        energySource: null,
-        destinationGate: null,
-      }
-    }
-
-    const moveObject = result.data.object.asMoveObject
-
-    const dynamicFields = moveObject.dynamicFields
-
-    // Extract character info from the owner chain
-    let characterInfo: CharacterInfo | null = null
-
-    const characterMoveObject =
-      moveObject.contents.extract?.asAddress?.asObject?.asMoveObject?.owner
-        ?.address?.objects?.nodes[0]?.contents?.authorizedObj?.asAddress
-        ?.asObject?.asMoveObject
-
-    if (!characterMoveObject?.contents?.json) {
-      log.warn('[DappKit] getAssemblyWithOwner: Character not found')
-      return {
-        moveObject: result.data?.object?.asMoveObject,
-        assemblyOwner: null,
-        energySource: null,
-        destinationGate: null,
-      }
-    }
-
-    const characterJson = characterMoveObject?.contents.json
-    characterInfo = parseCharacterFromJson(characterJson)
-    if (!characterInfo) {
-      log.warn(
-        '[DappKit] getAssemblyWithOwner: Could not extract character JSON from owner chain',
-      )
-    }
-
-    const energySourceMoveObject =
-      moveObject.contents.energySource?.asAddress?.asObject?.asMoveObject
-
-    if (!energySourceMoveObject?.contents?.json) {
-      log.warn('[DappKit] getAssemblyWithOwner: Energy source not found')
-    }
-
-    const destinationGateMoveObject =
-      moveObject.contents.destinationGate?.asAddress?.asObject?.asMoveObject
-
-    const energySourceJson = energySourceMoveObject?.contents
-      ?.json as unknown as RawSuiObjectData | null
-    const destinationGateJson = destinationGateMoveObject?.contents
-      ?.json as unknown as RawSuiObjectData | null
-
-    if (!energySourceJson) {
-      log.warn(
-        '[DappKit] getAssemblyWithOwner: Energy source not found. Object might be a network node.',
-      )
-    }
-
-    const moveObjectWithDynamicFields = {
-      contents: {
-        json: moveObject.contents.json,
-        type: moveObject.contents.type,
-      },
-      ...(dynamicFields ? { dynamicFields } : {}),
-    }
-
-    return {
-      moveObject: moveObjectWithDynamicFields,
-      assemblyOwner: characterInfo,
-      energySource: energySourceJson ?? null,
-      destinationGate: destinationGateJson ?? null,
-    }
-  } catch (error) {
-    log.error('[DappKit] getAssemblyWithOwner error:', error)
-    return {
-      moveObject: null,
-      assemblyOwner: null,
-      energySource: null,
-      destinationGate: null,
-    }
-  }
+export async function getEventsByType(
+  eventType: string,
+  options?: { first?: number; after?: string },
+): Promise<GraphQLResponse<GetEventsByTypeResponse>> {
+  return executeGraphQLQuery<GetEventsByTypeResponse>(GET_EVENTS_BY_TYPE, {
+    event_type: eventType,
+    first: options?.first ?? 50,
+    after: options?.after,
+  })
 }

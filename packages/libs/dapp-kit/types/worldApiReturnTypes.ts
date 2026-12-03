@@ -1,6 +1,5 @@
 import type { MoveObjectData, RawSuiObjectData } from '../graphql/types'
-import type { TransformOptions } from '../utils'
-import { Assemblies, type DatahubGameInfo, State } from './types'
+import { type DatahubGameInfo, State } from './types'
 
 // =========================================
 // Inventory Related Types
@@ -117,7 +116,7 @@ export interface SmartCharacterResponse {
 export interface SmartAssemblyResponse {
   id: string
   item_id: number
-  type: Assemblies
+  type: string
   typeDetails?: DatahubGameInfo
   name: string
   state: State
@@ -128,7 +127,6 @@ export interface SmartAssemblyResponse {
   energyUsage: number
   typeId: number
   _raw?: MoveObjectData
-  _options?: TransformOptions
 }
 
 /** @category Types */

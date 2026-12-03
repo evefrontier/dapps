@@ -1,6 +1,7 @@
-import type { EventTransport } from '@evefrontier/dapp-kit'
+import type { UpdateTransport } from '@evefrontier/dapp-kit'
 import { useStringFlagValue } from '@openfeature/react-sdk'
 import { FLAG_DEFINITIONS, type FlagKey } from './config'
+import { resolveUpdateTransport } from './updateTransport'
 
 /**
  * Read a flag's resolved variant value, typed to the registry keys.
@@ -8,7 +9,7 @@ import { FLAG_DEFINITIONS, type FlagKey } from './config'
  * The default is taken from the registry so a component always renders sensibly
  * even before the provider is ready. This is the one-liner future flags reuse:
  *
- *   const transport = useFlagVariant('eve-frontier-assembly-event-transport')
+ *   const viewAs = useFlagVariant('assembly-view-as')
  */
 export function useFlagVariant<K extends FlagKey>(key: K): string {
   const def = FLAG_DEFINITIONS[key]
@@ -18,12 +19,9 @@ export function useFlagVariant<K extends FlagKey>(key: K): string {
 }
 
 /**
- * The real-time event transport selected by the
- * `eve-frontier-assembly-event-transport` flag, narrowed to dapp-kit's
- * `EventTransport`. Anything other than `sse` resolves to `grpc`.
+ * How the selected Assembly is kept up to date, from the
+ * `assembly-update-transport` flag: `subscription` unless it is `polling`.
  */
-export function useEventTransport(): EventTransport {
-  return useFlagVariant('eve-frontier-assembly-event-transport') === 'sse'
-    ? 'sse'
-    : 'grpc'
+export function useUpdateTransport(): UpdateTransport {
+  return resolveUpdateTransport(useFlagVariant('assembly-update-transport'))
 }

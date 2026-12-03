@@ -12,10 +12,7 @@ export type {
   SponsoredTransactionOutput,
 } from './features'
 // Feature definitions and types
-export {
-  getAssemblyTypeApiString,
-  supportsSponsoredTransaction,
-} from './features'
+export { supportsSponsoredTransaction } from './features'
 
 // Utility functions
 export {

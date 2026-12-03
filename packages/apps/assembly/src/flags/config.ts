@@ -31,21 +31,53 @@ export type FlagDefinition = {
 }
 
 export const FLAG_DEFINITIONS = {
-  'eve-frontier-assembly-event-transport': {
+  'assembly-view-as': {
     description:
-      'Real-time event transport feeding optimistic updates: grpc (fullnode checkpoint stream) or sse (GraphQL subscription).',
-    variants: { grpc: 'grpc', sse: 'sse' },
-    defaultVariant: 'grpc',
+      'Dev and test builds only: show the console as a visitor, controller or shell, whatever wallet is connected. Display only; transactions still use the real wallet.',
+    variants: {
+      actual: 'actual',
+      visitor: 'visitor',
+      controller: 'controller',
+      shell: 'shell',
+    },
+    defaultVariant: 'actual',
   },
-  'assembly-dapp-index-fallback': {
+  'assembly-controller-search': {
     description:
-      'Fall back to Dapp Index for an assembly with no custom dapp of its own. No effect unless VITE_DAPP_INDEX_URL is set for this environment.',
+      'Access tab: find a character to add by name instead of pasting its wallet address. Picking a result fills in its wallet and adds that character.',
+    variants: { on: 'on', off: 'off' },
+    defaultVariant: 'off',
+  },
+  'assembly-edit-without-metadata': {
+    description:
+      'Identity panel: show Edit details to the shell and controllers even when the Assembly has no Metadata component, starting from empty details. Saving then fails on chain, since metadata::edit needs the component.',
+    variants: { on: 'on', off: 'off' },
+    defaultVariant: 'off',
+  },
+  'assembly-update-transport': {
+    description:
+      'How the console keeps the Assembly up to date. subscription: refetch when the GraphQL subscription endpoint reports an inventory or power event for it, with slow polling as a backstop, falling back to polling if the subscription fails. polling: poll every 15 s only.',
+    variants: { subscription: 'subscription', polling: 'polling' },
+    defaultVariant: 'subscription',
+  },
+  'assembly-show-dapp': {
+    description:
+      'Dev and test builds only: always show the Dapp tab, even when the Assembly has no dapp URL (it then shows a placeholder).',
     variants: { on: 'on', off: 'off' },
     defaultVariant: 'off',
   },
 } satisfies Record<string, FlagDefinition>
 
 export type FlagKey = keyof typeof FLAG_DEFINITIONS
+
+/**
+ * Whether this build shows the flag panel and honours its overrides
+ * (VITE_SHOW_FLAG_PANEL=true). Kept out of FlagDevPanel, which imports
+ * provider.tsx: provider calls this at module load.
+ */
+export function isPanelEnabled(): boolean {
+  return import.meta.env.VITE_SHOW_FLAG_PANEL === 'true'
+}
 
 /** Local-only overrides set through the dev panel, persisted across reloads. */
 export type FlagOverrides = Partial<Record<FlagKey, string>>

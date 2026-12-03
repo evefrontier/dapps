@@ -26,16 +26,16 @@ packages/
 │   └── assembly/            # Smart Assembly dApp (@eveworld/assembly)
 └── libs/                    # Shared libraries
     ├── dapp-kit/            # Core SDK (@evefrontier/dapp-kit)
-    └── ui-components/       # Shared UI components (@eveworld/ui-components)
+    └── ui-components/       # Grid console UI kit (@eveworld/ui-components)
 ```
 
 ### Key Packages
 
-| Package | Description | Main Exports |
-|---------|-------------|--------------|
-| `@evefrontier/dapp-kit` | Core React hooks, providers, GraphQL client, and utilities | `EveFrontierProvider`, `useSmartObject`, `useConnection` |
-| `@eveworld/ui-components` | Reusable EVE-styled React components | `EveButton`, `EveLayout`, `Header` |
-| `@eveworld/assembly` | Smart Assembly management dApp | Application entry point |
+| Package                   | Description                                                                      | Main Exports                                             |
+| ------------------------- | -------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| `@evefrontier/dapp-kit`   | Core React hooks, providers, GraphQL client, and utilities                       | `EveFrontierProvider`, `useSmartObject`, `useConnection` |
+| `@eveworld/ui-components` | The grid console's UI kit: views, primitives and `console.css`, with plain props | `ConsoleView`, `GridView`, `ToastView`                   |
+| `@eveworld/assembly`      | Smart Assembly management dApp                                                   | Application entry point                                  |
 
 ### dapp-kit Internal Structure
 
@@ -74,15 +74,25 @@ packages/libs/dapp-kit/
 The `EveFrontierProvider` wraps the application with necessary context providers in a specific order:
 
 ```tsx
-<QueryClientProvider>        {/* React Query for async state */}
-  <DAppKitProvider>        {/* Sui blockchain client */}
-      <VaultProvider>        {/* EVE wallet configuration */}
-        <SmartObjectProvider> {/* Smart object data via GraphQL */}
-          <NotificationProvider> {/* User notifications */}
-            {children}
-          </NotificationProvider>
-        </SmartObjectProvider>
-      </VaultProvider>
+;<QueryClientProvider>
+  {' '}
+  {/* React Query for async state */}
+  <DAppKitProvider>
+    {' '}
+    {/* Sui blockchain client */}
+    <VaultProvider>
+      {' '}
+      {/* EVE wallet configuration */}
+      <SmartObjectProvider>
+        {' '}
+        {/* Smart object data via GraphQL */}
+        <NotificationProvider>
+          {' '}
+          {/* User notifications */}
+          {children}
+        </NotificationProvider>
+      </SmartObjectProvider>
+    </VaultProvider>
   </DAppKitProvider>
 </QueryClientProvider>
 ```
@@ -100,12 +110,12 @@ Custom hooks follow consistent patterns:
 ```tsx
 // Good - hook uses context and returns typed data
 export const useSmartObject = () => {
-  const context = useContext(SmartObjectContext);
+  const context = useContext(SmartObjectContext)
   if (!context) {
-    throw new Error("useSmartObject must be used within SmartObjectProvider");
+    throw new Error('useSmartObject must be used within SmartObjectProvider')
   }
-  return context;
-};
+  return context
+}
 ```
 
 **Review Checklist:**
@@ -122,13 +132,13 @@ The `@mysten/sui` package uses subpath exports. Always import from specific subp
 
 ```tsx
 // Good - specific subpath imports
-import { bcs } from "@mysten/sui/bcs";
-import { deriveObjectID } from "@mysten/sui/utils";
-import { getFullnodeUrl } from "@mysten/sui/client";
-import { Transaction } from "@mysten/sui/transactions";
+import { bcs } from '@mysten/sui/bcs'
+import { deriveObjectID } from '@mysten/sui/utils'
+import { getFullnodeUrl } from '@mysten/sui/client'
+import { Transaction } from '@mysten/sui/transactions'
 
 // Bad - main entry point doesn't export these
-import { bcs, deriveObjectID } from "@mysten/sui";  // Won't work!
+import { bcs, deriveObjectID } from '@mysten/sui' // Won't work!
 ```
 
 ### BCS Serialization
@@ -136,19 +146,19 @@ import { bcs, deriveObjectID } from "@mysten/sui";  // Won't work!
 Use BCS for serializing data for derived object calculations:
 
 ```tsx
-import { bcs } from "@mysten/sui/bcs";
+import { bcs } from '@mysten/sui/bcs'
 
 // Define struct matching Move struct
-const TenantItemIdBcs = bcs.struct("TenantItemId", {
+const TenantItemIdBcs = bcs.struct('TenantItemId', {
   item_id: bcs.u64(),
   tenant: bcs.string(),
-});
+})
 
 // Serialize for key derivation
 const key = TenantItemIdBcs.serialize({
   item_id: itemId,
   tenant: tenant,
-}).toBytes();
+}).toBytes()
 ```
 
 ### Derived Object IDs
@@ -156,13 +166,13 @@ const key = TenantItemIdBcs.serialize({
 Use `deriveObjectID` with registry lookups for deterministic object ID derivation:
 
 ```tsx
-import { deriveObjectID } from "@mysten/sui/utils";
+import { deriveObjectID } from '@mysten/sui/utils'
 
 const objectId = deriveObjectID(
-  registryAddress,                    // Parent object ID
+  registryAddress, // Parent object ID
   `${PACKAGE_ID}::module::StructType`, // Full type path
-  serializedKey                       // BCS serialized key bytes
-);
+  serializedKey, // BCS serialized key bytes
+)
 ```
 
 **Review Checklist:**
@@ -190,14 +200,14 @@ export const GET_OBJECT_BY_ADDRESS = `
       asMoveObject { contents { json } }
     }
   }
-`;
+`
 
 // client.ts - Typed execution function
 export async function getObjectByAddress(address: string) {
   return executeGraphQLQuery<GetObjectByAddressResponse>(
     GET_OBJECT_BY_ADDRESS,
-    { address }
-  );
+    { address },
+  )
 }
 ```
 
@@ -215,11 +225,11 @@ Use Vite's `import.meta.env` for environment-specific configuration:
 
 ```tsx
 // Access environment variables
-const endpoint = import.meta.env.VITE_GRAPHQL_ENDPOINT;
+const endpoint = import.meta.env.VITE_GRAPHQL_ENDPOINT
 
 // Type definitions in vite-env.d.ts
 interface ImportMetaEnv {
-  readonly VITE_GRAPHQL_ENDPOINT: string;
+  readonly VITE_GRAPHQL_ENDPOINT: string
 }
 ```
 
@@ -229,16 +239,16 @@ Configuration values are accessed via getter functions in `utils/constants.ts` t
 
 ```tsx
 // Environment-based configuration (requires VITE_* env vars)
-import { 
-  getSuiGraphqlEndpoint,    // reads VITE_SUI_GRAPHQL_ENDPOINT
-  getEveWorldPackageId,     // reads VITE_EVE_WORLD_PACKAGE_ID
-  getCharacterOwnerCapType, // derived from package ID
-  getObjectRegistryType,    // derived from package ID
-} from "@evefrontier/dapp-kit";
+import {
+  getSuiGraphqlEndpoint, // GraphQL endpoint for the network
+  getWorldTier, // VITE_EVE_WORLD_TIER, else the tenant's tier
+  getWorldType, // e.g. getWorldType('core::entity_key::EntityKey', tenant)
+  getWorldPackageId, // e.g. getWorldPackageId('core', tenant)
+} from '@evefrontier/dapp-kit'
 
 // Usage
-const endpoint = getSuiGraphqlEndpoint();
-const packageId = getEveWorldPackageId();
+const endpoint = getSuiGraphqlEndpoint()
+const corePackageId = getWorldPackageId('core', tenant)
 
 // In-game item type IDs (static constants)
 export enum TYPEIDS {
@@ -253,7 +263,7 @@ export enum TYPEIDS {
 ```bash
 # .env
 VITE_SUI_GRAPHQL_ENDPOINT=https://graphql.testnet.sui.io/graphql
-VITE_EVE_WORLD_PACKAGE_ID=0x...
+VITE_EVE_WORLD_TIER=dev               # Optional: overrides the tenant's world tier
 VITE_OBJECT_ID=                      # Optional: override assembly Sui object ID from env
 ```
 
@@ -287,9 +297,9 @@ export const ERRORS: Record<number | string, ErrorType> = {
 Use pattern matching to identify error types:
 
 ```tsx
-import { parseErrorFromMessage } from "@evefrontier/dapp-kit";
+import { parseErrorFromMessage } from '@evefrontier/dapp-kit'
 
-const { code, name } = parseErrorFromMessage(error.message);
+const { code, name } = parseErrorFromMessage(error.message)
 ```
 
 ### User Notifications
@@ -297,13 +307,13 @@ const { code, name } = parseErrorFromMessage(error.message);
 Use the `NotificationProvider` for user-facing errors:
 
 ```tsx
-const { notify } = useNotification();
+const { notify } = useNotification()
 
 notify({
   type: Severity.Error,
-  message: "Transaction failed",
-  name: "Contract Error",
-});
+  message: 'Transaction failed',
+  name: 'Contract Error',
+})
 ```
 
 **Review Checklist:**
@@ -330,34 +340,34 @@ utils/
 Use Vitest for testing with these patterns:
 
 ```tsx
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 
 // Mock modules
-vi.mock("../../graphql/client", () => ({
+vi.mock('../../graphql/client', () => ({
   getSingletonObjectByType: vi.fn(),
-}));
+}))
 
-describe("getObjectId", () => {
+describe('getObjectId', () => {
   beforeEach(() => {
-    vi.resetModules();  // Reset module cache for fresh imports
-    vi.clearAllMocks();
-  });
+    vi.resetModules() // Reset module cache for fresh imports
+    vi.clearAllMocks()
+  })
 
   afterEach(() => {
-    vi.restoreAllMocks();
-  });
+    vi.restoreAllMocks()
+  })
 
-  it("derives object ID correctly", async () => {
+  it('derives object ID correctly', async () => {
     vi.mocked(getSingletonObjectByType).mockResolvedValueOnce({
-      data: { objects: { nodes: [{ address: "0x123" }] } },
-    });
+      data: { objects: { nodes: [{ address: '0x123' }] } },
+    })
 
-    const { getObjectId } = await import("../mapping");
-    const result = await getObjectId("12345", "tauceti");
+    const { getObjectId } = await import('../mapping')
+    const result = await getObjectId('12345', 'tauceti')
 
-    expect(result).toBe("0x...");
-  });
-});
+    expect(result).toBe('0x...')
+  })
+})
 ```
 
 ### Testing Cached State
@@ -366,17 +376,17 @@ Use `vi.resetModules()` when testing code with module-level caching:
 
 ```tsx
 beforeEach(() => {
-  vi.resetModules();  // Clears cached registry addresses, etc.
-});
+  vi.resetModules() // Clears cached registry addresses, etc.
+})
 
-it("caches registry address", async () => {
-  const { getRegistryAddress } = await import("../mapping");
-  
-  await getRegistryAddress(REGISTRY_TYPES.ASSEMBLY);
-  await getRegistryAddress(REGISTRY_TYPES.ASSEMBLY);
+it('caches registry address', async () => {
+  const { getRegistryAddress } = await import('../mapping')
 
-  expect(getSingletonObjectByType).toHaveBeenCalledTimes(1);  // Cached!
-});
+  await getRegistryAddress(REGISTRY_TYPES.ASSEMBLY)
+  await getRegistryAddress(REGISTRY_TYPES.ASSEMBLY)
+
+  expect(getSingletonObjectByType).toHaveBeenCalledTimes(1) // Cached!
+})
 ```
 
 ### Test Vectors
@@ -384,22 +394,22 @@ it("caches registry address", async () => {
 For derivation functions, use known test vectors to verify correctness:
 
 ```tsx
-it("works with TenantItemId struct", () => {
+it('works with TenantItemId struct', () => {
   const key = TenantItemIdBcs.serialize({
     item_id: 691735,
-    tenant: "test",
-  }).toBytes();
+    tenant: 'test',
+  }).toBytes()
 
   const result = deriveObjectID(
-    "0x70c704eb8ee89c910a31ecf550a85514d5a4d3d2742cc2fbd5b2131c3513b79c",
-    "0x8941524ae368d91a7f9ee95466d3e60b75ddc16de3c3b9233dc11f85ce86c258::game_id::TenantItemId",
-    key
-  );
+    '0x70c704eb8ee89c910a31ecf550a85514d5a4d3d2742cc2fbd5b2131c3513b79c',
+    '0x8941524ae368d91a7f9ee95466d3e60b75ddc16de3c3b9233dc11f85ce86c258::game_id::TenantItemId',
+    key,
+  )
 
   expect(result).toBe(
-    "0xccee853995609e171763798b6faaf635793a9a88d79211d6486bfdd268d3fd73"
-  );
-});
+    '0xccee853995609e171763798b6faaf635793a9a88d79211d6486bfdd268d3fd73',
+  )
+})
 ```
 
 **Review Checklist:**
@@ -464,14 +474,17 @@ Focus on logic, architecture, Sui SDK usage, testing, and type safety rather tha
 ## Example Review Comments
 
 **Good Review Comment:**
+
 > "This should import from `@mysten/sui/transactions` instead of `@mysten/sui`. The SDK uses subpath exports."
 
 **Bad Review Comment:**
+
 > "You should add a semicolon here." (Handled by Prettier)
 
 **Good Review Comment:**
+
 > "Consider adding this query to `queries.ts` and creating a typed helper in `client.ts` to match the established pattern."
 
 **Bad Review Comment:**
-> "This import is unused." (Handled by ESLint)
 
+> "This import is unused." (Handled by ESLint)

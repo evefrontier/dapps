@@ -209,32 +209,6 @@ export interface GetObjectOwnerAndOwnedObjectsWithJsonResponse {
   object?: { owner?: { address?: AddressOwnerWithJson['address'] } }
 }
 
-/** Node shape for owner's objects in GetObjectAndCharacterOwner (authorizedObj → character).
- *  @category GraphQL Types
- */
-export interface CharacterOwnerNode {
-  contents: {
-    authorizedObj: MoveObjectRefWithJson<RawCharacterData>
-  }
-}
-
-/** @category GraphQL Types */
-export interface GetObjectAndCharacterOwnerResponse {
-  object: {
-    asMoveObject: {
-      contents: ContentsTypeJsonAndBcs & {
-        extract?: AsMoveObjectRef<{
-          owner: { address: AddressWithObjects<CharacterOwnerNode> }
-          contents?: ContentsJsonOnly
-        }> | null
-        energySource?: AsMoveObjectRef<{ contents?: ContentsJsonOnly }>
-        destinationGate?: AsMoveObjectRef<{ contents?: ContentsJsonOnly }>
-      }
-      dynamicFields?: ObjectNodes<DynamicFieldNode>
-    }
-  }
-}
-
 /** @category GraphQL Types */
 export interface GetObjectWithJsonResponse {
   object?: {
@@ -275,32 +249,6 @@ export interface GetOwnedObjectsByPackageResponse {
   objects: ObjectNodes<OwnedObjectFullNode>
 }
 
-/** @category GraphQL Types */
-export interface GetWalletCharactersResponse {
-  address: AddressWithObjects<ExtractAsMoveObjectNode>
-}
-
-/** @category GraphQL Types */
-export interface CharacterAndOwnedObjectsNode {
-  contents: {
-    extract: {
-      asAddress: {
-        asObject?: {
-          asMoveObject?: {
-            contents: ContentsTypeAndJson
-          }
-        }
-        objects: ObjectNodes<ExtractAsMoveObjectNode>
-      }
-    }
-  }
-}
-
-/** @category GraphQL Types */
-export interface GetCharacterAndOwnedObjectsResponse {
-  address: AddressWithObjects<CharacterAndOwnedObjectsNode>
-}
-
 // ============================================================================
 // Singleton & Type-based Query Response Types
 // ============================================================================
@@ -308,37 +256,6 @@ export interface GetCharacterAndOwnedObjectsResponse {
 /** @category GraphQL Types */
 export interface GetSingletonObjectByTypeResponse {
   objects: ObjectNodes<OwnedObjectAddressNode>
-}
-
-/** @category GraphQL Types */
-export interface ConfigExtractDynamicFieldNode {
-  key: { json: string }
-  value: { json: string }
-}
-
-/** @category GraphQL Types */
-export interface GetSingletonConfigObjectByTypeResponse {
-  objects: {
-    nodes: Array<{
-      address: string
-      asMoveObject: {
-        contents: {
-          extract: {
-            extract: {
-              asAddress: {
-                addressAt: {
-                  dynamicFields: {
-                    pageInfo: PageInfo
-                    nodes: ConfigExtractDynamicFieldNode[]
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    }>
-  }
 }
 
 /** @category GraphQL Types */
@@ -355,6 +272,91 @@ export interface GetObjectsByTypeResponse {
   objects: ObjectNodes<ObjectWithContentsNode> & { pageInfo: PageInfo }
 }
 
+/** @category GraphQL Types */
+export interface EventNode {
+  sequenceNumber: number
+  timestamp: string | null
+  contents: { json: Record<string, unknown> } | null
+}
+
+/** @category GraphQL Types */
+export interface GetEventsByTypeResponse {
+  events: ObjectNodes<EventNode> & { pageInfo: PageInfo }
+}
+
+// ============================================================================
+// Table Entry Types
+// ============================================================================
+
+/** Entry of a table nested inside a dynamic field value.
+ *  @category GraphQL Types
+ */
+export interface DynamicFieldTableEntryNode {
+  name: ContentsTypeAndJson
+  value: ContentsTypeAndJson | null
+}
+
+// ============================================================================
+// Entity Query Response Types
+// ============================================================================
+
+/** A page of table entries. @category GraphQL Types */
+export type TableEntriesPage = ObjectNodes<DynamicFieldTableEntryNode> & {
+  pageInfo: PageInfo
+}
+
+/** Table resolved from an `extract` path; null when the value has no such path.
+ *  @category GraphQL Types
+ */
+export type NestedTableRef = {
+  asAddress: { addressAt: { dynamicFields: TableEntriesPage } | null } | null
+} | null
+
+/** Entity dynamic field: a component or action map, with inline tables.
+ *  @category GraphQL Types
+ */
+export interface EntityDynamicFieldNode {
+  contents: {
+    name: ContentsTypeAndJson
+    value: ContentsTypeAndJson & {
+      sections: NestedTableRef
+      items: NestedTableRef
+    }
+  }
+}
+
+/** @category GraphQL Types */
+export interface GetEntityResponse {
+  latestVersion: ObjectNodes<{ version: number }>
+  object: {
+    asMoveObject: { contents: ContentsTypeAndJson } | null
+    dynamicFields: ObjectNodes<EntityDynamicFieldNode> & { pageInfo: PageInfo }
+  } | null
+}
+
+/** @category GraphQL Types */
+export interface GetTableEntriesResponse {
+  address: { dynamicFields: TableEntriesPage } | null
+}
+
+/** @category GraphQL Types */
+export interface GetObjectLatestVersionResponse {
+  latestVersion: ObjectNodes<{ version: number }>
+}
+
+/** @category GraphQL Types */
+export interface GetObjectOwnerResponse {
+  object: {
+    owner:
+      | {
+          __typename: 'AddressOwner' | 'ObjectOwner'
+          address: { address: string }
+        }
+      | { __typename: 'Shared' | 'Immutable' | 'ConsensusAddressOwner' }
+      | null
+  } | null
+}
+
 // ============================================================================
 // EVE Frontier Specific Types
 // ============================================================================
@@ -369,9 +371,15 @@ export interface RawSuiObjectData {
   type_id: string
   extension: unknown
   inventory_keys?: string[]
-  /** Linked gate ID for Smart Gates */
+  /**
+   * Linked gate ID for Smart Gates
+   * @deprecated `linked_gate_id` does not exist in the entity model.
+   */
   linked_gate_id?: string
-  /** Energy source ID for linked assemblies of network nodes */
+  /**
+   * Energy source ID for linked assemblies of network nodes
+   * @deprecated `energy_source_id` does not exist in the entity model; power lives in the `PowerGrid` component.
+   */
   energy_source_id?: string
   key?: {
     item_id: string
@@ -387,6 +395,7 @@ export interface RawSuiObjectData {
     name: string
     url: string
   }
+  /** @deprecated `owner_cap_id` does not exist in the entity model; ownership is held by an `AccessCap`. */
   owner_cap_id?: string
   status?: {
     assembly_id?: string
@@ -419,41 +428,6 @@ export interface RawSuiObjectData {
 }
 
 /**
- * OwnerCap JSON structure - returned from Character OwnerCap query
- * Contains the authorized_object_id which is the Character ID
- *
- * @category GraphQL Types
- */
-export interface OwnerCapData {
-  authorized_object_id: string
-  id: string
-}
-
-/**
- * Raw Character data structure from the EVE Frontier package
- *
- * @category GraphQL Types
- */
-export interface RawCharacterData {
-  id: `0x${string}`
-  key: {
-    item_id: string
-    tenant: string
-  }
-  tribe_id: number
-  character_address: `0x${string}`
-  metadata: {
-    assembly_id: `0x${string}`
-    name: string
-    description: string
-    url: string
-  }
-  owner_cap_id: `0x${string}`
-  // Additional fields that may be present
-  [key: string]: unknown
-}
-
-/**
  * Processed character/owner information
  *
  * @category GraphQL Types
@@ -464,5 +438,4 @@ export interface CharacterInfo {
   name: string
   tribeId: number
   characterId: number
-  _raw?: RawCharacterData
 }

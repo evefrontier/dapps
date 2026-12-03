@@ -3,7 +3,9 @@ export {
   type FlagDefinition,
   type FlagKey,
   type FlagOverrides,
+  isPanelEnabled,
 } from './config'
-export { isPanelEnabled } from './FlagDevPanel'
 export { FlagsProvider, resetFlagOverrides, setFlagVariant } from './provider'
-export { useEventTransport, useFlagVariant } from './useFlags'
+export { resolveUpdateTransport } from './updateTransport'
+export { useFlagVariant, useUpdateTransport } from './useFlags'
+export { useViewRole } from './useViewRole'

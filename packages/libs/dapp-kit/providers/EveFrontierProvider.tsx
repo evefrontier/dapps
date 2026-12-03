@@ -2,7 +2,7 @@ import { DAppKitProvider } from '@mysten/dapp-kit-react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { dAppKit } from '../config/dapp-kit'
-import type { EventTransport } from '../utils/constants'
+import type { UpdateTransport } from '../utils/constants'
 
 import NotificationProvider from './NotificationProvider'
 import SmartObjectProvider from './SmartObjectProvider'
@@ -23,18 +23,19 @@ import VaultProvider from './VaultProvider'
 const EveFrontierProvider = ({
   children,
   queryClient,
-  eventTransport,
+  updateTransport,
 }: {
   children: ReactNode
   queryClient: QueryClient
-  eventTransport?: EventTransport
+  /** How the selected entity is kept up to date; see SmartObjectProvider */
+  updateTransport?: UpdateTransport
 }) => {
   return (
     <QueryClientProvider client={queryClient}>
       <DAppKitProvider dAppKit={dAppKit}>
         <VaultProvider>
           <SmartObjectProvider
-            {...(eventTransport !== undefined ? { eventTransport } : {})}
+            {...(updateTransport !== undefined ? { updateTransport } : {})}
           >
             <NotificationProvider>{children}</NotificationProvider>
           </SmartObjectProvider>

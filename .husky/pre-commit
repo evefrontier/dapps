@@ -3,5 +3,24 @@ set -e
 ROOT=$(git rev-parse --show-toplevel)
 cd "$ROOT"
 
+# Refuse to commit any package.json that references a local tarball or file: path.
+# Read staged blobs (not working-tree files) so the check reflects what will
+# actually be committed, regardless of subsequent working-tree edits.
+STAGED_PKG=$(git diff --cached --name-only | grep 'package\.json$' || true)
+if [ -n "$STAGED_PKG" ]; then
+  TARBALL_HITS=""
+  while IFS= read -r f; do
+    if git show ":$f" 2>/dev/null | grep -q '"file:'; then
+      TARBALL_HITS="${TARBALL_HITS:+$TARBALL_HITS }$f"
+    fi
+  done <<< "$STAGED_PKG"
+  if [ -n "$TARBALL_HITS" ]; then
+    echo "ERROR: local file: dependency found in staged package.json(s):"
+    echo "$TARBALL_HITS"
+    echo "Replace with a published version range before committing."
+    exit 1
+  fi
+fi
+
 export PATH="$HOME/.bun/bin:$PATH"
 bunx nx run-many -t lint --verbose --nxBail=true

@@ -1,42 +1,13 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import {
-  getCharacterOwnerCapType,
-  getCharacterPlayerProfileType,
-  getEnergyConfigType,
-  getEveCoinType,
-  getEveWorldPackageId,
-  getFuelEfficiencyConfigType,
-  getGraphqlSubscriptionEndpoint,
-  getObjectRegistryType,
-  getSuiGraphqlEndpoint,
-  setActiveEventTransport,
-  TenantId,
-} from '../constants'
-
-const TEST_PKG =
-  '0x2ff3e06b96eb830bdcffbc6cae9b8fe43f005c3b94cef05d9ec23057df16f107'
+import { describe, expect, it } from 'vitest'
+import { getEveCoinType, getSuiGraphqlEndpoint, TenantId } from '../constants'
 
 describe('constants', () => {
-  beforeEach(() => {
-    vi.stubEnv('VITE_EVE_WORLD_PACKAGE_ID', TEST_PKG)
-  })
-
-  afterEach(() => {
-    vi.unstubAllEnvs()
-  })
-
   // ============================================================================
   // getSuiGraphqlEndpoint
   // ============================================================================
 
   describe('getSuiGraphqlEndpoint', () => {
-    // Endpoint selection depends on the active transport; reset to the default
-    // (grpc → standard endpoint) after each case.
-    afterEach(() => {
-      setActiveEventTransport('grpc')
-    })
-
-    it("returns the standard testnet URL for 'testnet' (grpc default)", () => {
+    it("returns the testnet URL for 'testnet'", () => {
       expect(getSuiGraphqlEndpoint('testnet')).toBe(
         'https://graphql.testnet.sui.io/graphql',
       )
@@ -54,93 +25,15 @@ describe('constants', () => {
       )
     })
 
-    it('defaults to the standard testnet URL when called with no argument', () => {
+    it('defaults to the testnet URL when called with no argument', () => {
       expect(getSuiGraphqlEndpoint()).toBe(
         'https://graphql.testnet.sui.io/graphql',
       )
     })
 
-    it('falls back to the standard testnet URL for an unknown network string', () => {
+    it('falls back to the testnet URL for an unknown network string', () => {
       expect(getSuiGraphqlEndpoint('unknown-net')).toBe(
         'https://graphql.testnet.sui.io/graphql',
-      )
-    })
-
-    it('uses the cockroach endpoint when the active transport is sse', () => {
-      setActiveEventTransport('sse')
-      expect(getSuiGraphqlEndpoint('testnet')).toBe(
-        'https://graphql-cockroach.testnet.sui.io/graphql',
-      )
-    })
-  })
-
-  // ============================================================================
-  // getGraphqlSubscriptionEndpoint
-  // ============================================================================
-
-  describe('getGraphqlSubscriptionEndpoint', () => {
-    it('appends /subscriptions to the query endpoint', () => {
-      expect(getGraphqlSubscriptionEndpoint()).toBe(
-        'https://graphql-cockroach.testnet.sui.io/graphql/subscriptions',
-      )
-    })
-  })
-
-  // ============================================================================
-  // getEveWorldPackageId
-  // ============================================================================
-
-  describe('getEveWorldPackageId', () => {
-    it('returns the VITE_EVE_WORLD_PACKAGE_ID env var value', () => {
-      expect(getEveWorldPackageId()).toBe(TEST_PKG)
-    })
-
-    it('throws a helpful error when the env var is unset', () => {
-      vi.unstubAllEnvs()
-      expect(() => getEveWorldPackageId()).toThrow(
-        'Missing required environment variable: VITE_EVE_WORLD_PACKAGE_ID',
-      )
-    })
-  })
-
-  // ============================================================================
-  // Type string generators
-  // ============================================================================
-
-  describe('getCharacterOwnerCapType', () => {
-    it('returns the correct type string format', () => {
-      expect(getCharacterOwnerCapType()).toBe(
-        `${TEST_PKG}::access::OwnerCap<${TEST_PKG}::character::Character>`,
-      )
-    })
-  })
-
-  describe('getCharacterPlayerProfileType', () => {
-    it('returns the correct type string format', () => {
-      expect(getCharacterPlayerProfileType()).toBe(
-        `${TEST_PKG}::character::PlayerProfile`,
-      )
-    })
-  })
-
-  describe('getObjectRegistryType', () => {
-    it('returns the correct type string format', () => {
-      expect(getObjectRegistryType()).toBe(
-        `${TEST_PKG}::object_registry::ObjectRegistry`,
-      )
-    })
-  })
-
-  describe('getEnergyConfigType', () => {
-    it('returns the correct type string format', () => {
-      expect(getEnergyConfigType()).toBe(`${TEST_PKG}::energy::EnergyConfig`)
-    })
-  })
-
-  describe('getFuelEfficiencyConfigType', () => {
-    it('returns the correct type string format', () => {
-      expect(getFuelEfficiencyConfigType()).toBe(
-        `${TEST_PKG}::fuel::FuelConfig`,
       )
     })
   })

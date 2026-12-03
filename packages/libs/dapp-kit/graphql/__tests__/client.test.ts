@@ -1,17 +1,21 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   executeGraphQLQuery,
-  getAssemblyWithOwner,
+  getEntity,
+  getObjectLatestVersion,
+  getObjectOwner,
   getObjectWithDynamicFields,
   getObjectWithJson,
+  getTableEntries,
 } from '../client'
 import {
+  GET_ENTITY,
+  GET_OBJECT_LATEST_VERSION,
+  GET_OBJECT_OWNER,
   GET_OBJECT_WITH_DYNAMIC_FIELDS,
   GET_OBJECT_WITH_JSON,
+  GET_TABLE_ENTRIES,
 } from '../queries'
-
-const TEST_PKG =
-  '0x2ff3e06b96eb830bdcffbc6cae9b8fe43f005c3b94cef05d9ec23057df16f107'
 
 // ============================================================================
 // Fetch mock helpers
@@ -25,124 +29,6 @@ function mockFetch(body: unknown, ok = true, status = 200) {
   })
 }
 
-/** Minimal character JSON that satisfies parseCharacterFromJson */
-const CHAR_JSON = {
-  id: '0xcharid',
-  character_address: '0xcharaddr',
-  metadata: {
-    name: 'TestCharacter',
-    description: '',
-    url: '',
-    assembly_id: '0x0',
-  },
-  tribe_id: 42,
-  key: { item_id: '123', tenant: 'tauceti' },
-  owner_cap_id: '0xcap',
-}
-
-/** Build the deeply nested GraphQL response for getObjectAndCharacterOwner. */
-function makeAssemblyResponse(options: {
-  asMoveObject?: object | null
-  objectJson?: Record<string, unknown>
-  typeRepr?: string
-  withCharacter?: boolean
-  withEnergySource?: boolean
-  withDestinationGate?: boolean
-  dynamicFields?: object[]
-}) {
-  const {
-    asMoveObject = null,
-    objectJson = { id: '0xobj', type_id: '77917' },
-    typeRepr = `${TEST_PKG}::storage_unit::StorageUnit`,
-    withCharacter = false,
-    withEnergySource = false,
-    withDestinationGate = false,
-    dynamicFields,
-  } = options
-
-  if (asMoveObject === null) {
-    return { data: { object: { asMoveObject: null } } }
-  }
-
-  const charPath = withCharacter
-    ? {
-        asAddress: {
-          asObject: {
-            asMoveObject: {
-              owner: {
-                address: {
-                  objects: {
-                    nodes: [
-                      {
-                        contents: {
-                          authorizedObj: {
-                            asAddress: {
-                              asObject: {
-                                asMoveObject: {
-                                  contents: { json: CHAR_JSON },
-                                },
-                              },
-                            },
-                          },
-                        },
-                      },
-                    ],
-                  },
-                },
-              },
-            },
-          },
-        },
-      }
-    : null
-
-  const energySource = withEnergySource
-    ? {
-        asAddress: {
-          asObject: {
-            asMoveObject: {
-              contents: {
-                json: { id: '0xenergy', type_id: '88092' },
-              },
-            },
-          },
-        },
-      }
-    : undefined
-
-  const destinationGate = withDestinationGate
-    ? {
-        asAddress: {
-          asObject: {
-            asMoveObject: {
-              contents: {
-                json: { id: '0xgate', type_id: '83907' },
-              },
-            },
-          },
-        },
-      }
-    : undefined
-
-  return {
-    data: {
-      object: {
-        asMoveObject: {
-          contents: {
-            json: objectJson,
-            type: { repr: typeRepr },
-            bcs: '',
-            extract: charPath,
-            energySource,
-            destinationGate,
-          },
-          ...(dynamicFields ? { dynamicFields: { nodes: dynamicFields } } : {}),
-        },
-      },
-    },
-  }
-}
-
 // ============================================================================
 // executeGraphQLQuery
 // ============================================================================
@@ -151,7 +37,6 @@ describe('executeGraphQLQuery', () => {
   let fetchMock: ReturnType<typeof vi.fn>
 
   beforeEach(() => {
-    vi.stubEnv('VITE_EVE_WORLD_PACKAGE_ID', TEST_PKG)
     fetchMock = mockFetch({ data: { object: null } })
     vi.stubGlobal('fetch', fetchMock)
   })
@@ -246,116 +131,69 @@ describe('getObjectWithDynamicFields', () => {
 })
 
 // ============================================================================
-// getAssemblyWithOwner
+// Entity helpers
 // ============================================================================
 
-describe('getAssemblyWithOwner', () => {
-  beforeEach(() => {
-    vi.stubEnv('VITE_EVE_WORLD_PACKAGE_ID', TEST_PKG)
-  })
-
+describe('entity helpers', () => {
   afterEach(() => {
     vi.unstubAllGlobals()
-    vi.unstubAllEnvs()
   })
 
-  it('returns all null fields when fetch throws', async () => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn().mockRejectedValue(new Error('network failure')),
-    )
+  async function sentBody(call: () => Promise<unknown>) {
+    const fetchMock = mockFetch({ data: {} })
+    vi.stubGlobal('fetch', fetchMock)
+    await call()
+    const [, init] = fetchMock.mock.calls[0]!
+    return JSON.parse(init.body)
+  }
 
-    const result = await getAssemblyWithOwner('0xassembly')
-    expect(result).toEqual({
-      moveObject: null,
-      assemblyOwner: null,
-      energySource: null,
-      destinationGate: null,
+  it('getEntity passes GET_ENTITY with default variables', async () => {
+    const body = await sentBody(() => getEntity('0xabc'))
+
+    expect(body.query).toBe(GET_ENTITY)
+    expect(body.variables).toEqual({
+      address: '0xabc',
+      cursor: null,
+      table_first: 50,
     })
   })
 
-  it('returns all null fields when asMoveObject is null', async () => {
-    vi.stubGlobal(
-      'fetch',
-      mockFetch(makeAssemblyResponse({ asMoveObject: null })),
+  it('getEntity passes cursor and tableFirst through', async () => {
+    const body = await sentBody(() =>
+      getEntity('0xabc', { cursor: 'next', tableFirst: 10 }),
     )
 
-    const result = await getAssemblyWithOwner('0xassembly')
-    expect(result).toEqual({
-      moveObject: null,
-      assemblyOwner: null,
-      energySource: null,
-      destinationGate: null,
+    expect(body.variables).toEqual({
+      address: '0xabc',
+      cursor: 'next',
+      table_first: 10,
     })
   })
 
-  it('returns moveObject but null owner fields when character path is missing', async () => {
-    vi.stubGlobal(
-      'fetch',
-      mockFetch(
-        makeAssemblyResponse({
-          asMoveObject: {},
-          withCharacter: false,
-          withEnergySource: true,
-        }),
-      ),
+  it('getTableEntries passes GET_TABLE_ENTRIES with the table id', async () => {
+    const body = await sentBody(() =>
+      getTableEntries('0xtable', { after: 'c1' }),
     )
 
-    const result = await getAssemblyWithOwner('0xassembly')
-    expect(result.moveObject).not.toBeNull()
-    expect(result.assemblyOwner).toBeNull()
-    expect(result.energySource).toBeNull()
-    expect(result.destinationGate).toBeNull()
+    expect(body.query).toBe(GET_TABLE_ENTRIES)
+    expect(body.variables).toEqual({
+      address: '0xtable',
+      first: 50,
+      after: 'c1',
+    })
   })
 
-  it('populates all fields for a full valid response', async () => {
-    const dynField = {
-      name: { json: 'inventory_key', type: { repr: '0x::String' } },
-      contents: { json: { key: 'inv', value: {} }, type: { layout: '' } },
-    }
+  it('getObjectLatestVersion passes GET_OBJECT_LATEST_VERSION', async () => {
+    const body = await sentBody(() => getObjectLatestVersion('0xabc'))
 
-    vi.stubGlobal(
-      'fetch',
-      mockFetch(
-        makeAssemblyResponse({
-          asMoveObject: {},
-          withCharacter: true,
-          withEnergySource: true,
-          withDestinationGate: true,
-          dynamicFields: [dynField],
-        }),
-      ),
-    )
-
-    const result = await getAssemblyWithOwner('0xassembly')
-
-    expect(result.moveObject).not.toBeNull()
-    expect(result.assemblyOwner).not.toBeNull()
-    expect(result.assemblyOwner?.name).toBe('TestCharacter')
-    expect(result.energySource).not.toBeNull()
-    expect(result.destinationGate).not.toBeNull()
-    expect(result.moveObject?.dynamicFields?.nodes).toHaveLength(1)
+    expect(body.query).toBe(GET_OBJECT_LATEST_VERSION)
+    expect(body.variables).toEqual({ address: '0xabc' })
   })
 
-  it('returns energySource: null (no throw) for a network node without parent energy source', async () => {
-    vi.stubGlobal(
-      'fetch',
-      mockFetch(
-        makeAssemblyResponse({
-          asMoveObject: {},
-          objectJson: { id: '0xnode', type_id: '88092' },
-          typeRepr: `${TEST_PKG}::network_node::NetworkNode`,
-          withCharacter: true,
-          withEnergySource: false,
-        }),
-      ),
-    )
+  it('getObjectOwner passes GET_OBJECT_OWNER', async () => {
+    const body = await sentBody(() => getObjectOwner('0xcap'))
 
-    const result = await getAssemblyWithOwner('0xassembly')
-    expect(result.energySource).toBeNull()
-    expect(result.assemblyOwner).not.toBeNull()
-    expect(result.moveObject?.contents.type?.repr).toBe(
-      `${TEST_PKG}::network_node::NetworkNode`,
-    )
+    expect(body.query).toBe(GET_OBJECT_OWNER)
+    expect(body.variables).toEqual({ address: '0xcap' })
   })
 })

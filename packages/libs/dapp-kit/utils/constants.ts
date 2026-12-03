@@ -13,23 +13,9 @@ export {
   DEFAULT_TENANT,
   EVE_PACKAGE_ID_BY_TENANT,
   TenantId,
+  WORLD_PACKAGES,
+  type WorldPackage,
 } from '@evefrontier/wallet-core/tenant'
-
-/**
- * Get a required environment variable, throwing if not set.
- * @param name - The environment variable name (e.g., "VITE_SUI_GRAPHQL_ENDPOINT")
- * @throws {Error} If the environment variable is not set
- */
-function getEnvVar(name: string): string {
-  const value = import.meta.env[name]
-  if (!value) {
-    throw new Error(
-      `Missing required environment variable: ${name}. ` +
-        `Please set it in your .env file.`,
-    )
-  }
-  return value
-}
 
 // ============================================================================
 // Environment-Based Configuration
@@ -42,10 +28,6 @@ function isSuiGraphqlNetwork(value: string): value is SuiGraphqlNetwork {
 /**
  * Get the Sui GraphQL query endpoint URL for the given network.
  *
- * Resolves against the active event transport: the `sse` transport uses the
- * subscription-capable ("cockroach") endpoint for its queries too, while `grpc`
- * (and the default) use the standard endpoint.
- *
  * Unknown networks fall back to
  * testnet to avoid returning undefined.
  * @param env - Network identifier (testnet, devnet, mainnet). Defaults to testnet.
@@ -56,37 +38,44 @@ export function getSuiGraphqlEndpoint(
   env: string = DEFAULT_GRAPHQL_NETWORK,
 ): string {
   const network = isSuiGraphqlNetwork(env) ? env : DEFAULT_GRAPHQL_NETWORK
-  const endpoints =
-    activeEventTransport === 'sse'
-      ? GRAPHQL_SUBSCRIPTION_ENDPOINTS
-      : GRAPHQL_ENDPOINTS
-  return endpoints[network]
+  return GRAPHQL_ENDPOINTS[network]
 }
 
 /**
- * Raw `VITE_EVE_WORLD_PACKAGE_ID` value. May be either a 0x address or an MVR
- * name such as `@evefrontier/world-test`.
- * @throws {Error} If VITE_EVE_WORLD_PACKAGE_ID is not set
+ * Get the Sui GraphQL subscription endpoint URL for the given network: the
+ * second URL beside {@link getSuiGraphqlEndpoint}. Subscriptions are served
+ * over SSE at `/graphql/subscriptions` on the same host; the query URL rejects
+ * them. VITE_SUI_GRAPHQL_SUBSCRIPTION_URL overrides it for every network, as
+ * the counterpart of an overridden query URL.
+ *
+ * @param env - Network identifier (testnet, devnet, mainnet). Defaults to testnet.
+ * @returns The GraphQL subscription endpoint URL
  * @category Utilities - Config
  */
-export const getEveWorldPackageRef = (): string =>
-  getEnvVar('VITE_EVE_WORLD_PACKAGE_ID')
+export function getSuiGraphqlSubscriptionEndpoint(
+  env: string = DEFAULT_GRAPHQL_NETWORK,
+): string {
+  const override = import.meta.env.VITE_SUI_GRAPHQL_SUBSCRIPTION_URL
+  if (override) return override
+  const network = isSuiGraphqlNetwork(env) ? env : DEFAULT_GRAPHQL_NETWORK
+  return GRAPHQL_SUBSCRIPTION_ENDPOINTS[network]
+}
 
-/** Matches a 0x-prefixed hex Sui address. @category Utilities - Config */
-export const HEX_ADDRESS = /^0x[0-9a-fA-F]+$/
+/**
+ * Optional bearer token for the GraphQL subscription, from
+ * VITE_GRAPHQL_SUBSCRIPTION_AUTH_TOKEN. The public endpoints need none.
+ * @category Utilities - Config
+ */
+export function getGraphqlSubscriptionAuthToken(): string | undefined {
+  return import.meta.env.VITE_GRAPHQL_SUBSCRIPTION_AUTH_TOKEN || undefined
+}
 
-// World type/package resolution lives in `mvr/worldTypes.ts` (it depends on the
-// generated MVR snapshot). Re-exported here so existing `utils/constants`
-// importers keep working. The cycle constants → worldTypes → constants is safe:
-// worldTypes only reads `HEX_ADDRESS`/`getEveWorldPackageRef` inside function
-// bodies, never at module-eval time.
+// World type/package resolution lives in `mvr/worldTypes.ts`. Re-exported here
+// so existing `utils/constants` importers keep working.
 export {
-  getCharacterOwnerCapType,
-  getCharacterPlayerProfileType,
-  getEnergyConfigType,
-  getEveWorldPackageId,
-  getFuelEfficiencyConfigType,
   getObjectRegistryType,
+  getWorldPackageId,
+  getWorldTier,
   getWorldType,
 } from './mvr/worldTypes'
 
@@ -104,8 +93,7 @@ export const DEFAULT_GRAPHQL_NETWORK: SuiGraphqlNetwork = 'testnet'
  */
 export const SUI_GRAPHQL_NETWORKS = ['testnet', 'devnet', 'mainnet'] as const
 
-/** Standard Sui GraphQL query endpoints per network. Used by the `grpc`
- *  transport (fullnode checkpoint stream + standard GraphQL queries).
+/** Sui GraphQL query endpoints per network.
  *  @category Constants
  */
 export const GRAPHQL_ENDPOINTS: Record<SuiGraphqlNetwork, string> = {
@@ -114,26 +102,24 @@ export const GRAPHQL_ENDPOINTS: Record<SuiGraphqlNetwork, string> = {
   mainnet: 'https://graphql.mainnet.sui.io/graphql',
 }
 
-/** Subscription-capable ("cockroach") Sui GraphQL endpoints per network. Used
- *  by the `sse` transport for BOTH its queries and its SSE subscription, since
- *  only this endpoint serves GraphQL subscriptions. Only testnet has a known
- *  cockroach host; other networks fall back to the standard endpoint.
- *  @category Constants
- */
-export const GRAPHQL_SUBSCRIPTION_ENDPOINTS: Record<SuiGraphqlNetwork, string> =
-  {
-    testnet: 'https://graphql-cockroach.testnet.sui.io/graphql',
-    devnet: 'https://graphql.devnet.sui.io/graphql',
-    mainnet: 'https://graphql.mainnet.sui.io/graphql',
-  }
-
 /**
- * Client identifier sent as the `X-Client-ID` header on GraphQL requests
- * (query fetch and the SSE subscription). Random per client, generated once and
+ * Client identifier sent as the `X-Client-ID` header on GraphQL requests.
+ * Random per client, generated once and
  * cached for the module lifetime — used for session affinity during pagination.
  * @category Constants
  */
 export const GRAPHQL_CLIENT_ID = globalThis.crypto.randomUUID()
+
+/** Sui GraphQL subscription endpoints per network: SSE, on the same host as
+ *  the query endpoint. See {@link getSuiGraphqlSubscriptionEndpoint}.
+ *  @category Constants
+ */
+export const GRAPHQL_SUBSCRIPTION_ENDPOINTS: Record<SuiGraphqlNetwork, string> =
+  {
+    testnet: 'https://graphql.testnet.sui.io/graphql/subscriptions',
+    devnet: 'https://graphql.devnet.sui.io/graphql/subscriptions',
+    mainnet: 'https://graphql.mainnet.sui.io/graphql/subscriptions',
+  }
 
 /** gRPC base URLs for each Sui network.
  *  @category Constants
@@ -144,95 +130,95 @@ export const SUI_GRPC_URLS: Record<SuiGraphqlNetwork, string> = {
   mainnet: 'https://fullnode.mainnet.sui.io:443',
 }
 
-/**
- * Get the Sui gRPC base URL for the given network.
- * Unknown values fall back to testnet.
- * @category Utilities
- */
-export function getSuiGrpcBaseUrl(
-  env: string = DEFAULT_GRAPHQL_NETWORK,
-): string {
-  const network = isSuiGraphqlNetwork(env) ? env : DEFAULT_GRAPHQL_NETWORK
-  return SUI_GRPC_URLS[network]
-}
-
-/**
- * Real-time event transport feeding optimistic updates.
- * - `grpc`: Sui fullnode gRPC checkpoint stream.
- * - `sse`: GraphQL subscription over SSE.
- * Selected per-app via the `eventTransport` provider prop (typically driven by
- * a feature flag). Defaults to `grpc`.
- * @category Types
- */
-export type EventTransport = 'grpc' | 'sse'
-
-/** Default event transport when none is provided. @category Constants */
-export const DEFAULT_EVENT_TRANSPORT: EventTransport = 'grpc'
-
-// Active transport (single writer: SmartObjectProvider). Lets the query
-// endpoint follow it — grpc → standard, sse → cockroach — without threading
-// `transport` through every query helper.
-let activeEventTransport: EventTransport = DEFAULT_EVENT_TRANSPORT
-
-/** Set the transport that governs which GraphQL query endpoint is used.
- *  @category Utilities - Config */
-export function setActiveEventTransport(transport: EventTransport): void {
-  activeEventTransport = transport
-}
-
-/** The transport currently governing GraphQL endpoint selection.
- *  @category Utilities - Config */
-export function getActiveEventTransport(): EventTransport {
-  return activeEventTransport
-}
-
-/**
- * HTTP(S) URL of the GraphQL subscription endpoint (SSE / graphql-sse) — the
- * real-time event source for optimistic updates. Sui serves subscriptions on a
- * dedicated `/subscriptions` path appended to the query endpoint.
- * @returns The subscription endpoint URL.
- * @category Utilities - Config
- */
-export function getGraphqlSubscriptionEndpoint(
-  env: string = DEFAULT_GRAPHQL_NETWORK,
-): string {
-  const network = isSuiGraphqlNetwork(env) ? env : DEFAULT_GRAPHQL_NETWORK
-  return `${GRAPHQL_SUBSCRIPTION_ENDPOINTS[network]}/subscriptions`
-}
-
-/**
- * Optional bearer token sent as an Authorization header on the SSE subscription
- * when the endpoint requires authentication. Configured via
- * VITE_GRAPHQL_SUBSCRIPTION_AUTH_TOKEN. Returns undefined when unset.
- * @category Utilities - Config
- */
-export function getGraphqlSubscriptionAuthToken(): string | undefined {
-  const token = import.meta.env.VITE_GRAPHQL_SUBSCRIPTION_AUTH_TOKEN
-  return typeof token === 'string' && token.length > 0 ? token : undefined
-}
-
 /** Default polling interval in milliseconds.
  *
- * Real-time updates come from the event subscription; this interval is only a
- * slow backstop that catches state changes not covered by a tracked event (or
- * an event the endpoint silently never sent). Override with VITE_POLLING_INTERVAL;
- * set it to 0 to disable the backstop entirely.
+ * The update source with the `polling` transport, and the fallback when the
+ * subscription fails. Each tick is a cheap version check until the object
+ * changes. Override with VITE_POLLING_INTERVAL; set it to 0 to disable
+ * polling entirely.
  *  @category Constants
  */
-export const POLLING_INTERVAL = 60000
+export const POLLING_INTERVAL = 15000
+
+/** Read a non-negative millisecond interval from an env value, or `fallback`. */
+function intervalFromEnv(raw: string | undefined, fallback: number): number {
+  if (raw === undefined || raw === '') return fallback
+  const parsed = Number(raw)
+  return Number.isFinite(parsed) && parsed >= 0 ? parsed : fallback
+}
 
 /**
- * Resolve the polling-backstop interval in milliseconds.
+ * Resolve the polling interval in milliseconds.
  * Reads VITE_POLLING_INTERVAL when set (0 disables the backstop), otherwise
  * falls back to POLLING_INTERVAL.
  * @returns Interval in ms; 0 means the periodic poll is disabled.
  * @category Utilities - Config
  */
 export function getPollingInterval(): number {
-  const raw = import.meta.env.VITE_POLLING_INTERVAL
-  if (raw === undefined || raw === '') return POLLING_INTERVAL
-  const parsed = Number(raw)
-  return Number.isFinite(parsed) && parsed >= 0 ? parsed : POLLING_INTERVAL
+  return intervalFromEnv(
+    import.meta.env.VITE_POLLING_INTERVAL,
+    POLLING_INTERVAL,
+  )
+}
+
+/**
+ * How the selected entity is kept up to date:
+ * - `subscription`: refetch when a GraphQL subscription delivers one of the
+ *   entity's inventory or power events, with slow polling as a backstop;
+ *   falls back to `polling` on its own if the subscription fails.
+ * - `polling`: poll every {@link POLLING_INTERVAL} only.
+ * @category Constants
+ */
+export type UpdateTransport = 'subscription' | 'polling'
+
+/** The update transport when none is given. @category Constants */
+export const DEFAULT_UPDATE_TRANSPORT: UpdateTransport = 'subscription'
+
+/** Default backstop polling interval while the subscription is up, in ms.
+ *  @category Constants
+ */
+export const SUBSCRIPTION_BACKSTOP_INTERVAL = 60_000
+
+/** How long the subscription may take to connect before it counts as failed, in ms.
+ *  @category Constants
+ */
+export const SUBSCRIPTION_CONNECT_TIMEOUT_MS = 10_000
+
+/**
+ * Resolve the backstop polling interval in ms while the subscription is up.
+ * Reads VITE_SUBSCRIPTION_POLLING_INTERVAL when set (0 disables it), otherwise
+ * SUBSCRIPTION_BACKSTOP_INTERVAL.
+ * @category Utilities - Config
+ */
+export function getSubscriptionBackstopInterval(): number {
+  return intervalFromEnv(
+    import.meta.env.VITE_SUBSCRIPTION_POLLING_INTERVAL,
+    SUBSCRIPTION_BACKSTOP_INTERVAL,
+  )
+}
+
+/**
+ * State of the entity subscription: `off` with the `polling` transport,
+ * `connecting` until the first connect, `live` once connected, `failed` after
+ * an error or a connect timeout.
+ * @category Constants
+ */
+export type SubscriptionStatus = 'off' | 'connecting' | 'live' | 'failed'
+
+/**
+ * The polling interval to run: the slow backstop while the subscription is
+ * connecting or live, the normal interval with `polling` or once the
+ * subscription has failed.
+ * @category Utilities - Config
+ */
+export function backstopInterval(
+  transport: UpdateTransport,
+  status: SubscriptionStatus,
+): number {
+  return transport === 'subscription' &&
+    (status === 'connecting' || status === 'live')
+    ? getSubscriptionBackstopInterval()
+    : getPollingInterval()
 }
 
 /** Local storage keys.
@@ -269,7 +255,7 @@ export const EXCLUDED_TYPEIDS = [
   TYPEIDS.REFUGE,
 ]
 
-/** Per-tenant config: EVE token package ID (Sui) and Datahub API host. v0.0.18
+/** Per-tenant config: world tier, EVE token package ID (Sui) and Datahub API host.
  * @category Constants
  */
 export type TenantConfig = (typeof TENANT_CONFIG)[TenantId]

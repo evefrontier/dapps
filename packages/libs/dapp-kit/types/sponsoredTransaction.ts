@@ -37,21 +37,3 @@ export type SendSponsoredTransactionFn = (
 export type { SponsoredTransactionMetadata } from '@evefrontier/wallet-core/sponsored-transaction'
 
 export { EVEFRONTIER_SPONSORED_TRANSACTION } from '@evefrontier/wallet-core/wallet-features'
-
-// ============================================================================
-// Sponsored Transaction Types
-// ============================================================================
-
-/**
- * Map assembly types to API strings
- *
- * TODO: This typedoc is not working when re-exported from wallet-core
- */
-/** API slug for assembly type in sponsored transaction payloads (e.g. "storage-units").
- *
- * TODO: This typedoc is not working when re-exported from wallet-core
- */
-export {
-  ASSEMBLY_TYPE_API_STRING,
-  type SponsoredTransactionAssemblyType,
-} from '@evefrontier/wallet-core/sponsored-transaction'

@@ -1,11 +1,25 @@
 import type { SuiEvent } from '@mysten/sui/jsonRpc'
 import { createLogger } from '../logger'
-import { isRecord } from '../utils'
 
 // Bound the dedupe set so long-lived subscriptions don't grow it unbounded.
 const EVENT_STREAM_MAX_SEEN_EVENTS = 5_000
 
 const log = createLogger()
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value)
+
+/**
+ * Whether an event type is one the consumer tracks. Defaults to an exact
+ * match against `eventTypes`; pass one to match more loosely, e.g. by
+ * `module::Struct` across package upgrades.
+ */
+export type EventTypeMatcher = (type: string) => boolean
+
+const exactMatcher =
+  (eventTypes: readonly string[]): EventTypeMatcher =>
+  (type) =>
+    eventTypes.includes(type)
 
 /**
  * The GraphQL subscription document that feeds optimistic updates.
@@ -150,11 +164,12 @@ function toEdgeArray(data: unknown): unknown[] {
 export function extractEventsFromSubscription(
   data: unknown,
   eventTypes: readonly string[],
+  isTracked: EventTypeMatcher = exactMatcher(eventTypes),
 ): StreamEvent[] {
   return toEdgeArray(data).flatMap((edge) => {
     const event = edgeToStreamEvent(edge)
     if (!event) return []
-    if (!eventTypes.includes(event.type)) return []
+    if (!isTracked(event.type)) return []
     return [event]
   })
 }
@@ -189,6 +204,8 @@ function collectUnseenEvents(
 export function createGraphqlEventStream({
   client,
   eventTypes,
+  isTracked = exactMatcher(eventTypes),
+  onConnected: onEachConnect,
   onError,
   onEvents,
   onGap,
@@ -196,6 +213,10 @@ export function createGraphqlEventStream({
 }: {
   client: EventStreamClient
   eventTypes: readonly string[]
+  /** Which delivered types to keep; defaults to exact `eventTypes` matches */
+  isTracked?: EventTypeMatcher
+  /** Called on every (re)connect of any of the subscriptions, with that subscription's package filter */
+  onConnected?: (reconnected: boolean, filter: string) => void
   onError?: (error: unknown) => void
   onEvents?: StreamEventBatchHandler
   onGap?: StreamGapHandler
@@ -208,7 +229,7 @@ export function createGraphqlEventStream({
   const sink: EventStreamSink = {
     next: (value) => {
       if (stopped) return
-      const parsed = extractEventsFromSubscription(value, eventTypes)
+      const parsed = extractEventsFromSubscription(value, eventTypes, isTracked)
       const events = collectUnseenEvents(parsed, seenEventIds)
       // Gated by VITE_LOG_LEVEL / Vite MODE (dev defaults to `debug`).
       // `raw` is the untouched subscription payload, `parsed` is after
@@ -229,10 +250,12 @@ export function createGraphqlEventStream({
     },
   }
 
-  const onConnected = (reconnected: boolean) => {
+  const onConnected = (filter: string) => (reconnected: boolean) => {
+    if (stopped) return
+    onEachConnect?.(reconnected, filter)
     // Only reconnects can have missed events; the initial connect needs no
     // backfill because the provider already did its initial fetch.
-    if (!stopped && reconnected) onGap?.()
+    if (reconnected) onGap?.()
   }
 
   if (!stopped && !signal?.aborted) {
@@ -240,7 +263,7 @@ export function createGraphqlEventStream({
       const dispose = client.subscribe(
         { query: ASSEMBLY_EVENTS_SUBSCRIPTION, variables: { filter } },
         sink,
-        onConnected,
+        onConnected(filter.type),
       )
       disposers.push(dispose)
     }

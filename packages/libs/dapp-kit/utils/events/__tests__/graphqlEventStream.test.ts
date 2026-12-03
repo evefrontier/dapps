@@ -6,7 +6,6 @@ import {
   type EventStreamSink,
   extractEventsFromSubscription,
 } from '../graphqlEventStream'
-import { getInventoryEventTypes } from '../inventoryEventHandlers'
 
 const PACKAGE_ID =
   '0x28b497559d65ab320d9da4613bf2498d5946b2c0ae3597ccfda3072ce127448c'
@@ -14,7 +13,7 @@ const OTHER_PACKAGE_ID =
   '0x99b497559d65ab320d9da4613bf2498d5946b2c0ae3597ccfda3072ce1270000'
 const BURNED = `${PACKAGE_ID}::inventory::ItemBurnedEvent`
 const MINTED = `${PACKAGE_ID}::inventory::ItemMintedEvent`
-const EVENT_TYPES = getInventoryEventTypes(PACKAGE_ID)
+const EVENT_TYPES = [BURNED, MINTED]
 
 /** Build an `EventEdge` payload matching Sui's `Subscription.events` shape. */
 function eventEdge(type: string, txDigest: string, eventSeq = '0') {

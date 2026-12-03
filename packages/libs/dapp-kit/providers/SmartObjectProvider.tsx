@@ -1,15 +1,14 @@
 import type { ReactNode } from 'react'
-import { createContext, useCallback, useEffect } from 'react'
-import { useConnection } from '../hooks/useConnection'
+import { createContext, useCallback } from 'react'
 import type { SmartObjectContextType } from '../types'
 import {
-  DEFAULT_EVENT_TRANSPORT,
+  backstopInterval,
   DEFAULT_TENANT,
-  type EventTransport,
-  setActiveEventTransport,
+  DEFAULT_UPDATE_TRANSPORT,
+  type UpdateTransport,
 } from '../utils/constants'
-import { useAssemblyData } from './smartObject/useAssemblyData'
-import { useAssemblyEventStream } from './smartObject/useAssemblyEventStream'
+import { useEntityData } from './smartObject/useEntityData'
+import { useEntitySubscription } from './smartObject/useEntitySubscription'
 import { useObjectSelection } from './smartObject/useObjectSelection'
 import { usePollingBackstop } from './smartObject/usePollingBackstop'
 
@@ -18,7 +17,8 @@ export type { FetchObjectDataInput } from '../utils/smartObject'
 /** @category Providers */
 export const SmartObjectContext = createContext<SmartObjectContextType>({
   tenant: DEFAULT_TENANT,
-  assembly: null,
+  entity: null,
+  entityOwner: null,
   assemblyOwner: null,
   loading: true,
   error: null,
@@ -26,60 +26,62 @@ export const SmartObjectContext = createContext<SmartObjectContextType>({
 })
 
 /**
- * SmartObjectProvider component provides context for smart objects data.
- * It uses GraphQL queries to fetch objects on the Sui blockchain
- * from the EVE Frontier package, with optional polling for updates.
+ * SmartObjectProvider component provides context for the selected world entity.
+ * It uses GraphQL queries to fetch the entity on the Sui blockchain and keeps
+ * it up to date by `updateTransport`:
+ * - `subscription` (the default): refetches when the GraphQL subscription
+ *   delivers one of the entity's inventory or power events, with slow polling
+ *   as a backstop; if the subscription fails, it polls as with `polling`.
+ * - `polling`: polls every POLLING_INTERVAL.
  *
- * The provider fetches both the assembly data and its owner (assemblyOwner) information:
- * 1. Fetches assembly data with dynamic fields
- * 2. Uses owner_cap_id to resolve the Character OwnerCap
- * 3. Fetches full assemblyOwner data from the Character ID
+ * The entity loads whether or not a wallet is connected; reads are public.
+ *
+ * The provider fetches both the entity and its owner (entityOwner):
+ * 1. Fetches the entity with its components and action maps
+ * 2. Reads the holder of the entity's AccessCap
+ * 3. When the cap is parked on a Character, fetches that Character entity
  *
  * @category Providers
  */
 const SmartObjectProvider = ({
   children,
-  eventTransport = DEFAULT_EVENT_TRANSPORT,
+  updateTransport = DEFAULT_UPDATE_TRANSPORT,
 }: {
   children: ReactNode
-  /** Real-time event transport for optimistic updates (grpc | sse). */
-  eventTransport?: EventTransport
+  /** How the entity is kept up to date; `subscription` by default */
+  updateTransport?: UpdateTransport
 }) => {
-  // Align the GraphQL query endpoint with the active transport (grpc → standard,
-  // sse → cockroach). Kept in an effect so render stays pure (no module-global
-  // mutation during render, which misbehaves under strict/concurrent mode).
-  useEffect(() => {
-    setActiveEventTransport(eventTransport)
-  }, [eventTransport])
-
-  const { isConnected } = useConnection()
   const { selection, input } = useObjectSelection()
   const {
-    assembly,
-    setAssembly,
-    assemblyOwner,
+    entity,
+    entityOwner,
     loading,
     setLoading,
     error,
     fetchObjectData,
     resetTracking,
-  } = useAssemblyData()
+  } = useEntityData()
+
+  // After an event: skip only the version check (the event means it changed)
+  // and otherwise refetch as a poll does, so a running fetch is not cut short,
+  // a lagging indexer does not clear the entity, and loading is not shown
+  const refetchOnEvent = useCallback(async () => {
+    if (input) await fetchObjectData(input, false, { skipVersionCheck: true })
+  }, [input, fetchObjectData])
+
+  const subscriptionStatus = useEntitySubscription({
+    transport: updateTransport,
+    entityId: entity?.id ?? null,
+    tenant: selection?.tenant,
+    refetch: refetchOnEvent,
+  })
 
   usePollingBackstop({
     input,
-    isConnected,
     fetchObjectData,
     setLoading,
     resetTracking,
-  })
-  useAssemblyEventStream({
-    selection,
-    input,
-    isConnected,
-    eventTransport,
-    assembly,
-    setAssembly,
-    fetchObjectData,
+    intervalMs: backstopInterval(updateTransport, subscriptionStatus),
   })
 
   // Refetch with retries after a mutation (e.g. metadata save)
@@ -97,8 +99,9 @@ const SmartObjectProvider = ({
     <SmartObjectContext.Provider
       value={{
         tenant: selection?.tenant ?? '',
-        assembly,
-        assemblyOwner,
+        entity,
+        entityOwner,
+        assemblyOwner: null,
         loading,
         error,
         refetch,

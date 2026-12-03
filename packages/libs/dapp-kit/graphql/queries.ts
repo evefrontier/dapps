@@ -63,44 +63,55 @@ export const GET_OBJECT_WITH_DYNAMIC_FIELDS = `
   }
 `
 
+// ============================================================================
+// Entity Queries
+// ============================================================================
+
 /**
- * Assembly object with owner/character extract and character-owned objects (e.g. inventory).
+ * World entity: latest version, contents, and a page of its dynamic fields
+ * (components and action maps). Layout sections and inventory item tables
+ * nested in component values are resolved inline; `null` for other components.
  *
  * @category GraphQL Queries
  */
-export const GET_OBJECT_DYNAMICFIELD_CHARACTER_WITH_JSON = `
-query GetObjectOwnerCharacterOwnerAndInventory(
-  $objectId: SuiAddress!
-  $characterOwnerType: String!
-) {
-  object(address: $objectId) {
-    asMoveObject {
-      contents {
-        json
-        type { repr }
-        bcs
-        extract(path: "owner_cap_id") {
-          asAddress {
-            asObject {
-              asMoveObject {
-                owner {
-                  ... on AddressOwner {
-                    address {
-                      objects(filter: { type: $characterOwnerType }, last: 1) {
-                        nodes {
-                          contents {
-                            authorizedObj: extract(path: "authorized_object_id") {
-                              asAddress {
-                                asObject {
-                                  asMoveObject {
-                                    contents { bcs json }
-                                    
-                                  }
-                                }
-                              }
-                            }
-                          }
-                        }
+export const GET_ENTITY = `
+  query GetEntity($address: SuiAddress!, $cursor: String, $table_first: Int!) {
+    latestVersion: objectVersions(last: 1, address: $address) {
+      nodes { version }
+    }
+    object(address: $address) {
+      asMoveObject {
+        contents { type { repr } json }
+      }
+      dynamicFields(after: $cursor) {
+        pageInfo { hasNextPage endCursor }
+        nodes {
+          contents {
+            name: extract(path: "name") { type { repr } json }
+            value: extract(path: "value") {
+              type { repr }
+              json
+              sections: extract(path: "inner.sections.id") {
+                asAddress {
+                  addressAt {
+                    dynamicFields(first: $table_first) {
+                      pageInfo { hasNextPage endCursor }
+                      nodes {
+                        name { type { repr } json }
+                        value { ... on MoveValue { type { repr } json } }
+                      }
+                    }
+                  }
+                }
+              }
+              items: extract(path: "inner.items.balances.id") {
+                asAddress {
+                  addressAt {
+                    dynamicFields(first: $table_first) {
+                      pageInfo { hasNextPage endCursor }
+                      nodes {
+                        name { type { repr } json }
+                        value { ... on MoveValue { type { repr } json } }
                       }
                     }
                   }
@@ -109,50 +120,59 @@ query GetObjectOwnerCharacterOwnerAndInventory(
             }
           }
         }
-       energySource: extract(path: "energy_source_id") {
-          asAddress {
-            asObject {
-              asMoveObject {
-                contents { bcs json }
-              }
-            }
-          }
-        }
-        destinationGate: extract(path: "linked_gate_id") {
-          asAddress {
-            asObject {
-              asMoveObject {
-                contents { bcs json }
-              }
-            }
-          }
-        }
       }
-      dynamicFields {
-          nodes {
-            contents {
-              json
-              extract(path: "id") {
-              asAddress {
-                asObject {
-                    asMoveObject {
-                    contents { bcs json }
-                    }
-                }
-                }      
-              }
-            }
-            name {
-              json
-              type {
-                repr
-              }
-            }
-          }
-        }
     }
   }
-}
+`
+
+/**
+ * One page of a Move table's entries (the dynamic fields of its UID).
+ *
+ * @category GraphQL Queries
+ */
+export const GET_TABLE_ENTRIES = `
+  query GetTableEntries($address: SuiAddress!, $first: Int!, $after: String) {
+    address(address: $address) {
+      dynamicFields(first: $first, after: $after) {
+        pageInfo { hasNextPage endCursor }
+        nodes {
+          name { type { repr } json }
+          value { ... on MoveValue { type { repr } json } }
+        }
+      }
+    }
+  }
+`
+
+/**
+ * Latest version of an object; a cheap change check before a full fetch.
+ *
+ * @category GraphQL Queries
+ */
+export const GET_OBJECT_LATEST_VERSION = `
+  query GetObjectLatestVersion($address: SuiAddress!) {
+    latestVersion: objectVersions(last: 1, address: $address) {
+      nodes { version }
+    }
+  }
+`
+
+/**
+ * Owner of an object. Objects transferred to another object's id (e.g. an
+ * AccessCap parked on a Character) report an AddressOwner of that object's id.
+ *
+ * @category GraphQL Queries
+ */
+export const GET_OBJECT_OWNER = `
+  query GetObjectOwner($address: SuiAddress!) {
+    object(address: $address) {
+      owner {
+        __typename
+        ... on AddressOwner { address { address } }
+        ... on ObjectOwner { address { address } }
+      }
+    }
+  }
 `
 
 // ============================================================================
@@ -165,6 +185,7 @@ query GetObjectOwnerCharacterOwnerAndInventory(
  * Returns BCS-encoded data only
  *
  * @category GraphQL Queries
+ * @deprecated Walks `object.owner`, which is empty for shared `Entity` objects. Find a wallet's entities with `getOwnedObjectsByType` on the `AccessCap` type instead.
  */
 export const GET_OBJECT_OWNER_AND_OWNED_OBJECTS_BY_TYPE = `
   query GetObjectOwnerAndOwnedObjectByType($object: SuiAddress!, $owned_object_type: String) {
@@ -201,6 +222,7 @@ export const GET_OBJECT_OWNER_AND_OWNED_OBJECTS_BY_TYPE = `
  * Returns both BCS and JSON-decoded data for easier consumption
  *
  * @category GraphQL Queries
+ * @deprecated Walks `object.owner`, which is empty for shared `Entity` objects. Find a wallet's entities with `getOwnedObjectsByType` on the `AccessCap` type instead.
  */
 export const GET_OBJECT_OWNER_AND_OWNED_OBJECTS_WITH_JSON = `
   query GetObjectOwnerAndOwnedObjectWithJson($object: SuiAddress!, $owned_object_type: String) {
@@ -325,107 +347,37 @@ export const GET_OWNED_OBJECTS_BY_PACKAGE = `
 `
 
 // ============================================================================
-// Character Queries
+// Event Queries
 // ============================================================================
 
 /**
- * Query to get all characters owned by a wallet
- * Returns the characters owned by the wallet
+ * Query to get events of a Move event type, oldest first.
+ * Use with caution - may return many results
  *
  * @category GraphQL Queries
  */
-export const GET_WALLET_CHARACTERS = `
-  query GetWalletCharacters($owner: SuiAddress!, $characterPlayerProfileType: String!) {
-    address(
-        address: $owner
+export const GET_EVENTS_BY_TYPE = `
+  query GetEventsByType($event_type: String, $first: Int, $after: String) {
+    events(
+      filter: {
+        type: $event_type
+      }
+      first: $first
+      after: $after
     ) {
-        objects(
-            last: 1
-            filter: {
-                type: $characterPlayerProfileType
-            }
-        ) {
-            nodes {
-                contents {
-                    extract(path: "character_id") {
-                        asAddress {
-                            asObject {
-                                asMoveObject {
-                                    contents {
-                                        type {
-                                            repr
-                                        }
-                                        json
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
+      nodes {
+        sequenceNumber
+        timestamp
+        contents {
+          json
         }
+      }
+      pageInfo {
+        hasNextPage
+        endCursor
+      }
     }
-}
-`
-
-/**
- * Query to get character owned by a wallet and objects owned by the character
- * Returns the character and objects owned by the character
- *
- * @category GraphQL Queries
- */
-export const GET_CHARACTER_AND_OWNED_OBJECTS = `
-query GetCharacterAndOwnedObjects($owner: SuiAddress!, $characterPlayerProfileType: String!) {
-    address(
-        address: $owner
-    ) {
-        objects(
-            last: 1
-            filter: {
-                type: $characterPlayerProfileType
-            }
-        ) {
-            nodes {
-                contents {
-                    extract(path: "character_id") {
-                        asAddress {
-                            asObject {
-                                asMoveObject {
-                                    contents {
-                                        type {
-                                            repr
-                                        }
-                                        json
-                                    }
-                                }
-                            }
-                            objects {
-                                nodes {
-                                    contents {
-                                        extract(path: "authorized_object_id") {
-                                            asAddress {
-                                                asObject {
-                                                    asMoveObject {
-                                                        contents {
-                                                            type {
-                                                                repr
-                                                            }
-                                                            json
-                                                        }
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
+  }
 `
 
 // ============================================================================
@@ -451,49 +403,6 @@ export const GET_SINGLETON_OBJECT_BY_TYPE = `
       }
     }
   }
-`
-
-/**
- * Query to get a singleton config object by its type
- *
- * @category GraphQL Queries
- */
-export const GET_SINGLETON_CONFIG_OBJECT_BY_TYPE = `
-  query GetSingletonConfigObjectByType($object_type: String!, $table_name: String!, $after: String) {
-    objects(filter: { type: $object_type }, first: 1) {
-        nodes {
-            address
-            asMoveObject {
-                contents {
-                    extract(path: $table_name) {
-                        extract(path: "id") {
-                            asAddress {
-                                addressAt {
-                                    dynamicFields(first: 50, after: $after) {
-                                        pageInfo {
-                                            hasNextPage
-                                            endCursor
-                                        }
-                                        nodes {
-                                            key: name {
-                                                json
-                                            }
-                                            value: value {
-                                                ... on MoveValue {
-                                                    json
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
 `
 
 /**

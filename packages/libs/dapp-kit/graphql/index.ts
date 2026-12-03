@@ -1,10 +1,11 @@
 // Client & Query Execution
 export {
   executeGraphQLQuery,
-  getAssemblyWithOwner,
-  getCharacterAndOwnedObjects,
-  getObjectAndCharacterOwner,
+  getEntity,
+  getEventsByType,
   getObjectByAddress,
+  getObjectLatestVersion,
+  getObjectOwner,
   getObjectOwnerAndOwnedObjectsByType,
   getObjectOwnerAndOwnedObjectsWithJson,
   getObjectsByType,
@@ -13,14 +14,19 @@ export {
   getOwnedObjectsByPackage,
   getOwnedObjectsByType,
   getSingletonObjectByType,
-  // Character/owner resolution
-  getWalletCharacters,
+  getTableEntries,
 } from './client'
 
 // Query Strings
 export {
+  // Entity queries
+  GET_ENTITY,
+  // Event queries
+  GET_EVENTS_BY_TYPE,
   // Core object queries
   GET_OBJECT_BY_ADDRESS,
+  GET_OBJECT_LATEST_VERSION,
+  GET_OBJECT_OWNER,
   // Owner & ownership queries
   GET_OBJECT_OWNER_AND_OWNED_OBJECTS_BY_TYPE,
   GET_OBJECT_OWNER_AND_OWNED_OBJECTS_WITH_JSON,
@@ -29,10 +35,9 @@ export {
   GET_OBJECTS_BY_TYPE,
   GET_OWNED_OBJECTS_BY_PACKAGE,
   GET_OWNED_OBJECTS_BY_TYPE,
-  GET_SINGLETON_CONFIG_OBJECT_BY_TYPE,
   // Singleton & type-based queries
   GET_SINGLETON_OBJECT_BY_TYPE,
-  GET_WALLET_CHARACTERS,
+  GET_TABLE_ENTRIES,
 } from './queries'
 
 // Types

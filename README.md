@@ -18,11 +18,11 @@ This is the monorepo for the decentralized applications of EVE Frontier on Sui a
 
 This monorepo contains the decentralized applications (dApps) of EVE Frontier, along with their support libraries.
 
-| Package | Path | Description |
-| --- | --- | --- |
-| [`@evefrontier/dapp-kit`](./packages/libs/dapp-kit/README.md) | `packages/libs/dapp-kit` | React SDK for building EVE Frontier dApps on Sui. Published to GitHub Packages. |
-| [`@eveworld/ui-components`](./packages/libs/ui-components/README.md) | `packages/libs/ui-components` | Shared React UI components. |
-| [`@eveworld/assembly`](./packages/apps/assembly/README.md) | `packages/apps/assembly` | The Smart Assembly dApp. |
+| Package                                                              | Path                          | Description                                                                     |
+| -------------------------------------------------------------------- | ----------------------------- | ------------------------------------------------------------------------------- |
+| [`@evefrontier/dapp-kit`](./packages/libs/dapp-kit/README.md)        | `packages/libs/dapp-kit`      | React SDK for building EVE Frontier dApps on Sui. Published to npmjs.           |
+| [`@eveworld/ui-components`](./packages/libs/ui-components/README.md) | `packages/libs/ui-components` | The grid console's UI kit: views and stylesheet, no chain code.                 |
+| [`@eveworld/assembly`](./packages/apps/assembly/README.md)           | `packages/apps/assembly`      | The Smart Assembly dApp.                                                        |
 
 Further reading:
 
@@ -33,7 +33,6 @@ Further reading:
 
 - Node.js 26.13.1 (see [`.nvmrc`](./.nvmrc))
 - Bun 1.4.4 (see `packageManager` in [`package.json`](./package.json))
-- A GitHub token with the `read:packages` scope, exported as `GITHUB_TOKEN`. `@evefrontier/*` packages are installed from GitHub Packages (see [`bunfig.toml`](./bunfig.toml)).
 
 This monorepo is an Nx-configured Bun workspace. Running `bun install` from the root installs dependencies for every package.
 
@@ -42,7 +41,6 @@ This monorepo is an Nx-configured Bun workspace. Running `bun install` from the 
 To install all dependencies, run:
 
 ```bash
-export GITHUB_TOKEN=<token with read:packages>
 bun install
 ```
 
@@ -102,7 +100,7 @@ Releases are cut from GitHub releases and tags. The tag must match the package's
 
 1. Bump the version in `packages/libs/dapp-kit/package.json` and update its `CHANGELOG.md`.
 2. Publish a GitHub release tagged `dapp-kit/v<version>`.
-   - [`publish-dapp-kit.yaml`](./.github/workflows/publish-dapp-kit.yaml) tests, builds and publishes the package to GitHub Packages. Releases marked as pre-releases are not published.
+   - [`publish-dapp-kit.yaml`](./.github/workflows/publish-dapp-kit.yaml) tests, builds and publishes the package to npmjs. Releases marked as pre-releases are not published.
    - [`docs.yaml`](./.github/workflows/docs.yaml) deploys the TypeDoc site.
 
 **Assembly dApp**

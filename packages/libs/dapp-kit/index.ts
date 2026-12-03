@@ -16,10 +16,14 @@ export type {
 // Hooks
 // Hook error types and sponsored transaction types
 export {
+  useCharacterDirectory,
+  useCharacterSearch,
   useConnection,
+  useEntityRole,
   useNotification,
   useSmartObject,
   useSponsoredTransaction,
+  useTypeNames,
   WalletNoAccountSelectedError,
   WalletNotConnectedError,
   WalletSponsoredTransactionNotSupportedError,
@@ -41,24 +45,17 @@ export * from './types'
 // Utils (re-exported from ./utils)
 // =========================================
 export * from './utils'
-export {
-  getEnergyConfig,
-  getEnergyUsageForType,
-  getFuelEfficiencyConfig,
-  getFuelEfficiencyForType,
-} from './utils/config'
 
 // =========================================
 // Constants & Configuration
 // =========================================
 export {
-  DEFAULT_EVENT_TRANSPORT,
-  type EventTransport,
-  getCharacterOwnerCapType,
-  getEveWorldPackageId,
   getObjectRegistryType,
   getPollingInterval,
   getSuiGraphqlEndpoint,
+  getWorldPackageId,
+  getWorldTier,
+  getWorldType,
   POLLING_INTERVAL,
   STORAGE_KEYS,
 } from './utils/constants'
@@ -73,7 +70,6 @@ export type {
 // Wallet Standard Extensions
 // =========================================
 export {
-  getAssemblyTypeApiString,
   getSponsoredTransactionFeature,
   walletSupportsSponsoredTransaction,
 } from './wallet'

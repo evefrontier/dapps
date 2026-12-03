@@ -1,7 +1,7 @@
 {
   "name": "@eveworld/assembly",
   "private": true,
-  "version": "0.3.10",
+  "version": "0.4.1",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -15,36 +15,27 @@
     "test:run": "vitest run"
   },
   "dependencies": {
-    "@emotion/react": "^11.14.0",
-    "@emotion/styled": "^11.14.1",
     "@evefrontier/dapp-kit": "workspace:*",
     "@eveworld/ui-components": "workspace:*",
-    "@mui/material": "^7.3.11",
-    "@mysten/dapp-kit-core": "^1.6.9",
-    "@mysten/dapp-kit-react": "^2.1.11",
+    "@mysten/dapp-kit-core": "^1.6.43",
+    "@mysten/dapp-kit-react": "^2.1.45",
     "@openfeature/react-sdk": "^1.4.1",
-    "@openfeature/web-sdk": "^1.9.0",
-    "@tanstack/react-query": "^5.101.4",
-    "react": "^19.2.8",
-    "react-dom": "^19.2.8",
-    "react-error-boundary": "^6.1.2",
-    "react-router-dom": "^7.18.1",
-    "vite-plugin-svgr": "^5.2.0",
+    "@openfeature/web-sdk": "^1.10.0",
+    "@tanstack/react-query": "^5.108.4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-error-boundary": "^6.1.6",
     "vitest": "^4.1.12"
   },
   "devDependencies": {
-    "@types/node": "^25.9.5",
-    "@types/react": "^19.2.17",
-    "@types/react-dom": "^19.2.3",
-    "@vitejs/plugin-react-swc": "^4.3.2",
+    "@types/node": "^25.9.12",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react-swc": "^4.3.3",
     "@vitest/ui": "4.1.12",
-    "autoprefixer": "^10.5.4",
     "babel-plugin-react-compiler": "^1.0.0",
-    "postcss": "^8.5.24",
-    "@tailwindcss/postcss": "^4.3.3",
-    "tailwindcss": "^4.3.3",
-    "typescript": "^6.0.3",
-    "vite": "^8.1.5",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.0",
     "vite-plugin-babel": "^1.7.3"
   },
   "nx": {
@@ -53,6 +44,7 @@
       "lint:fix",
       "ci:build",
       "deploy:devnet",
+      "test",
       "test:headless"
     ]
   }
