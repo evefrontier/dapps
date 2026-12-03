@@ -3,9 +3,9 @@ import {
   ConsoleView,
   DappView,
   ErrorNotice,
-  GridView,
   IdentityView,
   MainBreakerView,
+  OverviewView,
   ToastView,
 } from '@eveworld/ui-components'
 import { renderToStaticMarkup } from 'react-dom/server'
@@ -14,65 +14,69 @@ import { describe, expect, it } from 'vitest'
 const noop = () => {}
 
 describe('MainBreakerView', () => {
-  it('gives writers a lever', () => {
+  it('gives writers Power off while on, behind a hold', () => {
     const html = renderToStaticMarkup(
       <MainBreakerView on writable locked={false} onSwitch={noop} />,
     )
-    expect(html).toContain('role="switch"')
-    expect(html).toContain('aria-checked="true"')
-    expect(html).not.toContain('class="plate')
+    expect(html).toContain('Power off')
+    expect(html).not.toContain('role="alertdialog"')
   })
 
-  it('gives read-only viewers a lamp plate', () => {
+  it('gives writers a one-click Power on while off', () => {
     const html = renderToStaticMarkup(
-      <MainBreakerView
-        on={false}
-        writable={false}
-        locked={false}
-        onSwitch={noop}
-      />,
+      <MainBreakerView on={false} writable locked={false} onSwitch={noop} />,
     )
-    expect(html).not.toContain('role="switch"')
-    expect(html).toContain('class="plate off"')
-    expect(html).toContain('The grid is switched off.')
+    expect(html).toContain('Power on')
+    expect(html).toContain('pbtn hot')
+  })
+
+  it('gives read-only viewers nothing', () => {
+    expect(
+      renderToStaticMarkup(
+        <MainBreakerView on writable={false} locked={false} onSwitch={noop} />,
+      ),
+    ).toBe('')
   })
 })
 
 describe('IdentityView', () => {
   const props = {
-    code: 'Assembly · 1',
+    assemblyId: '1',
     name: null,
-    lamp: { state: 'on' as const, label: 'Online', detail: ['2 of 3 online'] },
-    rows: [
-      { label: 'Shell', value: 'Oro' },
-      { label: 'Dapp', value: 'example.com', href: 'https://example.com/' },
-    ],
+    lamp: { state: 'on' as const, label: 'Online' },
+    groups: [[{ label: 'Shell', value: 'Oro' }]],
   }
 
-  it('shows the edit icon only when the viewer can edit', () => {
-    expect(
-      renderToStaticMarkup(<IdentityView {...props} canEdit={false} />),
-    ).not.toContain('Edit name, description and URL')
-    expect(
-      renderToStaticMarkup(<IdentityView {...props} canEdit onEdit={noop} />),
-    ).toContain('Edit name, description and URL')
+  it('shows the status tag and the grid state', () => {
+    const html = renderToStaticMarkup(<IdentityView {...props} />)
+    expect(html).toContain('Status')
+    expect(html).toContain('Online')
+    expect(html).toContain('data-state="on"')
   })
 
-  it('names an unnamed Assembly and links the dapp row', () => {
+  it('names an unnamed Assembly and links the dapp', () => {
     const html = renderToStaticMarkup(
-      <IdentityView {...props} canEdit={false} />,
+      <IdentityView
+        {...props}
+        dapp={{ label: 'example.com', href: 'https://example.com/' }}
+      />,
     )
     expect(html).toContain('Unnamed Assembly')
     expect(html).toContain('href="https://example.com/"')
   })
 
-  it('replaces the name and list with the editor', () => {
+  it('draws each group of rows', () => {
     const html = renderToStaticMarkup(
-      <IdentityView {...props} canEdit editor={<form id="ed" />} />,
+      <IdentityView
+        {...props}
+        groups={[
+          [{ label: 'Shell', value: 'Oro' }],
+          [{ label: 'Fuel', value: '62%' }],
+        ]}
+      />,
     )
-    expect(html).toContain('id="ed"')
-    expect(html).not.toContain('Unnamed Assembly')
-    expect(html).toContain('Online')
+    expect(html.match(/<dl/g)).toHaveLength(2)
+    expect(html).toContain('62%')
   })
 })
 
@@ -131,13 +135,58 @@ describe('ToastView', () => {
   })
 })
 
-describe('GridView', () => {
+describe('OverviewView', () => {
   it('says when there is no power grid', () => {
     expect(
       renderToStaticMarkup(
-        <GridView grid={null} sections={[]} breaker={null} />,
+        <OverviewView grid={null} sections={[]} action={null} />,
       ),
     ).toContain('This Assembly has no power grid.')
+  })
+
+  const grid = {
+    readouts: {
+      outputMw: '15',
+      drawMw: '3.35',
+      headroomMw: '11.65',
+      gaugePercent: 22,
+    },
+    fuel: {
+      fraction: 0.62,
+      low: false,
+      amount: '620',
+      capacity: '1,000',
+      timeRemaining: '38h 19m',
+      settledAgo: '14 min ago',
+    },
+  }
+
+  it('shows power, fuel and the action slot, with sections closed', () => {
+    const html = renderToStaticMarkup(
+      <OverviewView
+        grid={grid}
+        action={<button type="button">Power off</button>}
+        sections={[
+          {
+            id: 's1',
+            name: 'Section 1',
+            total: 4,
+            online: 3,
+            offline: 1,
+            mw: '1.4',
+            segments: [true, true, true, false],
+            modules: [{ id: 'm', name: 'Refinery', code: '#1', value: '1 MW' }],
+          },
+        ]}
+      />,
+    )
+    expect(html).toContain('Δ 11.65')
+    expect(html).toContain('620/1,000')
+    expect(html).toContain('Power off')
+    expect(html).toContain('3 online')
+    expect(html).toContain('1 offline')
+    expect(html).toContain('aria-expanded="false"')
+    expect(html).not.toContain('Refinery')
   })
 })
 
@@ -154,6 +203,24 @@ describe('DappView', () => {
     expect(renderToStaticMarkup(<DappView host={null} src={null} />)).toContain(
       'No dapp',
     )
+  })
+})
+
+describe('DappView offline', () => {
+  it('says the interface is offline and loads nothing', () => {
+    const html = renderToStaticMarkup(
+      <DappView host="example.com" src="https://example.com/" offline />,
+    )
+    expect(html).toContain('Interface offline')
+    expect(html).not.toContain('<iframe')
+  })
+
+  it('warns that the dapp is outside EVE Frontier while online', () => {
+    expect(
+      renderToStaticMarkup(
+        <DappView host="example.com" src="https://example.com/" />,
+      ),
+    ).toContain('outside of EVE Frontier')
   })
 })
 
@@ -242,8 +309,8 @@ describe('ConsoleView', () => {
     const html = renderToStaticMarkup(
       <ConsoleView
         {...frame}
-        tabs={['grid', 'access']}
-        active="access"
+        tabs={['overview', 'settings']}
+        active="settings"
         onSelectTab={noop}
         locked
       />,

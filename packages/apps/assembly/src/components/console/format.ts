@@ -13,10 +13,6 @@ export const displayLocale = (): string =>
 export const mw = (raw: bigint | string): string =>
   fromFixed(raw).toLocaleString(displayLocale(), { maximumFractionDigits: 2 })
 
-/** A plain number from a fixed-point value, up to two decimals, with grouping: `900000` → `90`. */
-export const decimal = (raw: bigint | string): string =>
-  fromFixed(raw).toLocaleString(displayLocale(), { maximumFractionDigits: 2 })
-
 /** Whole units from a fixed-point value, with grouping. */
 export const units = (raw: bigint | string): string =>
   Math.round(fromFixed(raw)).toLocaleString(displayLocale())
@@ -26,13 +22,6 @@ export const kg = (raw: bigint | string): string =>
   fromFixed(raw).toLocaleString(displayLocale(), {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
-  })
-
-/** A burn rate from a fixed-point value per hour, one decimal, with grouping: `400000` → `40.0`. */
-export const burnRate = (raw: bigint | string): string =>
-  fromFixed(raw).toLocaleString(displayLocale(), {
-    minimumFractionDigits: 1,
-    maximumFractionDigits: 1,
   })
 
 /** A fuel amount (fixed point, see `normalizeFuel`) in its unit's style: whole units, or kg to two decimals. */
@@ -50,12 +39,6 @@ export const m3 = (raw: bigint | string): string =>
 /** A count with grouping. */
 export const count = (n: number | bigint | string): string =>
   Number(n).toLocaleString(displayLocale())
-
-/** `3 h 05 m` from milliseconds. */
-export const hoursMinutes = (ms: number): string => {
-  const minutes = Math.round(ms / 60_000)
-  return `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, '0')} m`
-}
 
 /**
  * A countdown from milliseconds, floored so it never runs ahead: `2 h 03 m`

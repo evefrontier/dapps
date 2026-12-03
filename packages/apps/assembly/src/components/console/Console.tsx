@@ -9,23 +9,23 @@ import { type ConsoleTab, ConsoleView } from '@eveworld/ui-components'
 import { useMemo, useState } from 'react'
 
 import { isPanelEnabled, useFlagVariant, useViewRole } from '../../flags'
-import AccessTab from './AccessTab'
 import AirlockTab from './AirlockTab'
 import DappTab from './DappTab'
-import GridTab from './GridTab'
 import IdentityPanel from './IdentityPanel'
 import { consoleTabs } from './model'
+import OverviewTab from './OverviewTab'
+import SettingsTab from './SettingsTab'
 import { useNow } from './useNow'
 import { consoleNote, roleChip } from './viewProps'
 
 /**
  * The Assembly's grid console: one screen per Assembly, in the Creation
  * Builder's language. Tabs: Dapp (first, and open by default, when the
- * Assembly has a dapp URL), Grid, Airlock (when it has an inventory) and
- * Access (for the shell and controllers only).
+ * Assembly has a dapp URL), Overview, Airlock (when it has an inventory) and
+ * Settings (for the shell and controllers only), beside a status sidebar.
  *
- * The shell and controllers switch the main breaker, manage controllers and
- * see the controller count; everything else looks the same for every role.
+ * The shell and controllers switch the main breaker, edit the details and
+ * manage controllers; everything else looks the same for every role.
  */
 const Console = () => {
   const { entity, entityOwner, loading, error, tenant } = useSmartObject()
@@ -79,8 +79,8 @@ const Console = () => {
         <IdentityPanel
           entity={entity}
           entityOwner={entityOwner}
-          role={role}
           summary={summary}
+          nowMs={nowMs}
         />
       }
       tabs={tabs}
@@ -88,10 +88,15 @@ const Console = () => {
       onSelectTab={setChosen}
     >
       {active === 'dapp' && (
-        <DappTab url={url} itemId={entity.key.id} tenant={tenant} />
+        <DappTab
+          url={url}
+          itemId={entity.key.id}
+          tenant={tenant}
+          offline={!!summary && summary.status !== 'online'}
+        />
       )}
-      {active === 'grid' && (
-        <GridTab
+      {active === 'overview' && (
+        <OverviewTab
           entity={entity}
           summary={summary}
           nowMs={nowMs}
@@ -99,7 +104,7 @@ const Console = () => {
         />
       )}
       {active === 'airlock' && <AirlockTab entity={entity} />}
-      {active === 'access' && <AccessTab />}
+      {active === 'settings' && <SettingsTab entity={entity} role={role} />}
     </ConsoleView>
   )
 }

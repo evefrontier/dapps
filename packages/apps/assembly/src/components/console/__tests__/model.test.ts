@@ -5,13 +5,7 @@ import type {
 } from '@evefrontier/dapp-kit'
 import { describe, expect, it } from 'vitest'
 
-import {
-  buildAirlocks,
-  buildBoard,
-  consoleTabs,
-  gridLamp,
-  NO_POWER_LABEL,
-} from '../model'
+import { buildAirlocks, buildBoard, consoleTabs, gridLamp } from '../model'
 
 const powerModule = (
   overrides: Partial<EntityPowerModule> = {},
@@ -133,89 +127,50 @@ describe('buildBoard', () => {
     expect(board[1]!.drawMw).toBe(50000n)
   })
 
-  it('shows a fuel source as Idle while nothing burns it', () => {
+  it('lights a fuel source by whether it is feeding, empty or idle', () => {
     const off = entity()
     off.powerGrid = { ...off.powerGrid!, on: false }
-    expect(cardsOf(buildBoard(off, 0))['002']).toMatchObject({
-      kind: 'fuel',
-      lamp: 'off',
-      statusLabel: 'Idle',
-      detail: 'Nothing is burning it',
-    })
-  })
-
-  it('shows an empty fuel source as none of its capacity', () => {
+    expect(cardsOf(buildBoard(off, 0))['002']).toMatchObject({ lamp: 'off' })
     const dry = entity()
     dry.powerGrid = { ...dry.powerGrid!, fuelQuantity: '0' }
-    expect(cardsOf(buildBoard(dry, 0))['002']).toMatchObject({
-      lamp: 'wait',
-      statusLabel: 'Empty',
-      detail: '0 of 1,000 units',
-      spec: { label: 'Holds', value: '1,000 units' },
+    expect(cardsOf(buildBoard(dry, 0))['002']).toMatchObject({ lamp: 'wait' })
+    expect(cardsOf(buildBoard(entity(), 0))['002']).toMatchObject({
+      lamp: 'on',
     })
   })
 
-  it('says what each card draws, makes or holds', () => {
+  it('works out each card’s lamp, draw and output', () => {
     const cards = cardsOf(buildBoard(entity(), 0))
     expect(cards['001']).toMatchObject({
-      kind: 'generator',
+      fallbackName: 'Generator',
       lamp: 'on',
-      statusLabel: 'Running',
-      // base rate: 1 unit a second
-      detail: 'Making 15 MW · burns 3,600.0 units/h',
-      spec: { label: 'Output', value: '15 MW' },
+      makes: 150000n,
     })
     expect(cards['002']).toMatchObject({
-      kind: 'fuel',
       // The bay is named by kind; its code is the component id, not a fuel type
       fallbackName: 'Fuel bay',
       code: '#000002',
-      lamp: 'on',
-      statusLabel: 'Feeding',
-      detail: 'Feeding 3,600.0 units/h',
-      spec: { label: 'Holds', value: '1,000 units' },
     })
     expect(cards['010']).toMatchObject({
-      kind: 'module',
       typeId: '95315',
-      statusLabel: 'Online',
-      // 0.1 of the 5.1 MW drawn
-      detail: '≈ 70.6 units/h of the burn',
-      detailTone: 'burn',
-      spec: { label: 'Firm', value: 'needs 0.1 MW' },
+      lamp: 'on',
+      draw: 1000n,
     })
-    expect(cards['011']).toMatchObject({
-      statusLabel: 'Reduced',
-      detail: '5 of 12 MW',
-      spec: { label: 'Elastic', value: 'needs 12 MW' },
-    })
-    expect(cards['012']).toMatchObject({
-      kind: 'airlock',
-      lamp: 'off',
-      statusLabel: 'Off',
-      detail: 'Switched off',
-    })
+    // Reduced still counts as on, with the draw it gets
+    expect(cards['011']).toMatchObject({ lamp: 'on', draw: 50000n })
+    expect(cards['012']).toMatchObject({ lamp: 'off', typeId: '98662' })
     expect(cards['050']).toMatchObject({
-      kind: 'other',
       lamp: null,
-      statusLabel: 'No breaker',
       fallbackName: 'shell::Hatch',
     })
   })
 
-  it('gives the reason a switched-on module has no power', () => {
+  it('puts everything on the main-off lamp when the grid is off', () => {
     const e = entity()
     e.powerGrid!.on = false
     const cards = cardsOf(buildBoard(e, 0))
-    expect(cards['010']).toMatchObject({
-      lamp: 'main',
-      statusLabel: 'Main off',
-      detail: NO_POWER_LABEL.mainOff,
-    })
-    expect(cards['001']).toMatchObject({
-      lamp: 'main',
-      detail: NO_POWER_LABEL.mainOff,
-    })
+    expect(cards['010']).toMatchObject({ lamp: 'main' })
+    expect(cards['001']).toMatchObject({ lamp: 'main', makes: 0n })
   })
 
   it('leaves the grid component out: it is the main breaker, not a part with no breaker', () => {
@@ -278,24 +233,30 @@ describe('consoleTabs', () => {
   }
 
   it('leaves out Dapp when there is no URL and it is not forced', () => {
-    expect(consoleTabs(base)).toEqual(['grid'])
+    expect(consoleTabs(base)).toEqual(['overview'])
   })
 
   it('puts Dapp first when forced, even with no URL', () => {
-    expect(consoleTabs({ ...base, forceDapp: true })).toEqual(['dapp', 'grid'])
-  })
-
-  it('shows Dapp for a URL whether forced or not', () => {
-    expect(consoleTabs({ ...base, hasDapp: true })).toEqual(['dapp', 'grid'])
-    expect(consoleTabs({ ...base, hasDapp: true, forceDapp: true })).toEqual([
+    expect(consoleTabs({ ...base, forceDapp: true })).toEqual([
       'dapp',
-      'grid',
+      'overview',
     ])
   })
 
-  it('adds Airlock for an inventory and Access for a writer', () => {
+  it('shows Dapp for a URL whether forced or not', () => {
+    expect(consoleTabs({ ...base, hasDapp: true })).toEqual([
+      'dapp',
+      'overview',
+    ])
+    expect(consoleTabs({ ...base, hasDapp: true, forceDapp: true })).toEqual([
+      'dapp',
+      'overview',
+    ])
+  })
+
+  it('adds Airlock for an inventory and Settings for a writer', () => {
     expect(
       consoleTabs({ ...base, hasDapp: true, hasInventory: true, writer: true }),
-    ).toEqual(['dapp', 'grid', 'airlock', 'access'])
+    ).toEqual(['dapp', 'overview', 'airlock', 'settings'])
   })
 })

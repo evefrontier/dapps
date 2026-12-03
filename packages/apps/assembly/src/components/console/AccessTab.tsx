@@ -27,7 +27,8 @@ const ADD_ERRORS = {
 const MAX_RESULTS = 8
 
 /**
- * The Access tab: the selected entity's Controllers list, in on-chain order.
+ * The Controllers list in Settings: the selected entity's controllers, in
+ * on-chain order.
  * The shell and controllers see the same panel: they add a controller by
  * pasting the wallet address bound to its character, and remove any
  * controller except the shell, whose entry has no Remove. Visitors see

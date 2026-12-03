@@ -18,7 +18,7 @@ import type {
   EntityPowerGrid,
   EntityPowerModule,
 } from '../types'
-import { projectGrid } from './fuel'
+import { POOLS_FUEL_SCALE, projectGrid } from './fuel'
 import { createLogger } from './logger'
 
 /**
@@ -229,10 +229,10 @@ function parseDrawKind(variant: string, moduleId: string): EntityDrawKind {
 }
 
 /**
- * The grid as world-contracts dev-v1.1.16+ stores it (the `pools` model): fuel
- * bays pooled by fuel type, Generators with a fuel type and limits, plain MW.
- * dev-v1.1.12 to v1.1.15 use the same layout at a different scale; see
- * `PowerGridModel`.
+ * The grid as world-contracts dev-v1.1.19+ stores it (the `pools` model): fuel
+ * bays pooled by fuel type, Generators with a fuel type and limits, MW and fuel
+ * at 10^9, bay capacity a volume. dev-v1.1.12 to v1.1.18 use the same layout at
+ * other scales; see `PowerGridModel`.
  */
 interface PoolsPowerGridJson {
   on_at_last_settled: boolean
@@ -254,6 +254,7 @@ interface PoolsPowerGridJson {
       impulse: string
       containment_burden: string
       volatility: string
+      unit_volume?: string
     }
   }>
 }
@@ -305,6 +306,7 @@ function parsePoolsGrid(raw: PoolsPowerGridJson): EntityPowerGrid {
         impulse: fuel.impulse,
         containmentBurden: fuel.containment_burden,
         volatility: fuel.volatility,
+        unitVolume: fuel.unit_volume ?? '0',
       },
     }
     fuelSources[key] = value.capacity
@@ -312,7 +314,11 @@ function parsePoolsGrid(raw: PoolsPowerGridJson): EntityPowerGrid {
       // `online_fuel`: online bays, stats weighted by quantity
       const held = BigInt(fuel.quantity)
       quantity += held
-      capacity += BigInt(value.capacity)
+      // The bay's volume capacity as kg of what it holds: `capacity ÷ unit_volume`
+      const unitVolume = BigInt(fuel.unit_volume ?? '0')
+      if (unitVolume > 0n) {
+        capacity += (BigInt(value.capacity) * POOLS_FUEL_SCALE) / unitVolume
+      }
       impulse += held * BigInt(fuel.impulse)
       burden += held * BigInt(fuel.containment_burden)
     }

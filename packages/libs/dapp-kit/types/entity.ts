@@ -21,7 +21,8 @@ export interface EntityIdentity {
 /**
  * A number as the decimal string GraphQL returns, so no precision is lost. On a
  * `fuelFactor` grid power and fuel are fixed point at 10^4 (`150000` is 15 MW);
- * on a `pools` grid power is plain MW and fuel is fixed point at 10^9 (1e-9 kg).
+ * on a `pools` grid power and fuel are fixed point at 10^9 (`15000000000` is 15 MW,
+ * `1000000000` is 1 kg).
  * See {@link PowerGridModel}.
  *
  * @category Types
@@ -33,12 +34,13 @@ export type FixedPoint = string
  * - `fuelFactor`: up to dev-v1.1.11. One fuel pool (`fuel_*`, `fuel_sources`),
  *   burn through `fuel_factor` (impulse over containment burden), power and fuel
  *   at 10^4.
- * - `pools`: dev-v1.1.16 onward. Fuel bays pooled by fuel type, each Generator
+ * - `pools`: dev-v1.1.19 onward. Fuel bays pooled by fuel type, each Generator
  *   burning its own type at `usable_impulse` with output scaled by volatility,
- *   power in plain MW, fuel at 10^9 (1e-9 kg).
+ *   power and fuel at 10^9, bay capacity a volume (nano-m³).
  *
- * dev-v1.1.12 to v1.1.15 store the `pools` layout at 10^4; the layout alone
- * cannot tell them apart, so they read as `pools` and are not supported.
+ * dev-v1.1.12 to v1.1.18 store the `pools` layout at other scales (10^4, or
+ * plain MW); the layout alone cannot tell them apart, so they read as `pools`
+ * and are not supported.
  *
  * @category Types
  */
@@ -53,10 +55,13 @@ export interface EntityFuel {
   /** Stored only; burn ignores it */
   containmentBurden: FixedPoint
   volatility: FixedPoint
+  /** m³ per kg at 10^9 (1 / density); 0 while empty */
+  unitVolume: FixedPoint
 }
 
 /** A fuel bay on a `pools` grid. Fuel as of the grid's `lastSettledMs`. @category Types */
 export interface EntityFuelBay {
+  /** A volume, nano-m³ (10^9): what its fuel takes up, not how much it weighs */
   capacity: FixedPoint
   /** Only online bays feed the grid */
   online: boolean
@@ -112,7 +117,10 @@ export interface EntityPowerGrid {
   on: boolean
   /** In online bays on a `pools` grid */
   fuelQuantity: FixedPoint
-  /** Of online bays on a `pools` grid */
+  /**
+   * Of online bays on a `pools` grid, as fuel: each bay's volume capacity over
+   * its fuel's unit volume. A bay holding no fuel counts 0, as its density is unknown.
+   */
   fuelCapacity: FixedPoint
   /** Generators' output as of the last settle (`capacity_mw`) */
   capacityMw: FixedPoint

@@ -3,20 +3,19 @@ import {
   type GridSummary,
   useTypeNames,
 } from '@evefrontier/dapp-kit'
-import { GridView } from '@eveworld/ui-components'
+import { OverviewView } from '@eveworld/ui-components'
 import { useMemo } from 'react'
 
 import MainBreaker from './MainBreaker'
 import { buildBoard } from './model'
-import { boardSections, fuelPanel, gridBanner, gridReadouts } from './viewProps'
+import { fuelPanel, gridReadouts, overviewSections } from './viewProps'
 
 /**
- * Is it running, and what is on? The main breaker, output, draw and headroom,
- * fuel, and every section's modules as lamp cards with their state and any
- * reason they have no power. The shell and controllers switch the main
- * breaker; the board is read-only for every role.
+ * Is it running, and what is on? Power and fuel, the main breaker's switch,
+ * and every section's modules, one section open at a time. The shell and
+ * controllers switch the main breaker; the rest is read-only for every role.
  */
-const GridTab = ({
+const OverviewTab = ({
   entity,
   summary,
   nowMs,
@@ -25,7 +24,7 @@ const GridTab = ({
   entity: EntityData
   summary: GridSummary | null
   nowMs: number
-  /** Shell or controller: the main breaker is a lever, not a lamp */
+  /** Shell or controller: the main breaker has a switch */
   writable: boolean
 }) => {
   const board = useMemo(() => buildBoard(entity, nowMs), [entity, nowMs])
@@ -40,22 +39,21 @@ const GridTab = ({
   const grid = entity.powerGrid
 
   return (
-    <GridView
+    <OverviewView
       grid={
         grid && summary
           ? {
               readouts: gridReadouts(summary),
-              banner: gridBanner(summary),
               fuel: fuelPanel(grid, summary, nowMs),
             }
           : null
       }
-      sections={boardSections(board, names)}
-      breaker={
+      sections={overviewSections(board, names)}
+      action={
         grid && <MainBreaker entity={entity} on={grid.on} writable={writable} />
       }
     />
   )
 }
 
-export default GridTab
+export default OverviewTab

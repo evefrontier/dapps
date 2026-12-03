@@ -9,15 +9,16 @@ import type { EntityGenerator, EntityPowerGrid, PowerGridModel } from '../types'
  * - `fuelFactor` (up to dev-v1.1.11): `fuel_burn`, `fuel_left`, `used_mw`,
  *   `effective_capacity_mw`. Power, fuel and fuel stats are fixed point at
  *   {@link FUEL_SCALE} (4 decimals): 150000 is 15 MW.
- * - `pools` (dev-v1.1.16 onward): `project`, `step`, `pool_rates`,
- *   `capacity_of` and friends. Power is plain MW; fuel and fuel stats are fixed
- *   point at {@link POOLS_FUEL_SCALE} (1e-9 kg).
+ * - `pools` (dev-v1.1.19 onward): `project`, `step`, `pool_rates`,
+ *   `capacity_of` and friends. Power (MW), fuel and fuel stats are all fixed
+ *   point at {@link POOLS_FUEL_SCALE} (1e-9): 15 MW is 15_000_000_000. Bay
+ *   capacity is a volume (nano-m³), not a mass.
  */
 
 /** Fixed-point scale of power, fuel and fuel stats on a `fuelFactor` grid (`fuel_math::SCALE` up to dev-v1.1.11). @category Utilities - Power */
 export const FUEL_SCALE = 10_000n
 
-/** Fixed-point scale of fuel and fuel stats on a `pools` grid (`fuel_math::SCALE` from dev-v1.1.16): 1e-9 kg. @category Utilities - Power */
+/** Fixed-point scale of power, fuel and fuel stats on a `pools` grid (`fuel_math::SCALE` from dev-v1.1.19): 1e-9 MW, 1e-9 kg. @category Utilities - Power */
 export const POOLS_FUEL_SCALE = 1_000_000_000n
 
 const MS_PER_SECOND = 1_000n
@@ -36,12 +37,12 @@ const modelOf = (grid: EntityPowerGrid): PowerGridModel =>
 
 /**
  * Fixed-point scale of the grid's power values: {@link FUEL_SCALE} on a
- * `fuelFactor` grid, 1 (plain MW) on a `pools` grid.
+ * `fuelFactor` grid, {@link POOLS_FUEL_SCALE} on a `pools` grid.
  *
  * @category Utilities - Power
  */
 export function powerScale(grid: EntityPowerGrid): bigint {
-  return modelOf(grid) === 'pools' ? 1n : FUEL_SCALE
+  return modelOf(grid) === 'pools' ? POOLS_FUEL_SCALE : FUEL_SCALE
 }
 
 /**
@@ -69,7 +70,7 @@ const rescale = (value: bigint, from: bigint): bigint =>
 
 /**
  * A power value of this grid at {@link FUEL_SCALE}, whatever the grid's model:
- * plain MW on a `pools` grid becomes MW × 10^4. For display with
+ * MW × 10^9 on a `pools` grid becomes MW × 10^4, rounded down. For display with
  * {@link fromFixed}.
  *
  * @category Utilities - Power
@@ -288,7 +289,7 @@ export function fromFixed(
 
 /**
  * A grid as it stands at `nowMs`: whether it is on, its generators' output,
- * each module's draw and each generator's output (plain MW on a `pools` grid,
+ * each module's draw and each generator's output (MW at 10^9 on a `pools` grid,
  * at {@link FUEL_SCALE} on a `fuelFactor` one), and the fuel left.
  *
  * @category Utilities - Power
@@ -510,7 +511,7 @@ export function sharedBurnImpulse(burn: BurnBreakdown): bigint | null {
   return impulse ?? null
 }
 
-// === `pools` grids: port of dev-v1.1.16+ `power::fuel_math` and `power::power_grid` ===
+// === `pools` grids: port of dev-v1.1.19+ `power::fuel_math` and `power::power_grid` ===
 
 interface Bay {
   online: boolean
@@ -601,8 +602,9 @@ export function volatilityShare(
 }
 
 /**
- * Plain MW a generator sends out at `share`: `max_output_mw × share ÷ SCALE`,
- * floored, but at least 1 MW while both are above zero. Port of
+ * MW a generator sends out at `share`, both at {@link POOLS_FUEL_SCALE}:
+ * `max_output_mw × share ÷ SCALE`, floored, but at least 1 (1e-9 MW) while
+ * both are above zero. Port of
  * `fuel_math::generator_output`.
  *
  * @category Utilities - Power
@@ -629,12 +631,12 @@ export function poolGeneratorBurn(
   const denominator = capacityMw * usableImpulse * MS_PER_SECOND
   // The contract aborts on a zero denominator; nothing burns
   if (denominator === 0n) return 0n
-  const numerator =
-    load * outputMw * POOLS_FUEL_SCALE * POOLS_FUEL_SCALE * elapsedMs
+  // MW and fuel share the scale; the one factor cancels the impulse's
+  const numerator = load * outputMw * POOLS_FUEL_SCALE * elapsedMs
   return min(divideRoundUp(numerator, denominator), U64_MAX)
 }
 
-/** A generator's output with `pools`, plain MW: 0 while offline or its pool is empty. Port of `output_from`. */
+/** A generator's output with `pools`, MW at the pools scale: 0 while offline or its pool is empty. Port of `output_from`. */
 function outputFrom(
   pools: Map<string, Pool>,
   generator: EntityGenerator,

@@ -7,43 +7,35 @@ const SANDBOX =
   'allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox'
 
 /**
- * The Dapp tab: the attached dapp in a sandboxed iframe, with its host, an
- * Open in new tab link and the "outside of Frontier" warning. With no `host`
- * (no URL), a placeholder; with a host but no `src` (not https), a note that
- * it can't be shown.
+ * The Dapp tab: the attached dapp in a sandboxed iframe under a blue banner
+ * that says it is outside of EVE Frontier, or that the interface is offline
+ * (then nothing is loaded). With no `host` (no URL), a placeholder; with a
+ * host but no `src` (not https), a note that it can't be shown.
  */
 const DappView = ({
   host,
   src,
+  offline = false,
 }: {
   /** The dapp's host, or null when the Assembly has no dapp URL. */
   host: string | null
   /** What the iframe loads, or null when the URL is not https. */
   src: string | null
+  /** The grid is not online: the interface is not loaded. */
+  offline?: boolean
 }) => (
   <div className="dapp">
-    <p className="dapp-warn">
-      <b>Att. Rider</b>
-      <span>You are interacting with an interface outside of Frontier.</span>
+    <p className={`dapp-banner${offline ? ' off' : ''}`}>
+      <svg viewBox="0 0 12 12" aria-hidden="true">
+        <path d="M6 .8 11.2 6 6 11.2.8 6Z" fill="none" stroke="currentColor" />
+        <path d="M6 3.4 8.6 6 6 8.6 3.4 6Z" fill="none" stroke="currentColor" />
+      </svg>
+      {offline
+        ? 'Interface offline'
+        : 'You are interacting with interface outside of EVE Frontier'}
     </p>
-    <div className="dapp-bar">
-      <span className={`led ${src ? 'on' : ''}`} />
-      <span className="dapp-host" title={src ?? host ?? undefined}>
-        {host ?? '—'}
-      </span>
-      {src && (
-        <a
-          className="gbtn plain"
-          href={src}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          Open in new tab
-        </a>
-      )}
-    </div>
     <div className="dapp-frame">
-      {src ? (
+      {offline ? null : src ? (
         <iframe
           src={src}
           title={`Dapp for this Assembly: ${host}`}
@@ -54,7 +46,7 @@ const DappView = ({
         <div className="dapp-ph">
           <span className="eyebrow">Not attached</span>
           <b>No dapp</b>
-          <span>This Assembly has no dapp URL. Set one from Edit details.</span>
+          <span>This Assembly has no dapp URL. Set one in Settings.</span>
         </div>
       ) : (
         <div className="dapp-ph">

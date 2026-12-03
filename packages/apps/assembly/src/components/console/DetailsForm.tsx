@@ -26,11 +26,9 @@ import { useSponsoredAction } from './useSponsoredAction'
 const DetailsForm = ({
   entity,
   metadata,
-  onClose,
 }: {
   entity: EntityData
   metadata: EntityMetadata
-  onClose: () => void
 }) => {
   const { run, pending } = useSponsoredAction()
   const [draft, setDraft] = useState<DetailsDraft>(() => detailsDraft(metadata))
@@ -68,7 +66,15 @@ const DetailsForm = ({
           details: result.details,
           sendSponsoredTransaction,
         }),
-      onClose,
+      // The form stays open: start over from what was saved, which may differ
+      // from what was typed (a URL gains `https://`). Otherwise the refetched
+      // details would look like somebody else's edit
+      () => {
+        setDraft(result.details)
+        setBase(result.details)
+        setConflict(false)
+        setUrlError(null)
+      },
     )
   }
 
@@ -90,7 +96,6 @@ const DetailsForm = ({
         if (field === 'url') setUrlError(null)
       }}
       onSave={save}
-      onCancel={onClose}
     />
   )
 }
