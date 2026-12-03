@@ -3,5 +3,14 @@ set -e
 ROOT=$(git rev-parse --show-toplevel)
 cd "$ROOT"
 
+# Refuse to commit any package.json that references a local tarball or file: path.
+TARBALL_HITS=$(git diff --cached --name-only | grep 'package\.json$' | xargs grep -l '"file:' 2>/dev/null || true)
+if [ -n "$TARBALL_HITS" ]; then
+  echo "ERROR: local file: dependency found in staged package.json(s):"
+  echo "$TARBALL_HITS"
+  echo "Replace with a published version range before committing."
+  exit 1
+fi
+
 export PATH="$HOME/.bun/bin:$PATH"
 bunx nx run-many -t lint --verbose --nxBail=true

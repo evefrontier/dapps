@@ -41,11 +41,11 @@
     }
   },
   "dependencies": {
-    "@evefrontier/wallet-core": "^0.2.0",
-    "@mysten/dapp-kit-core": "^1.6.43",
-    "@mysten/dapp-kit-react": "^2.1.45",
-    "@mysten/sui": "^2.39.1",
-    "@mysten/wallet-standard": "^0.21.38",
+    "@evefrontier/wallet-core": "0.2.1-alpha.0",
+    "@mysten/dapp-kit-core": "^2.0.1",
+    "@mysten/dapp-kit-react": "^3.0.1",
+    "@mysten/sui": "^3.0.1",
+    "@mysten/wallet-standard": "^0.22.1",
     "@tanstack/react-query": "^5.108.4",
     "graphql-sse": "^2.6.4",
     "react": "^19.3.1"
