@@ -12,7 +12,7 @@ bun add @evefrontier/dapp-kit
 bun add @tanstack/react-query react
 ```
 
-> Keep your app’s versions of **react**, **@mysten/dapp-kit-react**, and **@mysten/sui** in sync with the versions used by this package to avoid type or runtime mismatches. Check `package.json` for the current ranges.
+> Keep your app’s versions of **react**, **@mysten/dapp-kit-core**, **@mysten/dapp-kit-react**, and **@mysten/sui** in sync with the versions used by this package to avoid type or runtime mismatches. Check `package.json` for the current ranges.
 
 ## Quick start
 
@@ -39,14 +39,14 @@ function App() {
 
 function MyDapp() {
   const { isConnected, handleConnect } = useConnection()
-  const { assembly, loading } = useSmartObject()
+  const { entity, loading } = useSmartObject()
   if (!isConnected) return <button onClick={handleConnect}>Connect</button>
   if (loading) return <div>Loading...</div>
-  return <div>{assembly?.name}</div>
+  return <div>{entity?.name}</div>
 }
 ```
 
-Configure assembly via env (`VITE_OBJECT_ID`, as Sui Object ID) or URL (`?itemId=...&tenant=...`, derived).
+Configure the world tier via `VITE_EVE_WORLD_TIER` (`dev` | `test` | `uat` | `ptu` | `live`), or override the GraphQL endpoint with `VITE_SUI_GRAPHQL_SUBSCRIPTION_URL`. Choose the object via `VITE_OBJECT_ID` (a Sui object ID) or URL params (`?itemId=...&tenant=...`). `EveFrontierProvider` accepts an optional `updateTransport` prop (`'subscription'` | `'polling'`, default `'subscription'`).
 
 Install the package once; then import only what you need via subpaths.
 
