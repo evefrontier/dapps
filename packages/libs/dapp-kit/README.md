@@ -46,7 +46,7 @@ function MyDapp() {
 }
 ```
 
-Configure the world tier via `VITE_EVE_WORLD_TIER` (`dev` | `test` | `uat` | `ptu` | `live`), or override the GraphQL endpoint with `VITE_SUI_GRAPHQL_SUBSCRIPTION_URL`. Item context can also come from URL params (`?itemId=...&tenant=...`). `EveFrontierProvider` accepts an optional `updateTransport` prop (`'subscription'` | `'polling'`, default `'subscription'`).
+Configure the world tier via `VITE_EVE_WORLD_TIER` (`dev` | `test` | `uat` | `ptu` | `live`), or override the GraphQL endpoint with `VITE_SUI_GRAPHQL_SUBSCRIPTION_URL`. Choose the object via `VITE_OBJECT_ID` (a Sui object ID) or URL params (`?itemId=...&tenant=...`). `EveFrontierProvider` accepts an optional `updateTransport` prop (`'subscription'` | `'polling'`, default `'subscription'`).
 
 Install the package once; then import only what you need via subpaths.
 
