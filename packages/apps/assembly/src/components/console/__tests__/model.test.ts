@@ -165,6 +165,7 @@ describe('buildBoard', () => {
       detail: 'Making 15 MW · burns 3,600.0 units/h',
       spec: { label: 'Output', value: '15 MW' },
     })
+    expect(cards['001']!.makes).toBe(150000n)
     expect(cards['002']).toMatchObject({
       kind: 'fuel',
       // The bay is named by kind; its code is the component id, not a fuel type
@@ -278,24 +279,30 @@ describe('consoleTabs', () => {
   }
 
   it('leaves out Dapp when there is no URL and it is not forced', () => {
-    expect(consoleTabs(base)).toEqual(['grid'])
+    expect(consoleTabs(base)).toEqual(['overview'])
   })
 
   it('puts Dapp first when forced, even with no URL', () => {
-    expect(consoleTabs({ ...base, forceDapp: true })).toEqual(['dapp', 'grid'])
-  })
-
-  it('shows Dapp for a URL whether forced or not', () => {
-    expect(consoleTabs({ ...base, hasDapp: true })).toEqual(['dapp', 'grid'])
-    expect(consoleTabs({ ...base, hasDapp: true, forceDapp: true })).toEqual([
+    expect(consoleTabs({ ...base, forceDapp: true })).toEqual([
       'dapp',
-      'grid',
+      'overview',
     ])
   })
 
-  it('adds Airlock for an inventory and Access for a writer', () => {
+  it('shows Dapp for a URL whether forced or not', () => {
+    expect(consoleTabs({ ...base, hasDapp: true })).toEqual([
+      'dapp',
+      'overview',
+    ])
+    expect(consoleTabs({ ...base, hasDapp: true, forceDapp: true })).toEqual([
+      'dapp',
+      'overview',
+    ])
+  })
+
+  it('adds Airlock for an inventory and Settings for a writer', () => {
     expect(
       consoleTabs({ ...base, hasDapp: true, hasInventory: true, writer: true }),
-    ).toEqual(['dapp', 'grid', 'airlock', 'access'])
+    ).toEqual(['dapp', 'overview', 'airlock', 'settings'])
   })
 })

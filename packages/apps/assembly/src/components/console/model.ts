@@ -53,6 +53,8 @@ export interface BoardCard {
   spec: CardSpec
   /** Live draw, fixed point; 0 for anything that does not draw */
   draw: bigint
+  /** Output while running, fixed point; 0 for anything but a running generator */
+  makes: bigint
 }
 
 export interface BoardSection {
@@ -147,7 +149,7 @@ function cardFor(
 ): BoardCard {
   const grid = entity.powerGrid
   const code = shortCode(componentId)
-  const base = { componentId, code, typeId: null, draw: 0n }
+  const base = { componentId, code, typeId: null, draw: 0n, makes: 0n }
   const unit = grid ? fuelUnit(grid) : 'units'
   /** A burn per hour at the grid's fuel scale, e.g. `40.0 kg/h` */
   const perHour = (raw: bigint) =>
@@ -162,6 +164,8 @@ function cardFor(
     const { lamp, label, detail } = GENERATOR_STATUS[status]
     return {
       ...base,
+      makes:
+        status === 'running' ? normalizeMw(grid, generator.maxOutputMw) : 0n,
       kind: 'generator',
       fallbackName: 'Generator',
       lamp,
@@ -337,7 +341,10 @@ export function gridLamp(summary: GridSummary | null): {
   return GRID_STATUS[summary.status]
 }
 
-/** The console's tabs, in rail order. */
+/**
+ * The console's tabs, in rail order: Dapp (when there is one), Overview,
+ * Airlock (when there is an inventory) and Settings (writers only).
+ */
 export function consoleTabs({
   hasDapp,
   forceDapp,
@@ -351,8 +358,8 @@ export function consoleTabs({
 }): ConsoleTab[] {
   return [
     ...(hasDapp || forceDapp ? (['dapp'] as const) : []),
-    'grid',
+    'overview',
     ...(hasInventory ? (['airlock'] as const) : []),
-    ...(writer ? (['access'] as const) : []),
+    ...(writer ? (['settings'] as const) : []),
   ]
 }

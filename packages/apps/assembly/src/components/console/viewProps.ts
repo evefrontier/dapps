@@ -5,31 +5,26 @@ import {
   type EntityOwner,
   type EntityPowerGrid,
   type EntityRole,
-  FUEL_SCALE,
   type GridSummary,
   isController,
-  type NoPowerReason,
-  normalizeFuel,
   sameAddress,
 } from '@evefrontier/dapp-kit'
 import type {
   AirlockData,
-  BoardSectionData,
   CandidateData,
   ControllerRowData,
-  FuelPanelData,
-  GridBanner,
-  GridReadouts,
+  FuelData,
   IdentityRow,
   LampState,
+  OverviewSectionData,
+  PowerReadouts,
+  SectionModuleData,
 } from '@eveworld/ui-components'
 
 import { httpsUrl } from './dappSource'
 import {
   ago,
-  burnRate,
   count,
-  decimal,
   fuelAmount,
   hostOf,
   m3,
@@ -37,12 +32,7 @@ import {
   shortCode,
   timeLeft,
 } from './format'
-import {
-  type AirlockRow,
-  type BoardSection,
-  gridLamp,
-  NO_POWER_LABEL,
-} from './model'
+import { type AirlockRow, type BoardSection, gridLamp } from './model'
 import type { ControllerRow } from './useControllerRows'
 
 /**
@@ -57,70 +47,82 @@ export const shellLabel = (owner: EntityOwner | null): string =>
   abbreviateAddress(owner?.walletAddress ?? owner?.holder ?? '') ||
   'Unknown'
 
-/** The identity panel, apart from editing. */
+/**
+ * The status sidebar: the grid's state, the Assembly's id, name, description
+ * and dapp link, then the key-value rows in two groups: who runs it, and how
+ * it is doing (fuel, power, sections, last settled).
+ */
 export function identityViewProps({
   entity,
   owner,
   summary,
   controllerCount,
+  nowMs,
 }: {
   entity: EntityData
   owner: EntityOwner | null
   summary: GridSummary | null
   /**
-   * Null hides the row: visitors don't see the controller count, and it's
-   * unknown until the shell is.
+   * Null hides the row: the count is unknown until the shell is.
    */
   controllerCount: number | null
+  nowMs: number
 }): {
-  code: string
+  assemblyId: string
   name: string | null
-  lamp: { state: LampState; label: string; detail?: string[] }
+  lamp: { state: LampState; label: string }
   description?: string
-  rows: IdentityRow[]
+  dapp?: { label: string; href: string }
+  groups: IdentityRow[][]
 } {
   const metadata = entity.metadata
   const state = gridLamp(summary)
   const url = metadata?.url?.trim()
   const dappUrl = url ? httpsUrl(url)?.href : undefined
+  const grid = entity.powerGrid
 
-  const rows: IdentityRow[] = [{ label: 'Shell', value: shellLabel(owner) }]
+  const who: IdentityRow[] = [{ label: 'Shell', value: shellLabel(owner) }]
   if (controllerCount !== null) {
-    rows.push({ label: 'Controllers', value: String(controllerCount) })
+    who.push({ label: 'Controllers', value: String(controllerCount) })
   }
-  if (dappUrl)
-    rows.push({ label: 'Dapp', value: hostOf(dappUrl), href: dappUrl })
+
+  const health: IdentityRow[] = []
+  if (summary) {
+    health.push(
+      { label: 'Fuel', value: `${Math.round(summary.fuelFraction * 100)}%` },
+      {
+        label: 'Power grid',
+        value: `${mw(summary.drawMw)} / ${mw(summary.outputMw)} MW`,
+      },
+    )
+  }
+  if (entity.layout) {
+    health.push({
+      label: 'Sections',
+      value: String(entity.layout.sections.length),
+    })
+  }
+  if (grid) {
+    health.push({
+      label: 'Settled',
+      value: ago(nowMs - Number(grid.lastSettledMs)),
+    })
+  }
 
   return {
-    code: `Assembly · ${entity.key.id}`,
+    assemblyId: entity.key.id,
     name: metadata?.name || null,
-    lamp: {
-      state: state.lamp,
-      label: state.label,
-      ...(summary && {
-        detail: [
-          `${summary.modulesOnline} of ${summary.modulesTotal} online`,
-          `${mw(summary.drawMw)} / ${mw(summary.outputMw)} MW`,
-        ],
-      }),
-    },
+    lamp: { state: state.lamp, label: state.label },
     ...(metadata?.description && { description: metadata.description }),
-    rows,
+    ...(dappUrl && { dapp: { label: hostOf(dappUrl), href: dappUrl } }),
+    groups: health.length ? [who, health] : [who],
   }
 }
 
-/** Below this share of fuel, the fuel bar turns low and the banner warns. */
+/** Below this share of fuel, the fuel bar turns low. */
 export const LOW_FUEL = 0.1
 
-/** What each no-power banner adds under its title (the title is NO_POWER_LABEL). */
-const NO_POWER_BODY: Partial<Record<NoPowerReason, string>> = {
-  outOfFuel:
-    'The generator has stopped. Modules that are switched on resume when fuel is added in the game.',
-  generatorOff:
-    'No generator is switched on. Modules that are switched on resume when one is.',
-}
-
-export function gridReadouts(summary: GridSummary): GridReadouts {
+export function gridReadouts(summary: GridSummary): PowerReadouts {
   return {
     outputMw: mw(summary.outputMw),
     drawMw: mw(summary.drawMw),
@@ -135,102 +137,67 @@ export function gridReadouts(summary: GridSummary): GridReadouts {
   }
 }
 
-/** At most one banner: why the grid is not running, or that fuel is low. */
-export function gridBanner(summary: GridSummary): GridBanner | null {
-  if (summary.status === 'off') {
-    return {
-      tone: 'red',
-      title: 'Power off',
-      body: 'The main breaker is open. Every module is offline and each breaker keeps its setting.',
-    }
-  }
-  const body = summary.reason ? NO_POWER_BODY[summary.reason] : undefined
-  if (summary.reason && body) {
-    return { tone: 'amber', title: NO_POWER_LABEL[summary.reason], body }
-  }
-  if (summary.fuelFraction < LOW_FUEL && summary.msUntilEmpty !== null) {
-    return {
-      tone: 'amber',
-      title: `Fuel low · ≈ ${timeLeft(summary.msUntilEmpty)} left`,
-      body: `At the current draw of ${mw(summary.drawMw)} MW. Add fuel in the game to keep it running.`,
-    }
-  }
-  return null
-}
-
 export function fuelPanel(
   grid: EntityPowerGrid,
   summary: GridSummary,
   nowMs: number,
-): FuelPanelData {
+): FuelData {
   const unit = summary.fuelUnit
   const burning = summary.fuelBurnPerHour > 0n && summary.drawMw > 0n
-  // Fuel per MW-hour at the current draw, at 10^4 like the summary
-  const perMwHour = burning
-    ? (summary.fuelBurnPerHour * FUEL_SCALE) / summary.drawMw
-    : 0n
-  // Only one impulse makes sense to name: generators can burn at different ones
-  const atImpulse =
-    summary.burnImpulse === null
-      ? ''
-      : ` at impulse ${decimal(summary.burnImpulse)}`
-  const burnNote = burning
-    ? `≈ ${burnRate(perMwHour)} ${unit} per MW-hour${atImpulse}`
-    : summary.fuelNow === 0n
-      ? 'Empty: nothing left to burn'
-      : // A run-out can trip a `pools` grid since the last settle
-        !grid.on || summary.status === 'off'
-        ? 'Not burning · main breaker off'
-        : summary.reason === 'generatorOff'
-          ? 'Not burning · no generator running'
-          : 'Not burning · nothing draws power'
   return {
-    settledAgo: ago(nowMs - Number(grid.lastSettledMs)),
     fraction: summary.fuelFraction,
     low: summary.fuelFraction < LOW_FUEL,
-    amount: `≈ ${fuelAmount(summary.fuelNow, unit)}`,
+    amount: fuelAmount(summary.fuelNow, unit),
     capacity: fuelAmount(summary.fuelCapacity, unit),
     unit,
-    burn: {
-      burning,
-      rate: burnRate(burning ? summary.fuelBurnPerHour : 0n),
-      rateUnit: `${unit}/h`,
-      drawMw: mw(burning ? summary.drawMw : 0n),
-      runsFor:
-        burning && summary.msUntilEmpty !== null
-          ? timeLeft(summary.msUntilEmpty)
-          : '—',
-    },
-    burnNote,
-    sources: Object.entries(grid.fuelSources).map(([id, capacity]) => ({
-      id,
-      label: `Fuel bay ${shortCode(id)}`,
-      units: `${fuelAmount(normalizeFuel(grid, capacity), unit)} ${unit}`,
-    })),
+    timeRemaining:
+      burning && summary.msUntilEmpty !== null
+        ? timeLeft(summary.msUntilEmpty)
+        : '—',
+    settledAgo: ago(nowMs - Number(grid.lastSettledMs)),
   }
 }
 
-/** The board's sections, with each card's display name from Datahub. */
-export function boardSections(
+/** A module's value on the Overview: what it makes, what it draws, or Offline. */
+function moduleValue(card: BoardSection['cards'][number]): {
+  value: string
+  tone?: SectionModuleData['tone']
+} {
+  if (card.makes > 0n) return { value: `+${mw(card.makes)} MW`, tone: 'gen' }
+  if (card.lamp === 'on') return { value: `${mw(card.draw)} MW` }
+  return { value: 'Offline', tone: 'off' }
+}
+
+/**
+ * The Overview's section rows, with each module's display name from Datahub.
+ * A section with a running generator shows what it makes beyond what it
+ * draws; the rest show their draw.
+ */
+export function overviewSections(
   board: BoardSection[],
   names: Record<string, string>,
-): BoardSectionData[] {
-  return board.map((section) => ({
-    id: section.id,
-    name: section.name,
-    drawMw: mw(section.drawMw),
-    cards: section.cards.map((card) => ({
-      id: card.componentId,
-      lamp: card.lamp,
-      name: (card.typeId && names[card.typeId]) || card.fallbackName,
-      code: card.code,
-      status: card.statusLabel,
-      specLabel: card.spec.label,
-      specValue: card.spec.value,
-      detail: card.detail,
-      ...(card.detailTone && { detailTone: card.detailTone }),
-    })),
-  }))
+): OverviewSectionData[] {
+  return board.map((section) => {
+    const makes = section.cards.reduce((sum, card) => sum + card.makes, 0n)
+    const segments = section.cards.map((card) => card.lamp === 'on')
+    const online = segments.filter(Boolean).length
+    return {
+      id: section.id,
+      name: section.name,
+      total: section.cards.length,
+      online,
+      offline: section.cards.length - online,
+      mw: makes > 0n ? `+${mw(makes - section.drawMw)}` : mw(section.drawMw),
+      ...(makes > 0n && { mwTone: 'gen' as const }),
+      segments,
+      modules: section.cards.map((card) => ({
+        id: card.componentId,
+        name: (card.typeId && names[card.typeId]) || card.fallbackName,
+        code: card.code,
+        ...moduleValue(card),
+      })),
+    }
+  })
 }
 
 /**

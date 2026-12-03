@@ -26,11 +26,9 @@ import { useSponsoredAction } from './useSponsoredAction'
 const DetailsForm = ({
   entity,
   metadata,
-  onClose,
 }: {
   entity: EntityData
   metadata: EntityMetadata
-  onClose: () => void
 }) => {
   const { run, pending } = useSponsoredAction()
   const [draft, setDraft] = useState<DetailsDraft>(() => detailsDraft(metadata))
@@ -68,7 +66,6 @@ const DetailsForm = ({
           details: result.details,
           sendSponsoredTransaction,
         }),
-      onClose,
     )
   }
 
@@ -90,7 +87,6 @@ const DetailsForm = ({
         if (field === 'url') setUrlError(null)
       }}
       onSave={save}
-      onCancel={onClose}
     />
   )
 }

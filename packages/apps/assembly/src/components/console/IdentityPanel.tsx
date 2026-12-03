@@ -1,46 +1,30 @@
-import {
-  canManage,
-  type EntityData,
-  type EntityOwner,
-  type EntityRole,
-  type GridSummary,
+import type {
+  EntityData,
+  EntityOwner,
+  GridSummary,
 } from '@evefrontier/dapp-kit'
 import { IdentityView } from '@eveworld/ui-components'
-import { useState } from 'react'
 
-import { useFlagVariant } from '../../flags'
-import DetailsForm from './DetailsForm'
-import { editableDetails } from './details'
 import { useControllerRows } from './useControllerRows'
 import { identityViewProps } from './viewProps'
 
 /**
- * The Assembly at a glance, on every tab. The shell and controllers edit the
- * name, description and dapp URL from the edit icon; an Assembly with no
- * Metadata component has nothing to edit (see {@link editableDetails}).
+ * The status sidebar, on every tab: the grid's state, the Assembly's details
+ * and how it is doing. Editing lives in Settings. Everyone sees the controller
+ * count (it needs the character directory, so it is fetched for visitors too).
  */
 const IdentityPanel = ({
   entity,
   entityOwner,
-  role,
   summary,
+  nowMs,
 }: {
   entity: EntityData
   entityOwner: EntityOwner | null
-  role: EntityRole
   summary: GridSummary | null
+  nowMs: number
 }) => {
-  const { rows } = useControllerRows(role !== 'visitor')
-  // The entity being edited, so selecting another closes the form
-  const [editingId, setEditingId] = useState<string | null>(null)
-  const editing = editingId === entity.id
-  const editWithoutMetadata =
-    useFlagVariant('assembly-edit-without-metadata') === 'on'
-  const editable = editableDetails(
-    entity.metadata,
-    canManage(role),
-    editWithoutMetadata,
-  )
+  const { rows } = useControllerRows(true)
 
   return (
     <IdentityView
@@ -48,21 +32,9 @@ const IdentityPanel = ({
         entity,
         owner: entityOwner,
         summary,
-        controllerCount: role === 'visitor' ? null : (rows?.length ?? null),
+        controllerCount: rows?.length ?? null,
+        nowMs,
       })}
-      canEdit={!!editable}
-      editDisabled={entity.inFlight}
-      onEdit={() => setEditingId(entity.id)}
-      editor={
-        editing && editable ? (
-          <DetailsForm
-            key={entity.id}
-            entity={entity}
-            metadata={editable}
-            onClose={() => setEditingId(null)}
-          />
-        ) : undefined
-      }
     />
   )
 }

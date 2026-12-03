@@ -45,7 +45,7 @@ export interface AddControllerForm {
 }
 
 /**
- * The Access tab: the Controllers list in on-chain order, tagged Shell and
+ * The Controllers list (in Settings) in on-chain order, tagged Shell and
  * You, with Remove where the caller allows it, and the add form. The caller
  * resolves and sends; this only draws and focuses the field. Null `rows`
  * means the list isn't known yet: loading, or it couldn't be loaded.
@@ -71,9 +71,7 @@ const AccessView = ({
   return (
     <div className="acc" id="SmartObject-Controllers">
       <div className="stack">
-        <div className="bar-h">
-          Controllers{rows && <span>{rows.length}</span>}
-        </div>
+        <h3 className="ov-h">Controllers</h3>
 
         {!rows?.length ? (
           <p className="none-note">
@@ -89,14 +87,14 @@ const AccessView = ({
               <div key={row.key} className="person">
                 <span className="pn">
                   <b>{row.name}</b>
-                  {row.isShell && <span className="tag on">Shell</span>}
-                  {row.isYou && <span className="tag pend">You</span>}
                 </span>
                 <span className="pm" title={row.addressTitle}>
                   {row.address}
                 </span>
-                {row.onRemove && (
-                  <span className="act">
+                <span className="act">
+                  {row.isYou && <span className="tag pend">You</span>}
+                  {row.isShell && <span className="tag on">Shell</span>}
+                  {row.onRemove && (
                     <button
                       type="button"
                       className="rm"
@@ -105,8 +103,8 @@ const AccessView = ({
                     >
                       Remove
                     </button>
-                  </span>
-                )}
+                  )}
+                </span>
               </div>
             ))}
           </div>
@@ -214,7 +212,7 @@ const AccessView = ({
               disabled={locked}
               onClick={add.onOpen}
             >
-              + Add controller
+              Add controller
             </button>
           )}
         </div>

@@ -187,305 +187,6 @@ html #root {
     transform: rotate(360deg);
   }
 }
-.gc .c-body {
-  display: grid;
-  grid-template-columns: 280px minmax(0, 1fr);
-  gap: 32px;
-  padding: 20px 20px 24px;
-}
-.gc .rail {
-  display: flex;
-  gap: 14px;
-  margin: 0 0 18px -6px;
-}
-.gc .tab {
-  position: relative;
-  width: 64px;
-  height: 64px;
-  padding: 0;
-  border: 0;
-  background: none;
-  cursor: pointer;
-  color: var(--ink);
-}
-.gc .tab svg {
-  width: 100%;
-  height: 100%;
-  display: block;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.2;
-  stroke-linejoin: round;
-  stroke-linecap: round;
-}
-.gc .tab .dia {
-  fill: rgba(11, 11, 12, 0.55);
-}
-.gc .tab:hover .dia {
-  fill: rgba(255, 255, 255, 0.04);
-}
-.gc .tab[aria-selected="true"] {
-  color: var(--brand);
-}
-.gc .tab .tl {
-  position: absolute;
-  left: 50%;
-  top: calc(100% + 2px);
-  transform: translateX(-50%);
-  font: 400 9.5px / 1 var(--font-display);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  white-space: nowrap;
-  color: var(--n40);
-}
-.gc .tab[aria-selected="true"] .tl {
-  color: var(--brand);
-}
-.gc .tab:focus-visible {
-  outline: none;
-}
-.gc .tab:focus-visible .dia {
-  stroke: var(--ink);
-}
-.gc .ident {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  min-width: 0;
-}
-.gc .code {
-  font-size: 15px;
-  color: var(--n60);
-}
-.gc .name-row {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-}
-.gc .name-row h2.unnamed {
-  color: var(--n50);
-}
-.gc .name-row h2 {
-  flex: 1;
-  min-width: 0;
-  margin: 0;
-  font: 400 28px / 1.25 var(--font-display);
-  text-transform: uppercase;
-  overflow-wrap: anywhere;
-}
-.gc .desc {
-  margin: 0;
-  color: var(--n60);
-  font-size: 13px;
-}
-.gc .icon-btn {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 22px;
-  height: 22px;
-  margin-top: 6px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--n40);
-  cursor: pointer;
-}
-.gc .icon-btn:hover:not(:disabled) {
-  color: var(--brand);
-}
-.gc .icon-btn:disabled {
-  opacity: 0.35;
-  cursor: default;
-}
-.gc .icon-btn svg {
-  width: 16px;
-  height: 16px;
-  fill: currentColor;
-}
-
-/* Edit details (shell and controllers) */
-.gc .edit {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  margin-top: 8px;
-  padding: 10px;
-  border: 1px solid var(--n30);
-  background: var(--crude);
-}
-.gc .edit .eyebrow {
-  font-size: 10px;
-}
-.gc .edit label {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-.gc .ed-l {
-  font: 400 9.5px / 1.2 var(--font-display);
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
-  color: var(--n50);
-}
-.gc .edit input,
-.gc .edit textarea {
-  width: 100%;
-  background: var(--bg);
-  border: 1px solid var(--n20);
-  padding: 6px 8px;
-  font: 300 13.5px / 1.4 var(--font-body);
-  color: var(--ink);
-  resize: vertical;
-}
-.gc .edit input:focus,
-.gc .edit textarea:focus {
-  outline: none;
-  border-color: var(--ink);
-}
-.gc .edit input[aria-invalid="true"] {
-  border-color: var(--offline);
-}
-.gc .edit #ed-name {
-  font: 400 15px / 1.3 var(--font-display);
-  text-transform: uppercase;
-}
-.gc .edit .err {
-  margin: 0;
-  font-size: 12px;
-  color: var(--offline);
-}
-.gc .edit-acts {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-.gc .kv {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 4px 14px;
-  margin: 0;
-  font-size: 13px;
-}
-.gc .kv dt {
-  color: var(--n50);
-}
-.gc .kv dd {
-  margin: 0;
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.gc .lnk {
-  color: var(--ink);
-  text-decoration: underline dotted var(--n40);
-  text-underline-offset: 3px;
-}
-.gc .lnk:hover {
-  color: var(--brand);
-  text-decoration-color: var(--brand);
-}
-
-.gc .state-big {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-  padding: 10px;
-  border: 1px solid var(--n20);
-}
-.gc .state-big .led {
-  width: 10px;
-  height: 10px;
-}
-.gc .state-big b {
-  font: 400 16px / 1 var(--font-display);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-}
-.gc .state-big span {
-  margin-left: auto;
-  color: var(--n50);
-  font-size: 12px;
-  text-align: right;
-}
-/* biome-ignore lint/style/noDescendingSpecificity: the base lamp; .state-big .led and .plate .led resize it on purpose */
-.gc .led {
-  flex: none;
-  display: inline-block;
-  width: 8px;
-  height: 8px;
-  border: 1px solid var(--n20);
-}
-.gc [data-state="on"] .led,
-.gc .led.on {
-  background: var(--brand);
-  border-color: var(--brand);
-  box-shadow: 0 0 6px rgba(255, 71, 0, 0.6);
-}
-.gc [data-state="wait"] .led {
-  background: var(--amber);
-  border-color: var(--amber);
-}
-.gc [data-state="main"] .led {
-  border-color: var(--offline);
-}
-
-.gc .ro {
-  display: grid;
-  grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr));
-  border: 1px solid var(--n20);
-}
-.gc .ro > div {
-  padding: 8px 10px;
-  border-right: 1px solid var(--n10);
-  min-width: 0;
-}
-.gc .ro > div:last-child {
-  border-right: 0;
-}
-.gc .ro span {
-  display: block;
-  font: 400 9.5px / 1.2 var(--font-display);
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
-  color: var(--n50);
-}
-.gc .ro b {
-  display: block;
-  margin-top: 4px;
-  font: 400 18px / 1.2 var(--font-display);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-.gc .ro b small {
-  font: 300 11px / 1 var(--font-body);
-  color: var(--n50);
-  margin-left: 3px;
-}
-
-.gc .gauge-row {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-.gc .gauge-row > div:first-child {
-  display: flex;
-  justify-content: space-between;
-  font-size: 12px;
-}
-.gc .gauge-row > div:first-child span {
-  color: var(--n50);
-}
-.gc .gauge {
-  height: 8px;
-  background: var(--n05);
-}
-.gc .gauge i {
-  display: block;
-  height: 100%;
-  background: var(--power);
-}
 .gc .banner {
   padding: 8px 12px;
   border: 1px solid var(--brand);
@@ -513,85 +214,11 @@ html #root {
 .gc .banner.red b {
   color: var(--offline);
 }
-.gc .main {
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-  min-width: 0;
-}
-.gc .cols {
-  display: grid;
-  grid-template-columns: minmax(0, 340px) minmax(0, 1fr);
-  gap: 24px;
-  align-items: start;
-}
 .gc .stack {
   display: flex;
   flex-direction: column;
   gap: 12px;
   min-width: 0;
-}
-.gc .mb {
-  display: flex;
-  gap: 16px;
-  align-items: center;
-  padding: 14px;
-  border: 1px solid var(--n20);
-}
-.gc .mb.off {
-  border-color: var(--offline);
-}
-.gc .mb-r {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  min-width: 0;
-}
-.gc .mb-r .eyebrow {
-  font-size: 10px;
-}
-.gc .mb-r b {
-  font: 400 20px / 1.2 var(--font-display);
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
-}
-.gc .mb.off .mb-r b {
-  color: var(--offline);
-}
-.gc .mb-r p {
-  margin: 0;
-  color: var(--n50);
-  font-size: 12px;
-  line-height: 1.4;
-}
-.gc .plate {
-  flex: none;
-  width: 44px;
-  height: 88px;
-  border: 1px solid var(--n20);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: space-between;
-  padding: 8px 0;
-}
-/* Off reads like a lever thrown down: the lamp at the bottom, the label above */
-.gc .plate.off {
-  flex-direction: column-reverse;
-}
-.gc .plate .led {
-  width: 12px;
-  height: 12px;
-}
-.gc .plate.off .led {
-  border-color: var(--offline);
-  background: var(--offline-bg);
-}
-.gc .plate i {
-  font: 400 9px / 1 var(--font-display);
-  letter-spacing: 0.08em;
-  color: var(--n50);
-  font-style: normal;
 }
 .gc .gbtn {
   --brk: var(--n30);
@@ -638,258 +265,6 @@ html #root {
   background: var(--n05);
   color: var(--n30);
   cursor: default;
-}
-.gc .fuel {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 12px;
-  border: 1px solid var(--n20);
-  background: var(--crude);
-}
-.gc .fuel-h {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 8px;
-}
-.gc .fuel-h b {
-  font: 400 13px / 1 var(--font-display);
-  text-transform: uppercase;
-}
-.gc .fuel-h span {
-  font-size: 12px;
-  color: var(--n50);
-}
-.gc .segs {
-  display: flex;
-  gap: 2px;
-  height: 28px;
-}
-.gc .segs i {
-  flex: 1;
-  background: var(--n20);
-  opacity: 0.5;
-}
-.gc .segs i.f {
-  background: var(--fuel);
-  opacity: 1;
-}
-.gc .segs.low i.f {
-  background: var(--amber);
-}
-.gc .fuel-n {
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
-  font-size: 13px;
-  flex-wrap: wrap;
-}
-.gc .fuel-n b {
-  font: 400 18px / 1 var(--font-display);
-  font-variant-numeric: tabular-nums;
-}
-/* biome-ignore lint/style/noDescendingSpecificity: a different element from .ro b small */
-.gc .fuel-n small {
-  color: var(--n50);
-  font-size: 12px;
-}
-/* burn: the fuel panel's rate row; the Burn figure lights in fuel orange while something burns */
-.gc .ro.burn {
-  background: var(--bg);
-}
-.gc .ro.burn.on .bn b {
-  color: var(--fuel);
-}
-.gc .ro.burn.on .bn span::after {
-  content: "";
-  display: inline-block;
-  width: 6px;
-  height: 6px;
-  margin-left: 6px;
-  background: var(--fuel);
-  box-shadow: 0 0 6px var(--fuel);
-  animation: burnpulse 1.6s ease-in-out infinite;
-}
-@keyframes burnpulse {
-  50% {
-    opacity: 0.25;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .gc .ro.burn.on .bn span::after {
-    animation: none;
-  }
-}
-.gc .burn-k {
-  margin: -4px 0 0;
-  font-size: 12px;
-  color: var(--n50);
-}
-.gc .src {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  border-top: 1px solid var(--n10);
-  padding-top: 8px;
-  font-size: 12.5px;
-}
-.gc .src div {
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
-  color: var(--n60);
-}
-.gc .src div b {
-  font-weight: 300;
-  color: var(--ink);
-}
-.gc .board {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
-  gap: 16px;
-  align-items: start;
-}
-.gc .col {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  min-width: 0;
-}
-.gc .col-h {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-  height: 24px;
-  padding: 4px 8px;
-  background: var(--n10);
-}
-.gc .col-h b {
-  font: 400 12px / 1 var(--font-display);
-  text-transform: uppercase;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.gc .col-h span {
-  flex: none;
-  font-size: 12px;
-  color: var(--n60);
-}
-.gc .card {
-  --nm: var(--n30);
-  --bd: var(--n30);
-  --us: var(--n30);
-  --fr: var(--n10);
-  --cn: var(--n10);
-  --fl: var(--crude);
-  position: relative;
-  display: flex;
-  gap: 10px;
-  align-items: stretch;
-  width: 100%;
-  padding: 8px;
-  border: 1px solid var(--fr);
-  background: var(--fl);
-  text-align: left;
-  color: var(--ink);
-}
-.gc .card::before {
-  content: "";
-  position: absolute;
-  inset: -1px;
-  pointer-events: none;
-  background:
-    linear-gradient(var(--cn), var(--cn)) left top / 8px 1px no-repeat,
-    linear-gradient(var(--cn), var(--cn)) left top / 1px 8px no-repeat,
-    linear-gradient(var(--cn), var(--cn)) right top / 8px 1px no-repeat,
-    linear-gradient(var(--cn), var(--cn)) right top / 1px 8px no-repeat,
-    linear-gradient(var(--cn), var(--cn)) left bottom / 8px 1px no-repeat,
-    linear-gradient(var(--cn), var(--cn)) left bottom / 1px 8px no-repeat,
-    linear-gradient(var(--cn), var(--cn)) right bottom / 8px 1px no-repeat,
-    linear-gradient(var(--cn), var(--cn)) right bottom / 1px 8px no-repeat;
-}
-.gc .card[data-state="on"] {
-  --nm: var(--ink);
-  --bd: var(--brand);
-  --us: var(--n50);
-  --fr: var(--brand-40);
-  --cn: var(--brand-60);
-}
-.gc .card[data-state="wait"] {
-  --nm: var(--ink);
-  --bd: var(--amber);
-  --us: rgba(255, 182, 81, 0.8);
-  --fr: var(--amber-30);
-  --cn: rgba(255, 182, 81, 0.5);
-}
-.gc .card[data-state="main"] {
-  --nm: var(--n60);
-  --bd: var(--offline);
-  --us: var(--n40);
-}
-.gc .card-l {
-  flex: none;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  padding-top: 2px;
-}
-.gc .card-b {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-  flex: 1;
-}
-.gc .card-n {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 6px;
-}
-.gc .card-n b {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-weight: 300;
-  font-size: 13.5px;
-  color: var(--nm);
-}
-.gc .card-n b i {
-  font-style: normal;
-  color: var(--n30);
-  margin-left: 5px;
-  font-size: 11.5px;
-}
-.gc .card-n span {
-  flex: none;
-  font: 400 11px / 1 var(--font-display);
-  text-transform: uppercase;
-  color: var(--bd);
-}
-.gc .card-u {
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
-  font-size: 12px;
-  color: var(--us);
-}
-.gc .card-u span:first-child {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.gc .card-s {
-  font-size: 12px;
-  color: var(--us);
-}
-.gc .card-s.burn-s {
-  color: var(--n50);
 }
 .gc .none-note {
   margin: 0;
@@ -992,62 +367,6 @@ html #root {
   gap: 8px;
   min-width: 0;
 }
-.gc .dapp-warn {
-  margin: 0;
-  display: flex;
-  gap: 10px;
-  align-items: baseline;
-  flex-wrap: wrap;
-  padding: 6px 10px;
-  border: 1px solid var(--amber-30);
-  background: rgba(255, 182, 81, 0.06);
-  font-size: 12.5px;
-  color: var(--n60);
-}
-.gc .dapp-warn b {
-  font: 400 10.5px / 1.4 var(--font-display);
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
-  color: var(--amber);
-}
-.gc .dapp-bar {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 6px 8px;
-  background: var(--n10);
-  min-width: 0;
-}
-.gc .dapp-host {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 12.5px;
-}
-.gc .dapp-bar .gbtn {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  text-decoration: none;
-  color: var(--ink);
-}
-.gc .dapp-frame {
-  position: relative;
-  min-height: 560px;
-  border: 1px solid var(--n20);
-  background:
-    repeating-linear-gradient(
-      135deg,
-      rgba(250, 250, 229, 0.025) 0 10px,
-      transparent 10px 20px
-    ),
-    var(--bg);
-  display: grid;
-  place-items: center;
-  padding: 24px;
-}
 .gc .dapp-ph {
   display: flex;
   flex-direction: column;
@@ -1070,237 +389,16 @@ html #root {
   background: none;
   overflow-wrap: anywhere;
 }
-@container gc (max-width: 1023.98px) {
-  .gc .c-body {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 20px;
-  }
-  .gc .ident {
-    display: grid;
-    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
-    gap: 10px 32px;
-    padding-bottom: 18px;
-    border-bottom: 1px solid var(--line);
-  }
-  .gc .ident > .id-head {
-    grid-column: 1;
-    grid-row: 1;
-  }
-  .gc .ident > .state-big {
-    grid-column: 1;
-    grid-row: 2;
-  }
-  .gc .ident > .desc {
-    grid-column: 1;
-    grid-row: 3;
-  }
-  .gc .ident > .kv {
-    grid-column: 2;
-    grid-row: 1 / span 2;
-    align-self: end;
-  }
-  .gc .cols {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .gc .ctl {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: 12px 16px;
-    align-items: start;
-  }
-  .gc .ctl > * {
-    grid-column: 1;
-  }
-  .gc .ctl > .fuel {
-    grid-column: 2;
-    grid-row: 1 / span 6;
-  }
-  .gc .board {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-@container gc (max-width: 767.98px) {
-  .gc .c-top {
-    padding: 0 14px;
-    grid-template-columns: auto 1fr;
-    gap: 10px;
-  }
-  .gc .c-top .orn {
-    display: none;
-  }
-  .gc .wallet {
-    display: none;
-  }
-  .gc .strip {
-    padding: 8px 14px;
-    flex-direction: column;
-    align-items: stretch;
-    gap: 2px;
-  }
-  .gc .c-body {
-    gap: 18px;
-    padding: 14px 14px 20px;
-  }
-  .gc .ident {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    padding-bottom: 0;
-    border-bottom: 0;
-  }
-  /* Identity shrinks to a header: code, name and state */
-  .gc .ident .desc,
-  .gc .ident > .kv {
-    display: none;
-  }
-  .gc .name-row h2 {
-    font-size: 22px;
-  }
-  .gc .rail {
-    gap: 10px;
-    margin-bottom: 14px;
-  }
-  .gc .tab {
-    width: 52px;
-    height: 52px;
-  }
-  .gc .ctl {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    align-items: stretch;
-  }
-  .gc .board {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .gc .dapp-frame {
-    min-height: 440px;
-    padding: 16px;
-  }
-  .gc .secs {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .gc .ro b {
-    font-size: 15px;
-  }
-}
 
 @media (prefers-reduced-motion: reduce) {
   .gc .strip .spin {
     animation: none;
   }
 }
-
-/* Access tab: the Controllers list and the add-by-wallet form */
-.gc .acc {
-  max-width: 520px;
-}
-.gc .bar-h {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 4px 8px;
-  background: var(--n10);
-  font: 400 12px / 16px var(--font-display);
-  text-transform: uppercase;
-}
-.gc .bar-h span {
-  font: 300 12px / 16px var(--font-body);
-  color: var(--n60);
-  text-transform: none;
-}
-.gc .tag {
-  font: 400 10px / 1.3 var(--font-display);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  padding: 1px 5px;
-  border: 1px solid var(--n20);
-  color: var(--n50);
-  white-space: nowrap;
-}
-.gc .tag.on {
-  color: var(--ink);
-  border-color: var(--brand-60);
-  background: var(--brand-40);
-}
-.gc .tag.pend {
-  color: var(--relate);
-  border-color: var(--relate);
-}
-.gc .plist {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-.gc .person {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-areas: "name act" "meta act";
-  gap: 0 8px;
-  align-items: center;
-  padding: 6px 8px;
-  background: var(--crude);
-  border: 1px solid var(--n10);
-}
-.gc .person .pn {
-  grid-area: name;
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  min-width: 0;
-}
-.gc .person .pn b {
-  font-weight: 300;
-  font-size: 14px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.gc .person .pm {
-  grid-area: meta;
-  font-size: 12px;
-  color: var(--n50);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.gc .person .act {
-  grid-area: act;
-}
-.gc .rm {
-  font-size: 12px;
-  border: 1px solid var(--n20);
-  background: none;
-  padding: 3px 8px;
-  cursor: pointer;
-}
-.gc .rm:hover:not(:disabled) {
-  border-color: var(--offline);
-  color: var(--offline);
-}
-.gc .rm:disabled {
-  opacity: 0.4;
-  cursor: default;
-}
 .gc .add {
   display: flex;
   flex-direction: column;
   gap: 6px;
-}
-.gc .add-open {
-  text-align: left;
-  font-size: 13px;
-  border: 1px dashed var(--brand-60);
-  background: none;
-  padding: 6px 8px;
-  cursor: pointer;
-}
-.gc .add-open:hover:not(:disabled) {
-  border-color: var(--brand);
-}
-.gc .add-open:disabled {
-  opacity: 0.4;
-  cursor: default;
 }
 .gc .add form {
   display: flex;
@@ -1316,23 +414,6 @@ html #root {
   text-transform: uppercase;
   color: var(--n50);
 }
-.gc .add input {
-  width: 100%;
-  background: var(--bg);
-  border: 1px solid var(--n20);
-  padding: 6px 9px;
-  font: 300 13.5px / 1.4 var(--font-body);
-  letter-spacing: 0;
-  text-transform: none;
-  color: var(--ink);
-}
-.gc .add input:focus {
-  outline: none;
-  border-color: var(--ink);
-}
-.gc .add input[aria-invalid="true"] {
-  border-color: var(--offline);
-}
 .gc .add .err {
   margin: 0;
   font-size: 12px;
@@ -1341,88 +422,6 @@ html #root {
 .gc .add .add-acts {
   display: flex;
   gap: 8px;
-}
-
-/* Main breaker lever (shell and controllers) and the hold-to-cut button */
-.gc .lever {
-  appearance: none;
-  position: relative;
-  flex: none;
-  width: 26px;
-  height: 46px;
-  padding: 0;
-  border: 1px solid var(--n20);
-  background: #000;
-  cursor: pointer;
-}
-.gc .lever::before {
-  content: "";
-  position: absolute;
-  left: 50%;
-  top: 5px;
-  bottom: 5px;
-  width: 1px;
-  background: var(--n20);
-}
-.gc .lever .h {
-  position: absolute;
-  left: 3px;
-  right: 3px;
-  height: 19px;
-  top: 23px;
-  background: #0f0f0f;
-  border: 1px solid var(--n30);
-  transition:
-    top 0.14s cubic-bezier(0.3, 1.3, 0.6, 1),
-    background 0.15s;
-}
-.gc .lever:hover:not(:disabled) .h {
-  border-color: var(--n60);
-}
-.gc .lever[aria-checked="true"] .h {
-  top: 2px;
-  background: var(--ink);
-  border-color: var(--ink);
-}
-.gc .lever:disabled {
-  cursor: default;
-  opacity: 0.45;
-}
-.gc .mb .lever {
-  width: 44px;
-  height: 88px;
-}
-.gc .mb .lever .h {
-  height: 38px;
-  top: 46px;
-  left: 4px;
-  right: 4px;
-}
-.gc .mb .lever[aria-checked="true"] .h {
-  top: 3px;
-}
-.gc .mb.off .lever .h {
-  background: var(--offline);
-  border-color: var(--offline);
-}
-.gc .hold-box {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 12px;
-  border: 1px solid var(--offline);
-  background: var(--offline-bg);
-}
-.gc .hold-box p {
-  margin: 0;
-  font-size: 12.5px;
-  color: var(--ink);
-}
-.gc .hold-acts {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  flex-wrap: wrap;
 }
 .gc .hold {
   --c: var(--n50);
@@ -1494,26 +493,6 @@ html #root {
   left: 11px;
   top: calc(50% + 3px);
   font: 300 10px / 1.2 var(--font-body);
-}
-/* Mobile: the hold button runs full width, Keep it on under it */
-@container gc (max-width: 767.98px) {
-  .gc .hold-acts {
-    flex-direction: column;
-    align-items: stretch;
-  }
-  .gc .hold {
-    min-width: 0;
-    flex: none;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .gc .lever .h {
-    transition: none;
-  }
-}
-.gc .gauge-row b,
-.gc .inv-r b {
-  font-weight: 300;
 }
 
 /* Access tab: character search results (assembly-controller-search) */
@@ -1812,4 +791,757 @@ html #root {
     animation: none;
     border-right-color: var(--c);
   }
+}
+
+/* ───────────────────────────────────────────────────────────────────────────
+   The console below the top bar, after the Figma "dApp" designs: a status
+   sidebar beside a tabbed panel (Dapp, Overview, Airlock, Settings).
+   ─────────────────────────────────────────────────────────────────────────── */
+.gc .c-body {
+  display: grid;
+  grid-template-columns: 280px minmax(0, 1fr);
+  gap: 32px;
+  margin: 24px 20px;
+  padding: 30px;
+  background: rgba(250, 250, 229, 0.045);
+}
+.gc .main {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+/* Section headings: Power, Fuel, Edit details, Controllers */
+.gc .ov-h {
+  margin: 0;
+  font: 400 14px / 1.2 var(--font-display);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+/* Tabs */
+.gc .rail {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  margin: 0;
+}
+.gc .tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  color: var(--n50);
+}
+.gc .tab .dia {
+  width: 6px;
+  height: 6px;
+  border: 1px solid currentColor;
+  transform: rotate(45deg);
+}
+.gc .tab .tl {
+  font: 400 13px / 1.2 var(--font-display);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.gc .tab:hover {
+  color: var(--ink);
+}
+.gc .tab[aria-selected="true"] {
+  color: var(--ink);
+}
+.gc .tab[aria-selected="true"] .dia {
+  background: var(--brand);
+  border-color: var(--brand);
+}
+
+/* Status sidebar */
+.gc .ident {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+.gc .status {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.gc .status-tag {
+  padding: 3px 7px;
+  background: var(--ink);
+  color: #0b0b0b;
+  font: 400 15px / 1.2 var(--font-display);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.gc .status[data-state="off"] .status-tag,
+.gc .status[data-state="main"] .status-tag,
+.gc .status[data-state="wait"] .status-tag {
+  background: var(--power);
+  color: var(--ink);
+}
+.gc .status-v {
+  font: 400 15px / 1.2 var(--font-display);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.gc .code {
+  font-size: 12px;
+  color: var(--n50);
+}
+.gc .code span {
+  color: var(--ink);
+}
+.gc .ident h2 {
+  margin: 6px 0 0;
+  font: 400 26px / 1.25 var(--font-display);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+.gc .ident h2.unnamed {
+  color: var(--n50);
+}
+.gc .desc {
+  margin: 0;
+  color: var(--n60);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+.gc .dapp-link {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  font-size: 12px;
+}
+.gc .url-tag {
+  padding: 0 5px;
+  background: var(--ink);
+  color: #0b0b0b;
+  font: 400 11px / 1.4 var(--font-display);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.gc .lnk {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  overflow-wrap: anywhere;
+}
+.gc .lnk:hover {
+  color: var(--brand);
+}
+.gc .kvs {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--n20);
+}
+.gc .kv {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 5px 14px;
+  margin: 0;
+  padding: 0 6px;
+  font-size: 12px;
+}
+.gc .kv dt {
+  color: var(--n50);
+}
+.gc .kv dd {
+  margin: 0;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+/* Overview: power and fuel on the left, sections on the right */
+.gc .ov {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  gap: 32px;
+  padding: 18px 18px 22px;
+  border: 1px solid var(--n10);
+  min-height: 330px;
+}
+.gc .ov-l {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  min-width: 0;
+}
+.gc .ov-power,
+.gc .ov-fuel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.gc .kv-sm {
+  padding: 0;
+  font-size: 11.5px;
+}
+.gc .pbar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 12px;
+  background: rgba(255, 77, 77, 0.2);
+  border: 1px solid rgba(255, 71, 0, 0.25);
+}
+.gc .pbar.empty {
+  background: var(--n10);
+  border-color: var(--n10);
+}
+.gc .pbar i {
+  align-self: stretch;
+  background: var(--brand);
+}
+.gc .pbar span {
+  margin-left: auto;
+  padding-right: 6px;
+  font-size: 9px;
+  line-height: 1;
+  color: var(--offline);
+}
+.gc .pbtn {
+  align-self: flex-start;
+  padding: 3px 9px;
+  border: 1px solid var(--n30);
+  background: var(--n10);
+  font: 400 11px / 1.3 var(--font-display);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.gc .pbtn:hover:not(:disabled) {
+  border-color: var(--ink);
+}
+.gc .pbtn.hot {
+  background: var(--brand);
+  border-color: var(--brand);
+  color: #0b0b0b;
+}
+.gc .pbtn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.gc .segs {
+  display: flex;
+  gap: 4px;
+  height: 38px;
+}
+.gc .segs i {
+  flex: 1;
+  border: 1px solid var(--n20);
+}
+.gc .segs i.f {
+  background: var(--fuel);
+  border-color: var(--fuel);
+}
+.gc .segs.low i.f {
+  background: var(--amber);
+  border-color: var(--amber);
+}
+.gc .fuel-count {
+  text-align: center;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Power off: a blue confirmation over the power panel */
+.gc .pmodal {
+  position: absolute;
+  z-index: 2;
+  inset: 0 -4px auto 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px 14px;
+  background: var(--power);
+  color: var(--ink);
+}
+.gc .pm-x {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  padding: 2px;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  color: var(--ink);
+}
+.gc .pm-r {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding-right: 20px;
+}
+.gc .pm-ic {
+  flex: none;
+  width: 28px;
+  height: 28px;
+}
+.gc .pm-r b {
+  font: 400 15px / 1.2 var(--font-display);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.gc .pm-r p {
+  margin: 4px 0 0;
+  font-size: 11px;
+  line-height: 1.4;
+}
+.gc .pmodal .hold {
+  min-width: 0;
+  flex: none;
+}
+.gc .pmodal .hold::after {
+  background: var(--power);
+}
+
+/* Sections */
+.gc .ov-r {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  max-height: 420px;
+  overflow-y: auto;
+}
+.gc .osec {
+  border-left: 2px solid transparent;
+}
+.gc .osec.open {
+  border-left-color: var(--n40);
+  background: var(--n05);
+}
+.gc .osec-h {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+.gc .osec-h:hover {
+  background: var(--n05);
+}
+.gc .osec-t {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.gc .osec-t b {
+  flex: 1;
+  font: 400 14px / 1.2 var(--font-display);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.gc .osec-t > span:last-child {
+  font: 400 14px / 1.2 var(--font-display);
+}
+.gc .osec-arrow {
+  width: 0;
+  height: 0;
+  border-style: solid;
+  border-width: 4px 0 4px 7px;
+  border-color: transparent transparent transparent var(--ink);
+}
+.gc .osec.open .osec-arrow {
+  border-width: 7px 4px 0 4px;
+  border-color: var(--ink) transparent transparent transparent;
+}
+.gc .osec-bar {
+  display: flex;
+  gap: 4px;
+  height: 2px;
+}
+.gc .osec-bar i {
+  flex: 1;
+  background: var(--offline);
+}
+.gc .osec-bar i.f {
+  background: var(--ink);
+}
+.gc .osec-s {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11px;
+  color: var(--n50);
+  font-variant-numeric: tabular-nums;
+}
+.gc .osec-s em {
+  font-style: normal;
+  color: var(--offline);
+}
+.gc .osec-s .gen {
+  color: var(--brand);
+}
+.gc .osec-mods {
+  list-style: none;
+  margin: 0;
+  padding: 2px 10px 8px;
+}
+.gc .osec-mods li {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--n10);
+  font-size: 11px;
+}
+.gc .osec-mods li:last-child {
+  border-bottom: 0;
+}
+.gc .osec-mods .mn {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+.gc .osec-mods .mn b {
+  font: 400 11.5px / 1.2 var(--font-display);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.gc .osec-mods .mn i {
+  font-style: normal;
+  font-size: 10px;
+  color: var(--n40);
+}
+.gc .osec-mods .mv {
+  flex: none;
+  color: var(--n60);
+  font-variant-numeric: tabular-nums;
+}
+.gc .osec-mods .mv.gen {
+  color: var(--brand);
+}
+.gc .osec-mods .mv.off {
+  color: var(--offline);
+}
+
+/* Dapp */
+.gc .dapp {
+  gap: 0;
+}
+.gc .dapp-banner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 0;
+  padding: 4px 10px;
+  background: var(--power);
+  color: var(--ink);
+  font-size: 11px;
+}
+.gc .dapp-banner svg {
+  flex: none;
+  width: 11px;
+  height: 11px;
+}
+.gc .dapp-frame {
+  position: relative;
+  min-height: 340px;
+  border: 1px solid var(--power);
+  border-top: 0;
+  background: var(--bg);
+  display: grid;
+  place-items: center;
+  padding: 24px;
+}
+.gc .dapp-banner.off + .dapp-frame {
+  border-color: var(--power);
+}
+
+/* Settings: edit details and controllers side by side */
+.gc .settings {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 32px;
+  padding: 18px 18px 22px;
+  border: 1px solid var(--n10);
+  min-height: 330px;
+  align-items: start;
+}
+.gc .settings > :only-child {
+  grid-column: 1 / -1;
+}
+.gc .edit {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+.gc .edit label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.gc .ed-l {
+  font: 400 9.5px / 1.2 var(--font-display);
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--n40);
+}
+.gc .edit input,
+.gc .edit textarea,
+.gc .add input {
+  width: 100%;
+  padding: 7px 9px;
+  border: 1px solid var(--n20);
+  border-radius: 0;
+  background: transparent;
+  font: 300 12px / 1.4 var(--font-body);
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--ink);
+  resize: vertical;
+}
+.gc .edit input:focus,
+.gc .edit textarea:focus,
+.gc .add input:focus {
+  outline: none;
+  border-color: var(--ink);
+}
+.gc .edit input[aria-invalid="true"],
+.gc .add input[aria-invalid="true"] {
+  border-color: var(--offline);
+}
+.gc .edit .err {
+  margin: 0;
+  font-size: 12px;
+  color: var(--offline);
+}
+.gc .edit-acts {
+  display: flex;
+  gap: 8px;
+  margin-top: 6px;
+}
+/* A button with square-bracket corners: Save, Add controller */
+.gc .bkt,
+.gc .add-open {
+  align-self: flex-start;
+  position: relative;
+  padding: 7px 12px;
+  border: 0;
+  background: var(--n05);
+  font: 400 13px / 1.2 var(--font-display);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink);
+  cursor: pointer;
+  background-image:
+    linear-gradient(var(--n40), var(--n40)),
+    linear-gradient(var(--n40), var(--n40)),
+    linear-gradient(var(--n40), var(--n40)),
+    linear-gradient(var(--n40), var(--n40)),
+    linear-gradient(var(--n40), var(--n40)),
+    linear-gradient(var(--n40), var(--n40)),
+    linear-gradient(var(--n40), var(--n40)),
+    linear-gradient(var(--n40), var(--n40));
+  background-repeat: no-repeat;
+  background-size:
+    1px 6px,
+    6px 1px,
+    1px 6px,
+    6px 1px,
+    1px 6px,
+    6px 1px,
+    1px 6px,
+    6px 1px;
+  background-position:
+    left top,
+    left top,
+    right top,
+    right top,
+    left bottom,
+    left bottom,
+    right bottom,
+    right bottom;
+}
+.gc .bkt:hover:not(:disabled),
+.gc .add-open:hover:not(:disabled) {
+  background-color: var(--n10);
+}
+.gc .bkt:disabled,
+.gc .add-open:disabled {
+  color: var(--n30);
+  cursor: default;
+}
+
+/* Controllers */
+.gc .acc {
+  max-width: none;
+  min-width: 0;
+}
+.gc .plist {
+  gap: 0;
+}
+.gc .person {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "name act" "meta act";
+  gap: 0 8px;
+  align-items: center;
+  padding: 8px 0;
+  border: 0;
+  border-bottom: 1px solid var(--n10);
+  background: none;
+}
+.gc .person .pn {
+  grid-area: name;
+  min-width: 0;
+}
+.gc .person .pm {
+  grid-area: meta;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.gc .person .act {
+  grid-area: act;
+}
+.gc .person:last-child {
+  border-bottom: 0;
+}
+.gc .person .pn b {
+  font: 400 13px / 1.3 var(--font-display);
+  letter-spacing: 0.03em;
+}
+.gc .person .pm {
+  font-size: 11px;
+  color: var(--n40);
+}
+.gc .person .act {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.gc .rm {
+  border: 0;
+  padding: 2px 0;
+  background: none;
+  font: 400 11px / 1.2 var(--font-display);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.gc .tag {
+  padding: 2px 6px;
+  border: 0;
+  font-size: 10px;
+}
+.gc .tag.on {
+  background: var(--brand);
+  color: #0b0b0b;
+}
+.gc .tag.pend {
+  background: var(--n05);
+  color: var(--brand);
+}
+
+/* Tablet: the sidebar goes on top, its details in two columns */
+@container gc (max-width: 1023.98px) {
+  .gc .c-body {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+    margin: 16px;
+    padding: 24px;
+  }
+  .gc .ident {
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+    grid-template-areas:
+      "status status"
+      "head kvs"
+      "desc kvs"
+      "link kvs";
+    gap: 10px 32px;
+    align-items: start;
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--n20);
+  }
+  .gc .ident > .status {
+    grid-area: status;
+  }
+  .gc .ident > .id-head {
+    grid-area: head;
+  }
+  .gc .ident > .desc {
+    grid-area: desc;
+  }
+  .gc .ident > .dapp-link {
+    grid-area: link;
+  }
+  .gc .ident > .kvs {
+    grid-area: kvs;
+    padding-top: 0;
+    border-top: 0;
+  }
+}
+
+/* Mobile: one column; details stack under the description */
+@container gc (max-width: 767.98px) {
+  .gc .c-top {
+    padding: 0 14px;
+    grid-template-columns: auto 1fr;
+    gap: 10px;
+  }
+  .gc .c-top .orn,
+  .gc .wallet {
+    display: none;
+  }
+  .gc .strip {
+    padding: 8px 14px;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 2px;
+  }
+  .gc .c-body {
+    margin: 12px 0;
+    padding: 16px;
+  }
+  .gc .ident {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .gc .ident h2 {
+    font-size: 22px;
+  }
+  .gc .ov,
+  .gc .settings {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 14px;
+    gap: 24px;
+  }
+  .gc .ov-r {
+    max-height: none;
+  }
+  .gc .dapp-frame {
+    min-height: 320px;
+    padding: 16px;
+  }
+  .gc .secs {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.gc .inv-r b {
+  font-weight: 300;
 }

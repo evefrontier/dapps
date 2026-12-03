@@ -1,130 +1,79 @@
-import { Fragment, type ReactNode } from 'react'
-
-import { EditIcon } from './primitives'
+import { Fragment } from 'react'
 
 /** A lamp state: running, waiting, cut at the main breaker, or off. */
 export type LampState = 'on' | 'wait' | 'main' | 'off'
 
-/** One row of the identity panel's key-value list; `href` makes it a link. */
+/** One row of the status sidebar's key-value list. */
 export interface IdentityRow {
   label: string
   value: string
-  href?: string
 }
 
 /**
- * The Assembly at a glance, beside every tab: code, name, state lamp,
- * description and a key-value list. With `canEdit`, an edit icon calls
- * `onEdit`; while `editor` is given it replaces the name, description and
- * list (the lamp stays).
+ * The status sidebar, beside every tab: the STATUS tag with the grid's state,
+ * the Assembly's id, name and description, its dapp link, and the key-value
+ * list in `groups` (a gap between groups). The tag is blue unless the lamp is
+ * on.
  */
 const IdentityView = ({
-  code,
+  assemblyId,
   name,
   lamp,
   description,
-  rows,
-  canEdit,
-  editDisabled,
-  onEdit,
-  editor,
+  dapp,
+  groups,
 }: {
-  code: string
+  assemblyId: string
   /** Null for an unnamed Assembly. */
   name: string | null
-  lamp: { state: LampState; label: string; detail?: string[] }
+  lamp: { state: LampState; label: string }
   description?: string
-  rows: IdentityRow[]
-  canEdit: boolean
-  editDisabled?: boolean
-  onEdit?: () => void
-  editor?: ReactNode
-}) => {
-  const stateBig = (
-    <div className="state-big" data-state={lamp.state}>
-      <span className="led" />
-      <b>{lamp.label}</b>
-      {lamp.detail && (
-        <span>
-          {lamp.detail.map((line, index) => (
-            <Fragment key={line}>
-              {index > 0 && <br />}
-              {line}
-            </Fragment>
-          ))}
-        </span>
-      )}
+  /** The dapp's address, shortened, and where it opens. */
+  dapp?: { label: string; href: string }
+  groups: IdentityRow[][]
+}) => (
+  <aside className="ident">
+    <div className="status" data-state={lamp.state}>
+      <span className="status-tag">Status</span>
+      <span className="status-v">{lamp.label}</span>
     </div>
-  )
 
-  if (editor) {
-    return (
-      <aside className="ident">
-        <div className="id-head">
-          <div className="code">{code}</div>
-          {editor}
-        </div>
-        {stateBig}
-      </aside>
-    )
-  }
-
-  return (
-    <aside className="ident">
-      <div className="id-head">
-        <div className="code">{code}</div>
-        <div className="name-row">
-          {name ? (
-            <h2>{name}</h2>
-          ) : (
-            <h2 className="unnamed">Unnamed Assembly</h2>
-          )}
-          {canEdit && (
-            <button
-              type="button"
-              className="icon-btn"
-              aria-label="Edit name, description and URL"
-              title="Edit details"
-              disabled={editDisabled}
-              onClick={onEdit}
-            >
-              <EditIcon />
-            </button>
-          )}
-        </div>
+    <div className="id-head">
+      <div className="code">
+        Assembly ID : <span>{assemblyId}</span>
       </div>
+      {name ? <h2>{name}</h2> : <h2 className="unnamed">Unnamed Assembly</h2>}
+    </div>
 
-      {stateBig}
+    {description && <p className="desc">{description}</p>}
 
-      {description && <p className="desc">{description}</p>}
-
-      <dl className="kv">
-        {rows.map((row) => (
-          <IdentityRowItem key={row.label} row={row} />
-        ))}
-      </dl>
-    </aside>
-  )
-}
-
-const IdentityRowItem = ({ row }: { row: IdentityRow }) => (
-  <>
-    <dt>{row.label}</dt>
-    <dd>
-      {row.href ? (
+    {dapp && (
+      <div className="dapp-link">
+        <span className="url-tag">URL</span>
         <a
           className="lnk"
-          href={row.href}
+          href={dapp.href}
           target="_blank"
           rel="noopener noreferrer"
         >
-          {row.value}
+          {dapp.label}
         </a>
-      ) : (
-        row.value
-      )}
-    </dd>
-  </>
+      </div>
+    )}
+
+    <div className="kvs">
+      {groups.map((rows) => (
+        <dl key={rows.map((row) => row.label).join('|')} className="kv">
+          {rows.map((row) => (
+            <Fragment key={row.label}>
+              <dt>{row.label}</dt>
+              <dd>{row.value}</dd>
+            </Fragment>
+          ))}
+        </dl>
+      ))}
+    </div>
+  </aside>
 )
 
 export default IdentityView

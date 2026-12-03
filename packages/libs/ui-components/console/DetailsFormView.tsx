@@ -1,5 +1,4 @@
 import type React from 'react'
-import { useEffect, useRef } from 'react'
 
 /** The three details the form edits. */
 export interface DetailsFields {
@@ -9,10 +8,9 @@ export interface DetailsFields {
 }
 
 /**
- * Edit details: name, description and dapp URL, controlled by the caller,
- * which validates and saves. The name is focused and selected on open;
- * Escape cancels. While `pending`, the fields, Cancel and Escape are locked,
- * so a failed save keeps the draft.
+ * Edit details (in Settings): name, description and dapp URL, controlled by
+ * the caller, which validates and saves. While `pending` the fields are
+ * locked, so a failed save keeps the draft.
  */
 const DetailsFormView = ({
   draft,
@@ -24,7 +22,6 @@ const DetailsFormView = ({
   canSave,
   onChange,
   onSave,
-  onCancel,
 }: {
   draft: DetailsFields
   nameMax: number
@@ -38,15 +35,7 @@ const DetailsFormView = ({
   canSave: boolean
   onChange: (field: keyof DetailsFields, value: string) => void
   onSave: () => void
-  onCancel: () => void
 }) => {
-  const nameInput = useRef<HTMLInputElement>(null)
-
-  useEffect(() => {
-    nameInput.current?.focus()
-    nameInput.current?.select()
-  }, [])
-
   const set =
     (field: keyof DetailsFields) =>
     (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
@@ -59,17 +48,13 @@ const DetailsFormView = ({
         event.preventDefault()
         if (canSave) onSave()
       }}
-      onKeyDown={(event) => {
-        if (event.key === 'Escape' && !pending) onCancel()
-      }}
       noValidate
     >
-      <div className="eyebrow">Edit details</div>
+      <h3 className="ov-h">Edit details</h3>
       <label htmlFor="ed-name">
         <span className="ed-l">Name</span>
         <input
           id="ed-name"
-          ref={nameInput}
           value={draft.name}
           maxLength={nameMax}
           autoComplete="off"
@@ -114,16 +99,8 @@ const DetailsFormView = ({
         </p>
       )}
       <div className="edit-acts">
-        <button type="submit" className="gbtn" disabled={!canSave}>
-          Save · 1 transaction
-        </button>
-        <button
-          type="button"
-          className="gbtn plain"
-          disabled={pending}
-          onClick={onCancel}
-        >
-          Cancel
+        <button type="submit" className="bkt" disabled={!canSave}>
+          Save
         </button>
       </div>
     </form>
