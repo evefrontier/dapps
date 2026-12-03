@@ -211,13 +211,15 @@ describe('grid figures', () => {
   })
 })
 
-// === `pools` grids (world-contracts dev-v1.1.16+) ===
-// Expected numbers are the world-contracts power tests at dev-v1.1.18:
+// === `pools` grids (world-contracts dev-v1.1.19+) ===
+// Expected numbers are the world-contracts power tests at dev-v1.1.19:
 // fuel_math.move, tests/fuel_bay_tests.move, tests/pool_tests.move and
 // tests/grid_load_tests.move, with grid_scenario's constants.
 
 const SCALE = POOLS_FUEL_SCALE
 const KG = POOLS_FUEL_SCALE
+/** MW are stored at the same scale as fuel. */
+const MW = POOLS_FUEL_SCALE
 const U64_MAX = (1n << 64n) - 1n
 /** grid_scenario: 50_000 kg in the default bay, impulse 90, burden 14, volatility 1. */
 const STARTING = 50_000n * KG
@@ -241,6 +243,7 @@ function poolBay(
       impulse: impulse.toString(),
       containmentBurden: POOL_BURDEN.toString(),
       volatility: POOL_VOLATILITY.toString(),
+      unitVolume: SCALE.toString(),
     },
   }
 }
@@ -251,7 +254,7 @@ function poolGenerator(
 ): EntityGenerator {
   return {
     online,
-    maxOutputMw: String(maxOutputMw),
+    maxOutputMw: (BigInt(maxOutputMw) * MW).toString(),
     containmentReduction: '0',
     baseFuelRate: '0',
     fuelType,
@@ -260,15 +263,15 @@ function poolGenerator(
   }
 }
 
-/** A switched-on module drawing its full requirement, plain MW. */
+/** A switched-on module drawing its full requirement, in whole MW. */
 function poolModule(
   powerReq: number,
   drawKind: EntityPowerModule['drawKind'] = 'Firm',
 ): EntityPowerModule {
   return {
     desiredOnline: true,
-    activeDraw: String(powerReq),
-    powerReq: String(powerReq),
+    activeDraw: (BigInt(powerReq) * MW).toString(),
+    powerReq: (BigInt(powerReq) * MW).toString(),
     drawKind,
     priority: '0',
     lineLoss: '0',
@@ -312,15 +315,17 @@ const loadedPools = (module = poolModule(10)) =>
 
 describe('pools fuel_math', () => {
   it('burns a generator share of the load (half_share_burns_half_the_load)', () => {
-    expect(poolGeneratorBurn(SCALE, 2n, 1n, 1n, 1n)).toBe(500_000n)
-    expect(poolGeneratorBurn(SCALE, 2n, 1n, 1n, 1_000n)).toBe(500_000_000n)
-    expect(poolGeneratorBurn(SCALE, 2n, 1n, 1n, 3_000n)).toBe(1_500_000_000n)
+    expect(poolGeneratorBurn(SCALE, 2n * MW, MW, MW, 1n)).toBe(500_000n)
+    expect(poolGeneratorBurn(SCALE, 2n * MW, MW, MW, 1_000n)).toBe(500_000_000n)
+    expect(poolGeneratorBurn(SCALE, 2n * MW, MW, MW, 3_000n)).toBe(
+      1_500_000_000n,
+    )
   })
 
   it('burns at a scaled impulse, ignoring burden (scaled_impulse_burns)', () => {
-    expect(poolGeneratorBurn(46_666_600_000n, 10n, 10n, 10n, 1_000n)).toBe(
-      214_286_021n,
-    )
+    expect(
+      poolGeneratorBurn(46_666_600_000n, 10n * MW, 10n * MW, 10n * MW, 1_000n),
+    ).toBe(214_286_021n)
   })
 
   it('caps the burn at u64 max (burn_caps_at_u64_max)', () => {
@@ -349,8 +354,8 @@ describe('pools grid projection', () => {
     expect(projectedFuel(grid, 10_000)).toBe(STARTING - 1_111_111_112n)
     expect(fuelBurn(grid, 10_000)).toBe(1_111_111_112n)
     const live = projectGrid(grid, 10_000)
-    expect(live.capacityMw).toBe(15n)
-    expect(live.draws).toEqual({ '401': 10n })
+    expect(live.capacityMw).toBe(15n * MW)
+    expect(live.draws).toEqual({ '401': 10n * MW })
     expect(live.on).toBe(true)
   })
 
@@ -409,7 +414,7 @@ describe('pools grid projection', () => {
       },
       modules: { '401': poolModule(20) },
     })
-    expect(projectGrid(grid, 0).capacityMw).toBe(30n)
+    expect(projectGrid(grid, 0).capacityMw).toBe(30n * MW)
     expect(projectedFuel(grid, 1_000)).toBe(
       STARTING + other - (111_111_112n + 222_222_223n),
     )
@@ -453,7 +458,7 @@ describe('pools grid projection', () => {
     expect(msUntilEmpty(grid, 0)).toBe(4_500_000)
     const after = projectGrid(grid, 4_500_000)
     expect(after.on).toBe(false)
-    expect(after.capacityMw).toBe(15n)
+    expect(after.capacityMw).toBe(15n * MW)
   })
 
   it('burns nothing with no load', () => {
@@ -471,7 +476,7 @@ describe('pools grid projection', () => {
 describe('normalizing for display', () => {
   it('reads pools values as MW and kg at 10^4', () => {
     const grid = loadedPools()
-    expect(normalizeMw(grid, '15')).toBe(150_000n)
+    expect(normalizeMw(grid, '15000000000')).toBe(150_000n)
     expect(normalizeFuel(grid, 99_819_888_888n)).toBe(998_198n)
     expect(fromFixed(normalizeFuel(grid, 99_819_888_888n))).toBeCloseTo(
       99.82,

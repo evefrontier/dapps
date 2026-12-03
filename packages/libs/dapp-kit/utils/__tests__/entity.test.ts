@@ -412,8 +412,9 @@ describe('parseEntity', () => {
     })
   })
 
-  // A dev-v1.1.18 localnet grid as GraphQL returns it: one 15 MW Generator, one
-  // bay holding 99.82 kg of fuel type 7 (impulse 90), a 1 MW Firm module on
+  // A dev-v1.1.19 grid as GraphQL returns it (MW and fuel at 10^9, bay capacity
+  // a volume): one 15 MW Generator, one 1000 m³ bay holding 99.82 kg of fuel
+  // type 7 (impulse 90, 1 m³/kg), a 1 MW Firm module on
   const poolsGridJson = {
     on_at_last_settled: true,
     last_settled_ms: '1795772883135',
@@ -423,13 +424,13 @@ describe('parseEntity', () => {
           key: '888800006',
           value: {
             module_spec: {
-              power_req: '1',
+              power_req: '1000000000',
               draw_kind: { '@variant': 'Firm' },
               priority: '0',
               line_loss: '0',
             },
             desired_online: true,
-            active_draw_at_last_settled: '1',
+            active_draw_at_last_settled: '1000000000',
           },
         },
       ],
@@ -441,7 +442,7 @@ describe('parseEntity', () => {
           value: {
             fuel_type: '7',
             selectable_fuel_types: [],
-            max_output_mw: '15',
+            max_output_mw: '15000000000',
             impulse_limit: '100000000000',
             volatility_limit: '1',
             online: true,
@@ -464,6 +465,7 @@ describe('parseEntity', () => {
               containment_burden: '14000000000',
               volatility: '5000000000',
               thermal_inefficiency: '0',
+              unit_volume: '1000000000',
             },
           },
         },
@@ -472,7 +474,7 @@ describe('parseEntity', () => {
     stashed: { contents: [] },
   }
 
-  it('parses a dev-v1.1.16+ grid as the pools model', () => {
+  it('parses a dev-v1.1.19+ grid as the pools model', () => {
     const grid = parseEntity(
       raw([component('5', 'power_grid::PowerGrid', poolsGridJson)]),
     ).powerGrid
@@ -482,7 +484,7 @@ describe('parseEntity', () => {
       on: true,
       fuelQuantity: '99819888888',
       fuelCapacity: '1000000000000',
-      capacityMw: '15',
+      capacityMw: '15000000000',
       lastSettledMs: '1795772883135',
       fuelImpulse: '90000000000',
       fuelContainmentBurden: '14000000000',
@@ -490,7 +492,7 @@ describe('parseEntity', () => {
     })
     expect(grid?.generators['11926373565223139997']).toEqual({
       online: true,
-      maxOutputMw: '15',
+      maxOutputMw: '15000000000',
       containmentReduction: '0',
       baseFuelRate: '0',
       fuelType: '7',
@@ -503,6 +505,7 @@ describe('parseEntity', () => {
       impulse: '90000000000',
       containmentBurden: '14000000000',
       volatility: '5000000000',
+      unitVolume: '1000000000',
     })
   })
 
@@ -524,6 +527,32 @@ describe('parseEntity', () => {
     expect(summary.fuelBurnPerHour).toBe(400_000n)
     // smallest ms with ceil(ms × 10^18 ÷ (90 × 10^9 × 1000)) ≥ 99_819_888_888
     expect(summary.msUntilEmpty).toBe(8_983_790)
+  })
+
+  it('reads a dense-fuel bay: capacity is a volume, MW are at 10^9', () => {
+    // tetra 1000000043939: 15 MW at 10^9, a 0.625 m³ bay holding 474.76 kg at
+    // 0.00125 m³/kg (so 500 kg fits), a 0.1 MW Firm module
+    const json = structuredClone(poolsGridJson)
+    const module = json.modules.contents[0]?.value
+    const bay = json.bays.contents[0]?.value
+    if (!module || !bay) throw new Error('no fixture')
+    module.module_spec.power_req = '100000000'
+    module.active_draw_at_last_settled = '100000000'
+    bay.capacity = '625000000'
+    bay.fuel.quantity = '474761638090'
+    bay.fuel.unit_volume = '1250000'
+    const grid = parseEntity(
+      raw([component('5', 'power_grid::PowerGrid', json)]),
+    ).powerGrid
+    if (!grid) throw new Error('no grid')
+    const summary = gridSummary(grid, Number(json.last_settled_ms))
+
+    expect(summary.status).toBe('online')
+    expect(summary.outputMw).toBe(150_000n)
+    expect(summary.drawMw).toBe(1_000n)
+    expect(summary.fuelNow).toBe(4_747_616n)
+    expect(summary.fuelCapacity).toBe(5_000_000n)
+    expect(summary.fuelFraction).toBeCloseTo(0.9495, 3)
   })
 
   it('parses the access list, or leaves it null when absent', () => {
