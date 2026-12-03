@@ -6,7 +6,7 @@
 
 # The bundle is architecture-independent: build it once on the build platform.
 FROM --platform=$BUILDPLATFORM node:25.8.1-slim AS build
-RUN npm install -g bun@1.3.13
+RUN npm install -g bun@1.4.5
 WORKDIR /src
 COPY . .
 RUN bun install --frozen-lockfile --ignore-scripts
