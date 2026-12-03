@@ -18,11 +18,11 @@ This is the monorepo for the decentralized applications of EVE Frontier on Sui a
 
 This monorepo contains the decentralized applications (dApps) of EVE Frontier, along with their support libraries.
 
-| Package | Path | Description |
-| --- | --- | --- |
-| [`@evefrontier/dapp-kit`](./packages/libs/dapp-kit/README.md) | `packages/libs/dapp-kit` | React SDK for building EVE Frontier dApps on Sui. Published to GitHub Packages. |
-| [`@eveworld/ui-components`](./packages/libs/ui-components/README.md) | `packages/libs/ui-components` | The grid console's UI kit: views and stylesheet, no chain code. |
-| [`@eveworld/assembly`](./packages/apps/assembly/README.md) | `packages/apps/assembly` | The Smart Assembly dApp. |
+| Package                                                              | Path                          | Description                                                                     |
+| -------------------------------------------------------------------- | ----------------------------- | ------------------------------------------------------------------------------- |
+| [`@evefrontier/dapp-kit`](./packages/libs/dapp-kit/README.md)        | `packages/libs/dapp-kit`      | React SDK for building EVE Frontier dApps on Sui. Published to GitHub Packages. |
+| [`@eveworld/ui-components`](./packages/libs/ui-components/README.md) | `packages/libs/ui-components` | The grid console's UI kit: views and stylesheet, no chain code.                 |
+| [`@eveworld/assembly`](./packages/apps/assembly/README.md)           | `packages/apps/assembly`      | The Smart Assembly dApp.                                                        |
 
 Further reading:
 

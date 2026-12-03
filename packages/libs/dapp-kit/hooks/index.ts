@@ -10,7 +10,6 @@ export type {
   UseSponsoredTransactionMutationOptions,
 } from './useSponsoredTransaction'
 export {
-  AssemblyIdRequiredError,
   useSponsoredTransaction,
   WalletNoAccountSelectedError,
   WalletNotConnectedError,

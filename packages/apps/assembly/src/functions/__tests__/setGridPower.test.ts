@@ -2,7 +2,7 @@ import type { EntityData } from '@evefrontier/dapp-kit'
 import { describe, expect, it, vi } from 'vitest'
 
 vi.mock('@evefrontier/dapp-kit', () => ({
-  Assemblies: { Assembly: 'Assembly' },
+  SponsoredTransactionActions: { SET_POWER_GRID: 'set-power-grid' },
   createLogger: () => ({ info: vi.fn(), error: vi.fn() }),
 }))
 
@@ -22,8 +22,8 @@ describe('setGridPower', () => {
     expect(result).toEqual({ digest: '0xd3' })
     expect(send).toHaveBeenCalledWith({
       txAction: 'set-power-grid',
-      assembly: { item_id: '1000000070926', type: 'Assembly' },
-      metadata: { on },
+      entityId: '1000000070926',
+      on,
     })
   })
 

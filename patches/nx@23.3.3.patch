@@ -1,0 +1,22 @@
+diff --git a/dist/src/plugins/js/utils/typescript.js b/dist/src/plugins/js/utils/typescript.js
+index f756066cc6009478b6e16136d8ba4b5a5614c63c..816b9d5c27c0f07fea0bf4637526f9cd943d3c9e 100644
+--- a/dist/src/plugins/js/utils/typescript.js
++++ b/dist/src/plugins/js/utils/typescript.js
+@@ -17,7 +17,7 @@ const normalizedAppRoot = workspace_root_1.workspaceRoot.replace(/\\/g, '/');
+ let tsModule;
+ function readTsConfig(tsConfigPath, sys) {
+     if (!tsModule) {
+-        tsModule = require('typescript');
++        tsModule = require('@typescript/typescript6');
+     }
+     sys ??= tsModule.sys;
+     const readResult = tsModule.readConfigFile(tsConfigPath, sys.readFile);
+@@ -25,7 +25,7 @@ function readTsConfig(tsConfigPath, sys) {
+ }
+ function readTsConfigWithoutFiles(tsConfigPath) {
+     if (!tsModule) {
+-        tsModule = require('typescript');
++        tsModule = require('@typescript/typescript6');
+     }
+     // We only care about options, so we don't need to scan source files, and thus
+     // `readDirectory` is stubbed for performance.

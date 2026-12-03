@@ -5,47 +5,20 @@
  * standard Sui wallet capabilities.
  */
 
-import { type SponsoredTransactionInput as WalletCoreSponsoredTransactionInput } from '@evefrontier/wallet-core/sponsored-transaction'
-import {
-  Assemblies,
-  type AssemblyType,
-  EVEFRONTIER_SPONSORED_TRANSACTION,
-  SponsoredTransactionActions,
-  type SponsoredTransactionMetadata,
-} from '../types'
+import type { SponsoredTransactionInput as WalletCoreSponsoredTransactionInput } from '@evefrontier/wallet-core/sponsored-transaction'
+import { EVEFRONTIER_SPONSORED_TRANSACTION } from '../types'
 
 /**
- * Maps an assembly type enum to the API string expected by the sponsored transaction backend.
+ * Input for a sponsored transaction request.
  *
- * @category Wallet
- * TODO: This typedoc is not working when re-exported from wallet-core
- */
-export { getAssemblyTypeApiString } from '@evefrontier/wallet-core/sponsored-transaction'
-
-/**
- * Input for a sponsored transaction request
- * Takes the transformed item_id and assembly type values of the assembly object
- * Normalization from assembly object to this flat shape is done in the hook by design;
- * callers may pass either the full assembly or pre-flattened values.
- *
- * TODO: This typedoc is not working when re-exported from wallet-core
- * Migrate either wallet-core or dapp-kit to use the same shape for sponsored transaction input.
  * @category Types
  */
-export type SponsoredTransactionInput = WalletCoreSponsoredTransactionInput & {
-  tenant: string
-}
+export type SponsoredTransactionInput = WalletCoreSponsoredTransactionInput
 
-/** Sponsored tx args with assembly object; id and assemblyType are derived. Tenant is optional; the hook resolves it from args, URL query param, or default. */
-export type SponsoredTransactionArgs = Omit<
-  SponsoredTransactionInput,
-  'assembly' | 'assemblyType' | 'account' | 'tenant'
-> & {
-  assembly: AssemblyType<Assemblies>
+/** Sponsored tx args; `account` and `tenant` are resolved by the hook and not sent to the wallet. */
+export type SponsoredTransactionArgs = SponsoredTransactionInput & {
   account?: string
   tenant?: string
-  txAction: SponsoredTransactionActions
-  metadata?: SponsoredTransactionMetadata
 }
 
 // TODO: Add TypeDoc for SponsoredTransactionOutput, SponsoredTransactionMethod, and

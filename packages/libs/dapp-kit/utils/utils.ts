@@ -1,7 +1,5 @@
 import type { SuiChain } from '@mysten/wallet-standard'
 import {
-  Assemblies,
-  type AssemblyType,
   type DetailedAssemblyResponse,
   type SmartAssemblyResponse,
 } from '../types'
@@ -49,9 +47,7 @@ export const abbreviateAddress = (
  *
  * @example
  * ```typescript
- * const { assembly } = useSmartObject();
- * const { currentAccount } = useConnection();
- *
+ * // assembly is a DetailedAssemblyResponse from the World API
  * if (isOwner(assembly, currentAccount?.address)) {
  *   // Show owner-only actions
  * }
@@ -163,7 +159,7 @@ export const formatM3 = (quantity: string | bigint): number => {
  *
  * @example
  * ```typescript
- * const { assembly } = useSmartObject();
+ * // assembly is a DetailedAssemblyResponse from the World API
  * const dappUrl = getDappUrl(assembly);
  * if (dappUrl) {
  *   window.open(dappUrl, '_blank');
@@ -171,7 +167,7 @@ export const formatM3 = (quantity: string | bigint): number => {
  * ```
  */
 export const getDappUrl = (
-  assembly: AssemblyType<Assemblies>,
+  assembly: Pick<DetailedAssemblyResponse, 'dappURL'> | null,
   fallbackUrl?: string,
 ): string => {
   const url = assembly?.dappURL?.trim() || fallbackUrl?.trim()
@@ -195,36 +191,6 @@ export const findOwnerByAddress = (
 ): boolean => {
   if (!address2 || !address1 || address1 == '' || address2 == '') return false
   return address1 === address2
-}
-
-/**
- * Type guard to check if an assembly is of a specific type.
- *
- * Use this to narrow the type of an assembly for type-safe property access.
- *
- * @category Utilities - Assembly
- * @param assembly - The assembly to check
- * @param assemblyType - The expected assembly type
- * @returns True if assembly matches the specified type
- *
- * @example
- * ```typescript
- * const { assembly } = useSmartObject();
- *
- * if (assertAssemblyType(assembly, Assemblies.SmartStorageUnit)) {
- *   // TypeScript knows assembly is SmartStorageUnit here
- *   console.log(assembly.storage.mainInventory);
- * }
- * ```
- */
-export const assertAssemblyType = (
-  assembly: AssemblyType<Assemblies> | null,
-  assemblyType: Assemblies,
-): assembly is AssemblyType<Assemblies> => {
-  if (typeof assembly?.type === 'string') {
-    return assembly.type === assemblyType
-  }
-  return false
 }
 
 /**

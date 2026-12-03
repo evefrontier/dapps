@@ -24,25 +24,25 @@ import {
   EveFrontierProvider,
   useConnection,
   useSmartObject,
-} from "@evefrontier/dapp-kit";
-import { QueryClient } from "@tanstack/react-query";
+} from '@evefrontier/dapp-kit'
+import { QueryClient } from '@tanstack/react-query'
 
-const queryClient = new QueryClient();
+const queryClient = new QueryClient()
 
 function App() {
   return (
     <EveFrontierProvider queryClient={queryClient}>
       <MyDapp />
     </EveFrontierProvider>
-  );
+  )
 }
 
 function MyDapp() {
-  const { isConnected, handleConnect } = useConnection();
-  const { assembly, loading } = useSmartObject();
-  if (!isConnected) return <button onClick={handleConnect}>Connect</button>;
-  if (loading) return <div>Loading...</div>;
-  return <div>{assembly?.name}</div>;
+  const { isConnected, handleConnect } = useConnection()
+  const { assembly, loading } = useSmartObject()
+  if (!isConnected) return <button onClick={handleConnect}>Connect</button>
+  if (loading) return <div>Loading...</div>
+  return <div>{assembly?.name}</div>
 }
 ```
 

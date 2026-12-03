@@ -1,11 +1,6 @@
 import type { WalletAccount } from '@mysten/wallet-standard'
 import type { EntityData, EntityOwner } from './entity'
-import {
-  Assemblies,
-  type AssemblyType,
-  type DetailedSmartCharacterResponse,
-  Severity,
-} from './types'
+import { type DetailedSmartCharacterResponse, Severity } from './types'
 
 /**
  * Vault context: account, connection state, and connect/disconnect handlers.
@@ -35,8 +30,6 @@ export interface SmartObjectContextType {
   entity: EntityData | null
   /** Who controls the entity, resolved from its AccessCap */
   entityOwner: EntityOwner | null
-  /** @deprecated Always null; the provider now reads world entities. Use `entity`. */
-  assembly: AssemblyType<Assemblies> | null
   /** @deprecated Always null; the provider now reads world entities. Use `entityOwner`. */
   assemblyOwner: DetailedSmartCharacterResponse | null
   loading: boolean

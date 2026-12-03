@@ -55,6 +55,7 @@ Update expected ids in `tests/tenant/index.unit.test.ts`, then bump `version` in
 ```
 
 In `dapps`:
+
 ```bash
 bun install
 ```
@@ -96,10 +97,10 @@ bun install --force
 
 ## Troubleshooting
 
-| Symptom | Cause |
-| --- | --- |
-| Regen only reorders keys | MVR registration not updated |
-| App shows the old package | Cached same-version tgz; force reinstall |
-| Tenant and env paths disagree | `VITE_EVE_WORLD_TIER` overrides the tenant's tier |
-| "no type-origin entry for …" | Type/tier missing from the scan seeds |
-| Derived id ≠ on-chain object | Mismatched `tenant` string, type-origin package, registry parent, or network |
+| Symptom                       | Cause                                                                        |
+| ----------------------------- | ---------------------------------------------------------------------------- |
+| Regen only reorders keys      | MVR registration not updated                                                 |
+| App shows the old package     | Cached same-version tgz; force reinstall                                     |
+| Tenant and env paths disagree | `VITE_EVE_WORLD_TIER` overrides the tenant's tier                            |
+| "no type-origin entry for …"  | Type/tier missing from the scan seeds                                        |
+| Derived id ≠ on-chain object  | Mismatched `tenant` string, type-origin package, registry parent, or network |

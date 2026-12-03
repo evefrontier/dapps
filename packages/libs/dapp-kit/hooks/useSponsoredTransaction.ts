@@ -4,10 +4,8 @@ import {
   type UseMutationResult,
   useMutation,
 } from '@tanstack/react-query'
-import { Assemblies, QueryParams, SponsoredTransactionActions } from '../types'
-import { createLogger, TenantId } from '../utils'
+import { createLogger } from '../utils'
 import {
-  getAssemblyTypeApiString,
   getSponsoredTransactionFeature,
   type SponsoredTransactionArgs,
   type SponsoredTransactionInput,
@@ -72,59 +70,6 @@ export class WalletNoAccountSelectedError extends Error {
   }
 }
 
-/**
- * Error thrown when assembly ID cannot be resolved or is invalid.
- * Assembly ID must come from the assembly object (item_id) or the URL query param (itemId), and must be a valid non-negative integer.
- *
- * @category Errors
- */
-export class AssemblyIdRequiredError extends Error {
-  constructor(reason?: string) {
-    super(
-      reason ??
-        'Assembly ID is required: pass an assembly object with item_id or set the itemId query param to a valid non-negative integer',
-    )
-    this.name = 'AssemblyIdRequiredError'
-  }
-}
-
-// ============================================================================
-// Assembly ID resolution
-// ============================================================================
-
-/**
- * Resolves assembly ID to the string representation of a non-negative integer from the
- * assembly object or query param. Fails fast with {@link AssemblyIdRequiredError}
- * if neither source provides a valid id.
- */
-function resolveAssemblyId(
-  assemblyItemId: number | undefined,
-  queryItemId: string | null,
-): string {
-  const fromAssembly =
-    typeof assemblyItemId === 'number' &&
-    Number.isInteger(assemblyItemId) &&
-    assemblyItemId >= 0
-      ? assemblyItemId
-      : undefined
-
-  if (fromAssembly !== undefined) {
-    return fromAssembly.toString()
-  }
-
-  if (queryItemId != null && queryItemId.trim() !== '') {
-    const parsed = parseInt(queryItemId.trim(), 10)
-    if (Number.isNaN(parsed) || parsed < 0) {
-      throw new AssemblyIdRequiredError(
-        `Query param itemId must be a non-negative integer; got "${queryItemId}"`,
-      )
-    }
-    return parsed.toString()
-  }
-
-  throw new AssemblyIdRequiredError()
-}
-
 // ============================================================================
 // Retry helpers (502 Bad Gateway)
 // ============================================================================
@@ -163,7 +108,6 @@ export type UseSponsoredTransactionError =
   | WalletSponsoredTransactionNotSupportedError
   | WalletNotConnectedError
   | WalletNoAccountSelectedError
-  | AssemblyIdRequiredError
   | Error
 
 /**
@@ -229,35 +173,17 @@ function getSponsoredSigner(
   return signSponsoredTransaction
 }
 
-/** Builds the gateway payload, resolving tenant and assembly ID from args or query params. */
+/** Strips hook-only fields (account, tenant) and returns the wire payload. */
 function buildSponsoredPayload(
   args: UseSponsoredTransactionArgs,
-  queryTenant: string | null,
-  queryItemId: string | null,
 ): SponsoredTransactionInput {
-  const tenant = (args.tenant ?? queryTenant ?? TenantId.UTOPIA).trim()
-  if (!tenant) {
+  const { account: _account, tenant: _tenant, ...payload } = args
+  if (typeof payload.entityId !== 'string' || !/^\d+$/.test(payload.entityId)) {
     throw new Error(
-      'Tenant could not be resolved; pass tenant or set the tenant query param',
+      `entityId must be a uint64 decimal string; got "${String(payload.entityId)}"`,
     )
   }
-
-  const assemblyId = resolveAssemblyId(args.assembly.item_id, queryItemId)
-
-  // If the txAction is UPDATE_METADATA, it goes through the standard assembly type
-  const assemblyType = getAssemblyTypeApiString(
-    args.txAction === SponsoredTransactionActions.UPDATE_METADATA
-      ? Assemblies.Assembly
-      : args.assembly.type,
-  )
-
-  return {
-    txAction: args.txAction,
-    assembly: assemblyId,
-    assemblyType: assemblyType,
-    tenant,
-    ...(args.metadata ? { metadata: args.metadata } : {}),
-  }
+  return payload as SponsoredTransactionInput
 }
 
 /** Signs and submits the payload, retrying transient (502) gateway errors. */
@@ -299,10 +225,11 @@ async function signWithRetries(
  * and handles wallet feature detection and validation.
  *
  * **Input** (passed to `mutate` / `mutateAsync`):
- * - `txAction` (required) – The sponsored action to run (e.g. BRING_ONLINE, BRING_OFFLINE).
- * - `chain` (required) – Sui chain id, e.g. `"sui:testnet"` or `"sui:mainnet"`.
- * - `assembly` (required) – Full assembly object (`AssemblyType<Assemblies>`). Must include `type` and `item_id` (number). If `item_id` is missing or invalid, the hook falls back to the URL query param `itemId` (parsed as a non-negative integer). Fails with {@link AssemblyIdRequiredError} if neither source provides a valid id.
- * - `tenant` (optional) – Tenant ID. When omitted, the hook resolves it from the URL query param (e.g. `tenant`) with fallback to `TenantId.UTOPIA`. Pass explicitly to override.
+ * - `txAction` (required) – The sponsored action to run (`UPDATE_METADATA` or `SET_POWER_GRID`).
+ * - `entityId` (required) – In-game entity id (`EntityKey.id`), uint64 decimal string.
+ * - `metadata` (required for `UPDATE_METADATA`) – `{ name, description, url }`. All three are required; send `''` to clear one.
+ * - `on` (required for `SET_POWER_GRID`) – `true` to switch the power grid on, `false` to switch it off.
+ * - `tenant` (optional) – Not sent in the wire payload; reserved for future use.
  * - `account` (optional) – Signer address. If omitted, the currently connected wallet account is used.
  *
  * **Output** (on success, in `data` or resolved from `mutateAsync`):
@@ -323,23 +250,22 @@ async function signWithRetries(
  * @throws {WalletNotConnectedError} If no wallet is connected
  * @throws {WalletNoAccountSelectedError} If no account is selected
  * @throws {WalletSponsoredTransactionNotSupportedError} If wallet doesn't support sponsored transactions
- * @throws {AssemblyIdRequiredError} If assembly ID is missing or invalid (neither assembly.item_id nor itemId query param is a valid non-negative integer)
  *
- * @example Basic bring online transaction
+ * @example Set power grid on
  * ```tsx
  * import { useSponsoredTransaction, SponsoredTransactionActions, useSmartObject } from "@evefrontier/dapp-kit";
  *
  * const BringOnlineButton = () => {
- *   const { assembly } = useSmartObject();
+ *   const { entity } = useSmartObject();
  *   const { mutateAsync: sendTx, isPending } = useSponsoredTransaction();
  *
  *   const handleBringOnline = async () => {
- *     if (!assembly) return;
+ *     if (!entity) return;
  *     try {
  *       const result = await sendTx({
- *         txAction: SponsoredTransactionActions.BRING_ONLINE,
- *         assembly,
- *         chain: "sui:testnet",
+ *         txAction: SponsoredTransactionActions.SET_POWER_GRID,
+ *         entityId: entity.key.id,
+ *         on: true,
  *       });
  *       console.log("Transaction digest:", result.digest);
  *     } catch (error) {
@@ -348,23 +274,23 @@ async function signWithRetries(
  *   };
  *
  *   return (
- *     <button onClick={handleBringOnline} disabled={isPending || !assembly}>
+ *     <button onClick={handleBringOnline} disabled={isPending || !entity}>
  *       {isPending ? "Processing..." : "Bring Online"}
  *     </button>
  *   );
  * };
  * ```
  *
- * @example With callbacks
+ * @example Update metadata with callbacks
  * ```tsx
- * const { assembly } = useSmartObject();
+ * const { entity } = useSmartObject();
  * const { mutate: sendTx } = useSponsoredTransaction();
  *
  * sendTx(
  *   {
- *     txAction: SponsoredTransactionActions.BRING_ONLINE,
- *     assembly,
- *     chain: "sui:testnet",
+ *     txAction: SponsoredTransactionActions.UPDATE_METADATA,
+ *     entityId: entity.key.id,
+ *     metadata: { name: "My Station", description: "Forward post", url: "" },
  *   },
  *   {
  *     onSuccess: (result) => {
@@ -375,16 +301,6 @@ async function signWithRetries(
  *     },
  *   }
  * );
- * ```
- *
- * @example With assembly and optional account
- * ```tsx
- * const result = await sendTx({
- *   txAction: SponsoredTransactionActions.BRING_ONLINE,
- *   assembly, // full AssemblyType from useSmartObject() or similar
- *   chain: "sui:testnet",
- *   account: "0x...", // optional; defaults to connected wallet account
- * });
  * ```
  *
  * @see {@link SponsoredTransactionActions} for available transaction actions
@@ -402,10 +318,6 @@ export function useSponsoredTransaction({
   const dAppKit = useDAppKit()
   const currentAccount = useCurrentAccount()
 
-  const queryParams = new URLSearchParams(window.location.search)
-  const queryItemId = queryParams.get(QueryParams.ITEM_ID)
-  const queryTenant = queryParams.get(QueryParams.TENANT)
-
   return useMutation({
     mutationKey: [
       'evefrontier',
@@ -421,7 +333,7 @@ export function useSponsoredTransaction({
       }
 
       const signSponsoredTransaction = getSponsoredSigner(wallet)
-      const payload = buildSponsoredPayload(args, queryTenant, queryItemId)
+      const payload = buildSponsoredPayload(args)
 
       log.info('Sponsored Transaction Payload:', payload)
 

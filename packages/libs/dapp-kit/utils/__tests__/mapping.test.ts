@@ -4,7 +4,7 @@ import { parseStatus } from '../mapping'
 
 // Dev deployment of world-contracts core, and its ObjectRegistry on testnet
 const DEV_CORE_PACKAGE_ID =
-  '0x0a4f1548929e834800da94990c419bc1ca63a836eeed517aada08788e2f00bca'
+  '0x8ab7d351118cf2c21db57dc4d10e397ba2e2d30d5d025f02cbe6817f2ae04092'
 const DEV_REGISTRY_ADDRESS =
   '0x100844bbe57bc5301b5d76bd27fe764bcf6d6e6df7232b405af15f41c66bc4a2'
 
@@ -157,7 +157,7 @@ describe('mapping utilities', () => {
         `${DEV_CORE_PACKAGE_ID}::object_registry::ObjectRegistry`,
       )
       expect(objectId).toBe(
-        '0x08c7bf9636c37ecff92482a62340e5a1a2e8561da687a1c0a6e97758e67ae331',
+        '0x77a278618e00266922e4cceca741f65fc2d65f24a5ac1da83c5222e038f6425f',
       )
     })
 

@@ -17,25 +17,25 @@
   "dependencies": {
     "@evefrontier/dapp-kit": "workspace:*",
     "@eveworld/ui-components": "workspace:*",
-    "@mysten/dapp-kit-core": "^1.6.9",
-    "@mysten/dapp-kit-react": "^2.1.11",
+    "@mysten/dapp-kit-core": "^1.6.43",
+    "@mysten/dapp-kit-react": "^2.1.45",
     "@openfeature/react-sdk": "^1.4.1",
-    "@openfeature/web-sdk": "^1.9.0",
-    "@tanstack/react-query": "^5.101.4",
-    "react": "^19.2.8",
-    "react-dom": "^19.2.8",
-    "react-error-boundary": "^6.1.2",
+    "@openfeature/web-sdk": "^1.10.0",
+    "@tanstack/react-query": "^5.108.4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-error-boundary": "^6.1.6",
     "vitest": "^4.1.12"
   },
   "devDependencies": {
-    "@types/node": "^25.9.5",
-    "@types/react": "^19.2.17",
-    "@types/react-dom": "^19.2.3",
-    "@vitejs/plugin-react-swc": "^4.3.2",
+    "@types/node": "^25.9.12",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react-swc": "^4.3.3",
     "@vitest/ui": "4.1.12",
     "babel-plugin-react-compiler": "^1.0.0",
-    "typescript": "^6.0.3",
-    "vite": "^8.1.5",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.0",
     "vite-plugin-babel": "^1.7.3"
   },
   "nx": {
@@ -44,6 +44,7 @@
       "lint:fix",
       "ci:build",
       "deploy:devnet",
+      "test",
       "test:headless"
     ]
   }

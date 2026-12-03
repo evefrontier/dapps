@@ -35,18 +35,18 @@ Everything is scoped under `.gc` (the console) and `.gc-toast-host` (the toast),
 
 ## Views
 
-| View | Draws |
-|---|---|
-| `ConsoleView` | The frame: top bar (role chip, wallet or Connect), in-flight strip, identity slot, tab rail and tab content; or a note when there is nothing to show |
-| `IdentityView` | Code, name, state lamp, description and key-value rows; an edit icon and an `editor` slot |
-| `DetailsFormView` | The Edit details form (name, description, dapp URL), controlled |
-| `MainBreakerView` | The main breaker: a lever with the hold-to-cut-power box, or a lamp plate |
-| `GridView` | Readouts, banner, fuel panel and the board of breaker cards; a `breaker` slot |
-| `AirlockView` | One card per airlock: how full it is and what it holds |
-| `DappView` | The attached dapp in a sandboxed iframe, or why it isn't shown |
-| `AccessView` | The Controllers list and the add form, controlled |
-| `ToastView` | The transaction toast: Sending, Done or Failed |
-| `ErrorNotice` | A full-page error, for an error boundary's fallback |
+| View              | Draws                                                                                                                                                |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ConsoleView`     | The frame: top bar (role chip, wallet or Connect), in-flight strip, identity slot, tab rail and tab content; or a note when there is nothing to show |
+| `IdentityView`    | Code, name, state lamp, description and key-value rows; an edit icon and an `editor` slot                                                            |
+| `DetailsFormView` | The Edit details form (name, description, dapp URL), controlled                                                                                      |
+| `MainBreakerView` | The main breaker: a lever with the hold-to-cut-power box, or a lamp plate                                                                            |
+| `GridView`        | Readouts, banner, fuel panel and the board of breaker cards; a `breaker` slot                                                                        |
+| `AirlockView`     | One card per airlock: how full it is and what it holds                                                                                               |
+| `DappView`        | The attached dapp in a sandboxed iframe, or why it isn't shown                                                                                       |
+| `AccessView`      | The Controllers list and the add form, controlled                                                                                                    |
+| `ToastView`       | The transaction toast: Sending, Done or Failed                                                                                                       |
+| `ErrorNotice`     | A full-page error, for an error boundary's fallback                                                                                                  |
 
 ## Primitives
 
@@ -57,7 +57,7 @@ Everything is scoped under `.gc` (the console) and `.gc-toast-host` (the toast),
 A view never reads chain data, flags or the wallet, and never sends a transaction. It takes what to show as props and reports what the viewer did through callbacks. Anything the app needs to read, such as a form's draft or a search query, is a controlled prop. The only state a view keeps is purely visual: whether the hold box, the add form or a toast's details are open, the hold button's progress, and focus.
 
 ```tsx
-<MainBreakerView
+;<MainBreakerView
   on={grid.on}
   writable={canManage(role)}
   locked={pending || entity.inFlight}

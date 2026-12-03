@@ -1,26 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { Assemblies } from '../../types'
-import {
-  getAssemblyTypeApiString,
-  supportsSponsoredTransaction,
-} from '../features'
+import { supportsSponsoredTransaction } from '../features'
 import { makeArrayWallet } from './testHelpers'
-
-// ============================================================================
-// getAssemblyTypeApiString
-// ============================================================================
-
-describe('getAssemblyTypeApiString', () => {
-  it.each([
-    [Assemblies.SmartStorageUnit, 'storage-units'],
-    [Assemblies.SmartTurret, 'turrets'],
-    [Assemblies.SmartGate, 'gates'],
-    [Assemblies.NetworkNode, 'network-nodes'],
-    [Assemblies.Assembly, 'assemblies'],
-  ])('maps %s to API value %s', (assemblyKey, expected) => {
-    expect(getAssemblyTypeApiString(assemblyKey)).toBe(expected)
-  })
-})
 
 // ============================================================================
 // supportsSponsoredTransaction

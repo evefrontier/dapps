@@ -7,6 +7,8 @@ import type {
 
 import { sendEntityAction } from './sponsoredAssembly'
 
+type SendEntityActionArgs = Parameters<typeof sendEntityAction>[0]
+
 // TODO(wallet-core): replace with SponsoredTransactionActions values once
 // wallet-core and the sponsor backend support assembly controllers.
 const ADD_ASSEMBLY_CONTROLLER =
@@ -31,7 +33,7 @@ export const addController = ({
     txAction: ADD_ASSEMBLY_CONTROLLER,
     metadata: { characterId },
     ...rest,
-  })
+  } as unknown as SendEntityActionArgs)
 
 /** REMOVE ASSEMBLY CONTROLLER SPONSORED TRANSACTION FUNCTION */
 export const removeController = ({
@@ -42,4 +44,4 @@ export const removeController = ({
     txAction: REMOVE_ASSEMBLY_CONTROLLER,
     metadata: { characterId },
     ...rest,
-  })
+  } as unknown as SendEntityActionArgs)
