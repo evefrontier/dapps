@@ -1,5 +1,14 @@
 # @eveworld/assembly
 
+## 0.4.2
+
+### Patch Changes
+
+- update UI to latest
+- Updated dependencies
+  - @eveworld/ui-components@0.3.2
+  - @evefrontier/dapp-kit@0.2.0
+
 ## 0.4.1
 
 ### Patch Changes
