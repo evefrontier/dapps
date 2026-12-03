@@ -63,7 +63,12 @@ export function useEntitySubscription({
       eventTypes,
       entityId,
       refetch: () => refetchRef.current(),
-      onStatus: setStatus,
+      onStatus: (s) => {
+        setStatus(s)
+        // Catch up on any transactions that arrived between the initial fetch
+        // and the subscription connecting.
+        if (s === 'live') refetchRef.current()
+      },
     })
 
     return () => {

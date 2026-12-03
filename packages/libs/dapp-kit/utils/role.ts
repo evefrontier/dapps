@@ -42,6 +42,22 @@ export function findCharacterByWallet(
   )
 }
 
+/**
+ * All characters bound to a wallet, from the character directory. A wallet
+ * can be bound to more than one character.
+ *
+ * @category Utilities - Access
+ */
+export function findCharactersByWallet(
+  characters: CharacterSummary[],
+  walletAddress: string | null | undefined,
+): CharacterSummary[] {
+  if (!walletAddress) return []
+  return characters.filter((character) =>
+    sameAddress(character.walletAddress, walletAddress),
+  )
+}
+
 const FULL_ADDRESS = /^0x[0-9a-fA-F]{64}$/
 
 /**

@@ -37,6 +37,7 @@ const HoldButton = ({
     const p = Math.min(1, (now - startedAt.current) / HOLD_MS)
     setProgress(p)
     if (p >= 1) {
+      window.removeEventListener('blur', stop)
       frame.current = null
       setHolding(false)
       onComplete()
@@ -50,15 +51,22 @@ const HoldButton = ({
     setHolding(true)
     startedAt.current = performance.now()
     frame.current = requestAnimationFrame(step)
+    window.addEventListener('blur', stop, { once: true })
+  }
+
+  const stopAndCleanup = () => {
+    window.removeEventListener('blur', stop)
+    stop()
   }
 
   // Cancel a hold in progress when the button is disabled
   useEffect(() => {
-    if (disabled) stop()
+    if (disabled) stopAndCleanup()
   }, [disabled])
 
   useEffect(
     () => () => {
+      window.removeEventListener('blur', stop)
       if (frame.current !== null) cancelAnimationFrame(frame.current)
     },
     [],
@@ -71,12 +79,14 @@ const HoldButton = ({
       className={`hold${holding ? ' on' : ''}`}
       disabled={disabled}
       onPointerDown={(event) => {
+        if (event.button !== 0) return
         event.preventDefault()
         start()
       }}
-      onPointerUp={stop}
-      onPointerLeave={stop}
-      onPointerCancel={stop}
+      onPointerUp={stopAndCleanup}
+      onPointerLeave={stopAndCleanup}
+      onPointerCancel={stopAndCleanup}
+      onContextMenu={stopAndCleanup}
       onKeyDown={(event) => {
         if ((event.key === ' ' || event.key === 'Enter') && !event.repeat) {
           event.preventDefault()
@@ -84,10 +94,10 @@ const HoldButton = ({
         }
       }}
       onKeyUp={(event) => {
-        if (event.key === ' ' || event.key === 'Enter') stop()
+        if (event.key === ' ' || event.key === 'Enter') stopAndCleanup()
       }}
       // Focus moving away mid-hold means the keyup never arrives
-      onBlur={stop}
+      onBlur={stopAndCleanup}
     >
       <span className="hold-l">{label}</span>
       <span className="hold-s">{sub}</span>

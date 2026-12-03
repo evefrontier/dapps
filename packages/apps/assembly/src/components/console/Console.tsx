@@ -25,8 +25,7 @@ import { consoleNote, roleChip } from './viewProps'
  * Access (for the shell and controllers only).
  *
  * The shell and controllers switch the main breaker, manage controllers and
- * see the airlock contents and the controller count; everything else looks
- * the same for every role.
+ * see the controller count; everything else looks the same for every role.
  */
 const Console = () => {
   const { entity, entityOwner, loading, error, tenant } = useSmartObject()

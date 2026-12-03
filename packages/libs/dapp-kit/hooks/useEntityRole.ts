@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import {
   type EntityRole,
-  findCharacterByWallet,
+  findCharactersByWallet,
   getEntityRole,
   needsCharacterDirectory,
 } from '../utils/role'
@@ -46,21 +46,56 @@ export function useEntityRole(options: { characterId?: string | null } = {}): {
   const directory = useCharacterDirectory({ enabled: needsDirectory })
 
   return useMemo(() => {
-    const characterId =
-      knownCharacterId ??
-      (needsDirectory
-        ? (findCharacterByWallet(directory.data ?? [], walletAddress)
-            ?.characterId ?? null)
-        : null)
+    const isLoading = needsDirectory && directory.isLoading
+
+    if (knownCharacterId) {
+      return {
+        role: getEntityRole({
+          walletAddress,
+          entityOwner,
+          controllers,
+          characterId: knownCharacterId,
+        }),
+        characterId: knownCharacterId,
+        isLoading,
+      }
+    }
+
+    const candidates = needsDirectory
+      ? findCharactersByWallet(directory.data ?? [], walletAddress)
+      : []
+
+    if (candidates.length === 0) {
+      return {
+        role: getEntityRole({
+          walletAddress,
+          entityOwner,
+          controllers,
+          characterId: null,
+        }),
+        characterId: null,
+        isLoading,
+      }
+    }
+
+    // A wallet can be bound to multiple characters. Resolve the
+    // highest-privilege role across all of them (shell > controller > visitor).
+    const ROLE_ORDER: EntityRole[] = ['shell', 'controller', 'visitor']
+    let bestIdx = ROLE_ORDER.length - 1
+    let bestCharacterId: string | null = null
+    for (const { characterId } of candidates) {
+      const idx = ROLE_ORDER.indexOf(
+        getEntityRole({ walletAddress, entityOwner, controllers, characterId }),
+      )
+      if (idx < bestIdx) {
+        bestIdx = idx
+        bestCharacterId = characterId
+      }
+    }
     return {
-      role: getEntityRole({
-        walletAddress,
-        entityOwner,
-        controllers,
-        characterId,
-      }),
-      characterId,
-      isLoading: needsDirectory && directory.isLoading,
+      role: ROLE_ORDER[bestIdx] ?? 'visitor',
+      characterId: bestCharacterId,
+      isLoading,
     }
   }, [
     knownCharacterId,

@@ -1,6 +1,10 @@
 import { useQueries } from '@tanstack/react-query'
 import { useMemo } from 'react'
-import { getDatahubGameInfo, typeNamesFrom } from '../utils/datahub'
+import {
+  getDatahubGameInfo,
+  resolveTenantFromSearch,
+  typeNamesFrom,
+} from '../utils/datahub'
 
 /**
  * Hook for display names of on-chain type ids (generic modules, airlocks,
@@ -13,9 +17,10 @@ import { getDatahubGameInfo, typeNamesFrom } from '../utils/datahub'
  */
 export function useTypeNames(typeIds: string[]): Record<string, string> {
   const unique = useMemo(() => [...new Set(typeIds)], [typeIds])
+  const tenant = resolveTenantFromSearch(window.location.search)
   const results = useQueries({
     queries: unique.map((typeId) => ({
-      queryKey: ['datahubType', typeId],
+      queryKey: ['datahubType', tenant, typeId],
       queryFn: () => getDatahubGameInfo(Number(typeId)),
       staleTime: Number.POSITIVE_INFINITY,
     })),

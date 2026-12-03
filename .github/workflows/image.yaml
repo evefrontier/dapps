@@ -73,7 +73,6 @@ jobs:
     permissions:
       contents: read
       id-token: write
-      packages: read
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
@@ -121,8 +120,6 @@ jobs:
           load: true
           tags: dapps:grype
           build-args: ${{ steps.tier.outputs.build-args }}
-          secrets: |
-            github_token=${{ secrets.GITHUB_TOKEN }}
 
       - name: Scan image with Grype
         uses: anchore/scan-action@e1165082ffb1fe366ebaf02d8526e7c4989ea9d2 # v7.4.0
@@ -157,8 +154,6 @@ jobs:
           provenance: false
           tags: ${{ steps.ecr.outputs.registry }}/${{ env.ECR_REPOSITORY }}:${{ steps.tier.outputs.tag }}
           build-args: ${{ steps.tier.outputs.build-args }}
-          secrets: |
-            github_token=${{ secrets.GITHUB_TOKEN }}
 
       - name: Summary
         env:
