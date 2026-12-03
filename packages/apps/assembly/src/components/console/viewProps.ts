@@ -120,7 +120,7 @@ export function identityViewProps({
 }
 
 /** Below this share of fuel, the fuel bar turns low. */
-export const LOW_FUEL = 0.1
+const LOW_FUEL = 0.1
 
 export function gridReadouts(summary: GridSummary): PowerReadouts {
   return {
@@ -158,11 +158,15 @@ export function fuelPanel(
   }
 }
 
-/** A module's value on the Overview: what it makes, what it draws, or Offline. */
+/**
+ * A module's value on the Overview: what it makes, what it draws, Offline, or
+ * No breaker for a component that is not on the grid (not a power failure).
+ */
 function moduleValue(card: BoardSection['cards'][number]): {
   value: string
   tone?: SectionModuleData['tone']
 } {
+  if (card.lamp === null) return { value: 'No breaker' }
   if (card.makes > 0n) return { value: `+${mw(card.makes)} MW`, tone: 'gen' }
   if (card.lamp === 'on') return { value: `${mw(card.draw)} MW` }
   return { value: 'Offline', tone: 'off' }
@@ -170,8 +174,9 @@ function moduleValue(card: BoardSection['cards'][number]): {
 
 /**
  * The Overview's section rows, with each module's display name from Datahub.
- * A section with a running generator shows what it makes beyond what it
- * draws; the rest show their draw.
+ * A section whose generators out-produce its draw shows the surplus as
+ * `+n`; any other section shows what it draws on net. Components with no
+ * breaker are counted in the total but are neither online nor offline.
  */
 export function overviewSections(
   board: BoardSection[],
@@ -179,16 +184,20 @@ export function overviewSections(
 ): OverviewSectionData[] {
   return board.map((section) => {
     const makes = section.cards.reduce((sum, card) => sum + card.makes, 0n)
-    const segments = section.cards.map((card) => card.lamp === 'on')
+    const withBreaker = section.cards.filter((card) => card.lamp !== null)
+    const segments = withBreaker.map((card) => card.lamp === 'on')
     const online = segments.filter(Boolean).length
+    const surplus = makes - section.drawMw
     return {
       id: section.id,
       name: section.name,
       total: section.cards.length,
       online,
-      offline: section.cards.length - online,
-      mw: makes > 0n ? `+${mw(makes - section.drawMw)}` : mw(section.drawMw),
-      ...(makes > 0n && { mwTone: 'gen' as const }),
+      offline: withBreaker.length - online,
+      // A section can draw more than its own generators make, the rest coming
+      // from another section: that is a plain draw, not a negative surplus
+      mw: surplus > 0n ? `+${mw(surplus)}` : mw(-surplus),
+      ...(surplus > 0n && { mwTone: 'gen' as const }),
       segments,
       modules: section.cards.map((card) => ({
         id: card.componentId,

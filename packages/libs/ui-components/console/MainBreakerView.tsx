@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import HoldButton from './HoldButton'
 import { CloseIcon } from './primitives'
@@ -22,11 +22,25 @@ const MainBreakerView = ({
   onSwitch: (next: boolean) => void
 }) => {
   const [confirming, setConfirming] = useState(false)
+  const trigger = useRef<HTMLButtonElement>(null)
+  const keepOn = useRef<HTMLButtonElement>(null)
 
   const send = (next: boolean) => {
     setConfirming(false)
     onSwitch(next)
   }
+
+  // Dismissing puts focus back on the button that opened the confirmation
+  const dismiss = () => {
+    setConfirming(false)
+    trigger.current?.focus()
+  }
+
+  // Opening it moves focus in, so Escape works at once and screen readers
+  // announce the dialog
+  useEffect(() => {
+    if (confirming) keepOn.current?.focus()
+  }, [confirming])
 
   // A refetch can show it already off with the hold open: drop the hold
   useEffect(() => {
@@ -39,6 +53,7 @@ const MainBreakerView = ({
     <>
       {on ? (
         <button
+          ref={trigger}
           type="button"
           className="pbtn"
           disabled={locked}
@@ -63,14 +78,15 @@ const MainBreakerView = ({
           aria-labelledby="pm-title"
           aria-describedby="pm-body"
           onKeyDown={(event) => {
-            if (event.key === 'Escape') setConfirming(false)
+            if (event.key === 'Escape') dismiss()
           }}
         >
           <button
+            ref={keepOn}
             type="button"
             className="pm-x"
             aria-label="Keep it on"
-            onClick={() => setConfirming(false)}
+            onClick={dismiss}
           >
             <CloseIcon />
           </button>

@@ -1007,11 +1007,14 @@ html #root {
   background: var(--brand);
 }
 .gc .pbar span {
-  margin-left: auto;
-  padding-right: 6px;
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  transform: translateY(-50%);
   font-size: 9px;
   line-height: 1;
   color: var(--offline);
+  pointer-events: none;
 }
 .gc .pbtn {
   align-self: flex-start;

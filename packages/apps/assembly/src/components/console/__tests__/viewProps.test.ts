@@ -206,13 +206,9 @@ describe('overviewSections', () => {
   const card = (overrides: Record<string, unknown>) => ({
     componentId: 'c',
     code: '#c',
-    kind: 'module',
     typeId: null,
     fallbackName: 'Module',
     lamp: 'on',
-    statusLabel: 'Online',
-    detail: null,
-    spec: { label: 'Firm', value: 'needs 0.1 MW' },
     draw: 0n,
     makes: 0n,
     ...overrides,
@@ -271,6 +267,49 @@ describe('overviewSections', () => {
     expect(first).toMatchObject({ mw: '+14', mwTone: 'gen' })
     expect(second).toMatchObject({ mw: '0.5' })
     expect(second?.mwTone).toBeUndefined()
+  })
+
+  it('shows a section that draws more than it makes as a plain draw, never a negative surplus', () => {
+    const [short] = overviewSections(
+      [
+        {
+          id: 's',
+          name: 'Section 1',
+          code: '#s',
+          drawMw: 200000n,
+          cards: [
+            card({ componentId: 'g', makes: 150000n }),
+            card({ componentId: 'a', draw: 200000n }),
+          ],
+        },
+      ] as unknown as BoardSection[],
+      {},
+    )
+    expect(short?.mw).toBe('5')
+    expect(short?.mwTone).toBeUndefined()
+  })
+
+  it('does not report a component with no breaker as offline', () => {
+    const [only] = overviewSections(
+      [
+        {
+          id: 'nb',
+          name: 'No breaker',
+          code: '',
+          drawMw: 0n,
+          cards: [card({ componentId: 'h', lamp: null })],
+        },
+      ] as unknown as BoardSection[],
+      {},
+    )
+    expect(only).toMatchObject({
+      total: 1,
+      online: 0,
+      offline: 0,
+      segments: [],
+    })
+    expect(only?.modules[0]).toMatchObject({ value: 'No breaker' })
+    expect(only?.modules[0]?.tone).toBeUndefined()
   })
 
   it('names modules from Datahub, else the fallback, and values each by state', () => {

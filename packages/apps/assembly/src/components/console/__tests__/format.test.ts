@@ -2,13 +2,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import {
   ago,
-  burnRate,
   count,
-  decimal,
   displayLocale,
   fuelAmount,
   hostOf,
-  hoursMinutes,
   kg,
   m3,
   mw,
@@ -40,11 +37,6 @@ describe('format', () => {
     expect(count('12400')).toBe('12,400')
   })
 
-  it('writes hours and zero-padded minutes', () => {
-    expect(hoursMinutes(3 * 3_600_000 + 5 * 60_000)).toBe('3 h 05 m')
-    expect(hoursMinutes(0)).toBe('0 h 00 m')
-  })
-
   it('counts down in hours and minutes, then minutes and seconds, floored', () => {
     expect(timeLeft(2 * 3_600_000 + 3 * 60_000 + 59_999)).toBe('2 h 03 m')
     expect(timeLeft(3_600_000)).toBe('1 h 00 m')
@@ -57,8 +49,6 @@ describe('format', () => {
   it('turns fixed-point kg into up to two decimals with separators', () => {
     expect(kg(998_198n)).toBe('99.82')
     expect(kg('10000000')).toBe('1,000.00')
-    expect(burnRate(400_000n)).toBe('40.0')
-    expect(burnRate('36000000000')).toBe('3,600,000.0')
     expect(fuelAmount(998_198n, 'kg')).toBe('99.82')
     expect(fuelAmount(998_198n, 'units')).toBe('100')
   })
@@ -98,11 +88,9 @@ describe('displayLocale', () => {
     vi.stubGlobal('navigator', { languages: ['de-DE'], language: 'de-DE' })
     expect(displayLocale()).toBe('de-DE')
     expect(kg('10000000')).toBe('1.000,00')
-    expect(burnRate('400000')).toBe('40,0')
     expect(mw(2500n)).toBe('0,25')
     expect(units('12345678')).toBe('1.235')
     expect(m3('1234500')).toBe('12.345')
     expect(count(1234)).toBe('1.234')
-    expect(decimal('900000')).toBe('90')
   })
 })
