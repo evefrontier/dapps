@@ -241,10 +241,11 @@ export function airlockCards(
 }
 
 /**
- * The Controllers list as the Access tab draws it. Every row but the
- * shell's gets Remove, which calls `onRemove` with its character id and
- * label. "You" marks the viewer's character, or the shell row when the
- * viewer is the shell.
+ * The Controllers list as the Access tab draws it. When the viewer is the
+ * shell, every row but the shell's gets Remove, which calls `onRemove` with
+ * its character id and label; for anyone else the list is read-only. "You"
+ * marks the viewer's character, or the shell row when the viewer is the
+ * shell.
  */
 export function accessRows(
   rows: ControllerRow[],
@@ -270,7 +271,8 @@ export function accessRows(
         (row.isShell && role === 'shell'),
       address: abbreviateAddress(row.address ?? ''),
       ...(row.address && { addressTitle: row.address }),
-      ...(!row.isShell &&
+      ...(role === 'shell' &&
+        !row.isShell &&
         characterId && { onRemove: () => onRemove(characterId, label) }),
     }
   })

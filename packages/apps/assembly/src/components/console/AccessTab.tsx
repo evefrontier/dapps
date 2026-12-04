@@ -32,10 +32,10 @@ const MAX_RESULTS = 8
 /**
  * The Controllers list in Settings: the selected entity's controllers, in
  * on-chain order.
- * The shell and controllers see the same panel: they add a controller by
- * pasting the wallet address bound to its character, and remove any
- * controller except the shell, whose entry has no Remove. Visitors see
- * nothing.
+ * The shell and controllers both see the list, but only the shell edits it:
+ * it adds a controller by pasting the wallet address bound to its character,
+ * and removes any controller (the shell's own entry has no Remove).
+ * Controllers get no Add or Remove. Visitors see nothing.
  *
  * With `assembly-controller-search` on, the field also finds characters by
  * name; picking one fills in its wallet and adds exactly that character.
@@ -47,7 +47,9 @@ const AccessTab = React.memo((): React.JSX.Element | null => {
   const { role, characterId: viewerId } = useViewRole()
   const { run, pending } = useSponsoredAction()
 
+  // The shell and controllers see the list; only the shell edits it
   const canManage = canManageRole(role)
+  const isShell = role === 'shell'
   const {
     rows,
     shellId,
@@ -71,7 +73,7 @@ const AccessTab = React.memo((): React.JSX.Element | null => {
     query.length >= 2 &&
     (isWallet || !query.startsWith('0x'))
   const search = useCharacterSearch(showResults ? query : '', {
-    enabled: canManage && searchOn,
+    enabled: isShell && searchOn,
     limit: MAX_RESULTS,
   })
 
@@ -123,7 +125,7 @@ const AccessTab = React.memo((): React.JSX.Element | null => {
   }
 
   const submit = () => {
-    if (locked || !characters) return
+    if (!isShell || locked || !characters) return
     // A picked search result is added exactly: one wallet can be bound to
     // several characters, and resolving the wallet again would pick the first
     if (picked && sameAddress(query, picked.walletAddress)) {
@@ -157,43 +159,47 @@ const AccessTab = React.memo((): React.JSX.Element | null => {
       rows={rows && accessRows(rows, { viewerId, role, onRemove: remove })}
       loading={isLoading}
       locked={locked}
-      add={{
-        open: addOpen,
-        onOpen: () => setAddOpen(true),
-        onClose: closeAdd,
-        searchOn,
-        value: address,
-        onChange: (value) => {
-          setAddress(value)
-          setAddError(null)
-          setPicked(null)
-        },
-        error: addError,
-        picked: picked
+      add={
+        isShell
           ? {
-              name: picked.name || 'Unnamed character',
-              code: shortCode(picked.characterId),
+              open: addOpen,
+              onOpen: () => setAddOpen(true),
+              onClose: closeAdd,
+              searchOn,
+              value: address,
+              onChange: (value) => {
+                setAddress(value)
+                setAddError(null)
+                setPicked(null)
+              },
+              error: addError,
+              picked: picked
+                ? {
+                    name: picked.name || 'Unnamed character',
+                    code: shortCode(picked.characterId),
+                  }
+                : null,
+              search: showResults
+                ? {
+                    ...(isWallet && { emptyNote: ADD_ERRORS.unknownCharacter }),
+                    status: search.isLoading
+                      ? 'loading'
+                      : search.error
+                        ? 'error'
+                        : 'ready',
+                    candidates: candidates(search.results, {
+                      controllers,
+                      shellId,
+                      onPick: pick,
+                    }),
+                  }
+                : null,
+              directoryError: !!directoryError,
+              canSubmit: !!query && !locked && !isLoading && !!characters,
+              onSubmit: submit,
             }
-          : null,
-        search: showResults
-          ? {
-              ...(isWallet && { emptyNote: ADD_ERRORS.unknownCharacter }),
-              status: search.isLoading
-                ? 'loading'
-                : search.error
-                  ? 'error'
-                  : 'ready',
-              candidates: candidates(search.results, {
-                controllers,
-                shellId,
-                onPick: pick,
-              }),
-            }
-          : null,
-        directoryError: !!directoryError,
-        canSubmit: !!query && !locked && !isLoading && !!characters,
-        onSubmit: submit,
-      }}
+          : null
+      }
     />
   )
 })

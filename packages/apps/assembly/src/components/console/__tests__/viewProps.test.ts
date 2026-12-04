@@ -372,17 +372,26 @@ describe('accessRows', () => {
     },
   ]
 
-  it('gives every row but the shell a Remove, with its label', () => {
+  it('gives the shell a Remove on every row but its own, with its label', () => {
     const removed: string[] = []
     const out = accessRows(rows, {
-      viewerId: id('1'),
-      role: 'controller',
+      viewerId: id('9'),
+      role: 'shell',
       onRemove: (_, label) => removed.push(label),
     })
     out[0]?.onRemove?.()
     expect(removed).toEqual(['Oro'])
     expect(out[1]?.onRemove).toBeUndefined()
     expect(out[1]?.name).toBe('Unknown character')
+  })
+
+  it('gives a controller no Remove: the list is read-only', () => {
+    const out = accessRows(rows, {
+      viewerId: id('1'),
+      role: 'controller',
+      onRemove: () => {},
+    })
+    expect(out.map((row) => row.onRemove)).toEqual([undefined, undefined])
   })
 
   it('marks You on the viewer, or on the shell row for the shell', () => {

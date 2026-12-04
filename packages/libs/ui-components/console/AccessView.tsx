@@ -48,7 +48,8 @@ export interface AddControllerForm {
 
 /**
  * The Controllers list (in Settings) in on-chain order, tagged Shell and
- * You, with Remove where the caller allows it, and the add form. The caller
+ * You, with Remove where the caller allows it, and the add form (none when
+ * `add` is null, for a read-only list). The caller
  * resolves and sends; this only draws and focuses the field. Null `rows`
  * means the list isn't known yet: loading, or it couldn't be loaded.
  */
@@ -62,13 +63,15 @@ const AccessView = ({
   loading: boolean
   /** True while a transaction is being sent or is in flight. */
   locked: boolean
-  add: AddControllerForm
+  /** Null hides the add form: the list is read-only. */
+  add: AddControllerForm | null
 }) => {
   const input = useRef<HTMLInputElement>(null)
+  const addOpen = add?.open
 
   useEffect(() => {
-    if (add.open) input.current?.focus()
-  }, [add.open])
+    if (addOpen) input.current?.focus()
+  }, [addOpen])
 
   return (
     <div className="acc" id="SmartObject-Controllers">
@@ -112,114 +115,118 @@ const AccessView = ({
           </div>
         )}
 
-        <div className="add">
-          {add.open ? (
-            <form
-              onSubmit={(event) => {
-                event.preventDefault()
-                add.onSubmit()
-              }}
-              noValidate
-            >
-              <label htmlFor="add-wallet">
-                {add.searchOn
-                  ? 'Wallet address or character name'
-                  : 'Wallet address'}
-                <input
-                  id="add-wallet"
-                  ref={input}
-                  value={add.value}
-                  placeholder={add.searchOn ? '0x… or a name' : '0x…'}
-                  autoComplete="off"
-                  spellCheck={false}
-                  aria-invalid={!!add.error}
-                  aria-describedby={add.error ? 'add-wallet-error' : undefined}
-                  onChange={(event) => add.onChange(event.target.value)}
-                  onKeyDown={(event) => {
-                    if (event.key === 'Escape') add.onClose()
-                  }}
-                />
-              </label>
-              {add.picked && (
-                <p className="picked">
-                  Adding <b>{add.picked.name}</b> {add.picked.code}
-                </p>
-              )}
-              {add.search &&
-                (add.search.status === 'loading' ? (
-                  <p className="none-note">Loading characters…</p>
-                ) : add.search.status === 'error' ? (
-                  <p className="err">Could not load characters.</p>
-                ) : add.search.candidates.length === 0 ? (
-                  <p className="none-note">
-                    {add.search.emptyNote ?? 'No matching characters'}
+        {add && (
+          <div className="add">
+            {add.open ? (
+              <form
+                onSubmit={(event) => {
+                  event.preventDefault()
+                  add.onSubmit()
+                }}
+                noValidate
+              >
+                <label htmlFor="add-wallet">
+                  {add.searchOn
+                    ? 'Wallet address or character name'
+                    : 'Wallet address'}
+                  <input
+                    id="add-wallet"
+                    ref={input}
+                    value={add.value}
+                    placeholder={add.searchOn ? '0x… or a name' : '0x…'}
+                    autoComplete="off"
+                    spellCheck={false}
+                    aria-invalid={!!add.error}
+                    aria-describedby={
+                      add.error ? 'add-wallet-error' : undefined
+                    }
+                    onChange={(event) => add.onChange(event.target.value)}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Escape') add.onClose()
+                    }}
+                  />
+                </label>
+                {add.picked && (
+                  <p className="picked">
+                    Adding <b>{add.picked.name}</b> {add.picked.code}
                   </p>
-                ) : (
-                  <ul className="cands" aria-label="Matching characters">
-                    {add.search.candidates.map((candidate) => (
-                      <li key={candidate.id}>
-                        <button
-                          type="button"
-                          className="cand"
-                          disabled={!!candidate.tag}
-                          onClick={() => {
-                            candidate.onPick()
-                            input.current?.focus()
-                          }}
-                        >
-                          <span className="cn">
-                            {candidate.name}
-                            <i>{candidate.code}</i>
-                          </span>
-                          {candidate.tag && (
-                            <span
-                              className={`tag${candidate.tag === 'Shell' ? ' on' : ''}`}
-                            >
-                              {candidate.tag}
+                )}
+                {add.search &&
+                  (add.search.status === 'loading' ? (
+                    <p className="none-note">Loading characters…</p>
+                  ) : add.search.status === 'error' ? (
+                    <p className="err">Could not load characters.</p>
+                  ) : add.search.candidates.length === 0 ? (
+                    <p className="none-note">
+                      {add.search.emptyNote ?? 'No matching characters'}
+                    </p>
+                  ) : (
+                    <ul className="cands" aria-label="Matching characters">
+                      {add.search.candidates.map((candidate) => (
+                        <li key={candidate.id}>
+                          <button
+                            type="button"
+                            className="cand"
+                            disabled={!!candidate.tag}
+                            onClick={() => {
+                              candidate.onPick()
+                              input.current?.focus()
+                            }}
+                          >
+                            <span className="cn">
+                              {candidate.name}
+                              <i>{candidate.code}</i>
                             </span>
-                          )}
-                          <span className="cm">{candidate.wallet}</span>
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                ))}
-              {add.directoryError && (
-                <p className="err">Could not load characters.</p>
-              )}
-              {add.error && (
-                <p className="err" id="add-wallet-error">
-                  {add.error}
-                </p>
-              )}
-              <div className="add-acts">
-                <button
-                  type="submit"
-                  className="gbtn"
-                  disabled={!add.canSubmit}
-                >
-                  Add · 1 transaction
-                </button>
-                <button
-                  type="button"
-                  className="gbtn plain"
-                  onClick={add.onClose}
-                >
-                  Cancel
-                </button>
-              </div>
-            </form>
-          ) : (
-            <button
-              type="button"
-              className="add-open"
-              disabled={locked}
-              onClick={add.onOpen}
-            >
-              Add controller
-            </button>
-          )}
-        </div>
+                            {candidate.tag && (
+                              <span
+                                className={`tag${candidate.tag === 'Shell' ? ' on' : ''}`}
+                              >
+                                {candidate.tag}
+                              </span>
+                            )}
+                            <span className="cm">{candidate.wallet}</span>
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  ))}
+                {add.directoryError && (
+                  <p className="err">Could not load characters.</p>
+                )}
+                {add.error && (
+                  <p className="err" id="add-wallet-error">
+                    {add.error}
+                  </p>
+                )}
+                <div className="add-acts">
+                  <button
+                    type="submit"
+                    className="gbtn"
+                    disabled={!add.canSubmit}
+                  >
+                    Add · 1 transaction
+                  </button>
+                  <button
+                    type="button"
+                    className="gbtn plain"
+                    onClick={add.onClose}
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </form>
+            ) : (
+              <button
+                type="button"
+                className="add-open"
+                disabled={locked}
+                onClick={add.onOpen}
+              >
+                Add controller
+              </button>
+            )}
+          </div>
+        )}
       </div>
     </div>
   )
