@@ -279,7 +279,10 @@ export function accessRows(
   })
 }
 
-/** Name-search results, tagged when already the shell or a controller. */
+/**
+ * Character lookup results (by name, or by wallet), tagged when already the
+ * shell or a controller. Each shows the character's in-game id (`key.id`).
+ */
 export function candidates(
   results: CharacterSummary[],
   {
@@ -301,7 +304,7 @@ export function candidates(
     return {
       id: character.characterId,
       name: character.name || 'Unnamed character',
-      code: shortCode(character.characterId),
+      code: character.keyId || shortCode(character.characterId),
       wallet: abbreviateAddress(character.walletAddress),
       ...(tag && { tag }),
       onPick: () => onPick(character),

@@ -43,6 +43,7 @@ describe('findCharacterByWallet', () => {
     {
       characterId: CONTROLLER_CHARACTER,
       name: 'Oro',
+      keyId: '1',
       walletAddress: CONTROLLER_WALLET,
     },
   ]
@@ -64,9 +65,15 @@ describe('resolveNewController', () => {
     {
       characterId: CONTROLLER_CHARACTER,
       name: 'Oro',
+      keyId: '1',
       walletAddress: CONTROLLER_WALLET,
     },
-    { characterId: SHELL_CHARACTER, name: 'Ilya', walletAddress: SHELL_WALLET },
+    {
+      characterId: SHELL_CHARACTER,
+      name: 'Ilya',
+      keyId: '1',
+      walletAddress: SHELL_WALLET,
+    },
   ]
 
   it('accepts the wallet bound to a character, and returns the character', () => {
@@ -113,7 +120,12 @@ describe('resolveNewController', () => {
 
 describe('resolveNewController and the shell', () => {
   const characters: CharacterSummary[] = [
-    { characterId: SHELL_CHARACTER, name: 'Ilya', walletAddress: SHELL_WALLET },
+    {
+      characterId: SHELL_CHARACTER,
+      name: 'Ilya',
+      keyId: '1',
+      walletAddress: SHELL_WALLET,
+    },
   ]
 
   it("rejects the shell's own wallet: the shell is always a controller", () => {

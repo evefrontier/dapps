@@ -262,7 +262,13 @@ export interface EntityOwner {
  * @category Types
  */
 export interface CharacterSummary {
+  /** The character's on-chain object id (the event's `character_id`) */
   characterId: string
+  /**
+   * The character's in-game id: `key.id` of the world event. Empty when the
+   * event carries none.
+   */
+  keyId: string
   /** Latest metadata name; empty when the character has never been named */
   name: string
   /** Wallet address bound to the character */

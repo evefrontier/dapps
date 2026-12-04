@@ -84,14 +84,33 @@ describe('fetchCharacterDirectory', () => {
       {
         characterId: '0xc1',
         name: 'New Name',
+        keyId: '1',
         walletAddress: '0xw1',
       },
       {
         characterId: '0xc2',
         name: '',
+        keyId: '1',
         walletAddress: '0xw2',
       },
     ])
+  })
+
+  it("reads the in-game id from the event's key, empty when it has none", async () => {
+    const { key: _key, ...withoutKey } = created('0xc2', '0xw2')
+    mockEvents({
+      created: {
+        '': eventsPage([
+          { ...created('0xc1', '0xw1'), key: { id: '2112000164' } },
+          withoutKey,
+        ]),
+      },
+      renamed: { '': eventsPage([]) },
+    })
+
+    const characters = await fetchCharacterDirectory()
+
+    expect(characters.map((c) => c.keyId)).toEqual(['2112000164', ''])
   })
 
   it('ignores metadata of entities that are not characters', async () => {
@@ -142,16 +161,19 @@ const characters: CharacterSummary[] = [
   {
     characterId: CHAR_A,
     name: 'Nova Prime',
+    keyId: '1',
     walletAddress: WALLET_A,
   },
   {
     characterId: CHAR_B,
     name: 'Supernova',
+    keyId: '1',
     walletAddress: WALLET_B,
   },
   {
     characterId: `0x${'e5'.repeat(32)}`,
     name: '',
+    keyId: '1',
     walletAddress: `0x${'f6'.repeat(32)}`,
   },
 ]
@@ -192,6 +214,7 @@ describe('searchCharacters', () => {
       {
         characterId: `0x${'77'.repeat(32)}`,
         name: 'Alt',
+        keyId: '1',
         walletAddress: WALLET_A,
       },
     ]

@@ -44,7 +44,7 @@ export const FLAG_DEFINITIONS = {
   },
   'assembly-controller-search': {
     description:
-      'Access tab: find a character to add by name instead of pasting its wallet address. Picking a result fills in its wallet and adds that character. A pasted wallet address also shows the character or characters bound to it, before adding.',
+      'Access tab: also find a character to add by typing its name. Picking a result fills in its wallet and adds that character. Off (default): only a pasted full wallet address is looked up, which shows the character or characters bound to it (with their in-game ids) before adding.',
     variants: { on: 'on', off: 'off' },
     defaultVariant: 'off',
   },

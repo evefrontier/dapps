@@ -37,8 +37,10 @@ const MAX_RESULTS = 8
  * and removes any controller (the shell's own entry has no Remove).
  * Controllers get no Add or Remove. Visitors see nothing.
  *
- * With `assembly-controller-search` on, the field also finds characters by
- * name; picking one fills in its wallet and adds exactly that character.
+ * A full wallet address typed or pasted shows the character(s) bound to it,
+ * with their in-game ids. With `assembly-controller-search` on, the field
+ * also finds characters by name; picking a result fills in its wallet and
+ * adds exactly that character.
  *
  * @returns React.JSX.Element, or null for visitors
  */
@@ -66,15 +68,15 @@ const AccessTab = React.memo((): React.JSX.Element | null => {
   const searchOn = useFlagVariant('assembly-controller-search') === 'on'
   const query = address.trim()
   const isWallet = isFullAddress(query)
+  // A full wallet address is always looked up; a name only with the flag on
   const showResults =
-    searchOn &&
     addOpen &&
     !picked &&
-    query.length >= 2 &&
-    (isWallet || !query.startsWith('0x'))
+    (isWallet || (searchOn && query.length >= 2 && !query.startsWith('0x')))
   const search = useCharacterSearch(showResults ? query : '', {
-    enabled: isShell && searchOn,
-    limit: MAX_RESULTS,
+    enabled: isShell,
+    // Every character on a wallet is shown, so none is hidden behind the cap
+    limit: isWallet ? Number.POSITIVE_INFINITY : MAX_RESULTS,
   })
 
   if (!entity || !canManage) return null
@@ -176,7 +178,7 @@ const AccessTab = React.memo((): React.JSX.Element | null => {
               picked: picked
                 ? {
                     name: picked.name || 'Unnamed character',
-                    code: shortCode(picked.characterId),
+                    code: picked.keyId || shortCode(picked.characterId),
                   }
                 : null,
               search: showResults

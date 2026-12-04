@@ -423,9 +423,28 @@ describe('candidates', () => {
   const character = (digit: string, name: string): CharacterSummary =>
     ({
       characterId: id(digit),
+      keyId: `21120001${digit}`,
       name,
       walletAddress: id('f'),
     }) as CharacterSummary
+
+  it("shows the character's in-game id, not the object id", () => {
+    const out = candidates([character('1', 'Oro')], {
+      controllers: [],
+      shellId: null,
+      onPick: () => {},
+    })
+    expect(out[0]?.code).toBe('211200011')
+  })
+
+  it('falls back to the end of the object id when the event had no key', () => {
+    const out = candidates([{ ...character('1', 'Oro'), keyId: '' }], {
+      controllers: [],
+      shellId: null,
+      onPick: () => {},
+    })
+    expect(out[0]?.code).toBe(`#${id('1').slice(-6)}`)
+  })
 
   it('tags the shell and existing controllers', () => {
     const out = candidates(

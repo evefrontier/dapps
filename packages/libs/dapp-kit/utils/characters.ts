@@ -7,6 +7,7 @@ import { findCharactersByWallet, isFullAddress } from './role'
 // GraphQL JSON of the Move events read below (world-contracts)
 interface CharacterCreatedJson {
   character_id: string
+  key?: { id?: string }
   character_address: string
 }
 interface MetadataChangedJson {
@@ -68,6 +69,7 @@ export async function fetchCharacterDirectory(
     if (!json) continue
     characters.push({
       characterId: json.character_id,
+      keyId: json.key?.id ?? '',
       name: names.get(json.character_id) ?? '',
       walletAddress: json.character_address,
     })
