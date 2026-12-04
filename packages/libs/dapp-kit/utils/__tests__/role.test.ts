@@ -43,6 +43,7 @@ describe('findCharacterByWallet', () => {
     {
       characterId: CONTROLLER_CHARACTER,
       name: 'Oro',
+      keyId: '1',
       walletAddress: CONTROLLER_WALLET,
     },
   ]
@@ -64,9 +65,15 @@ describe('resolveNewController', () => {
     {
       characterId: CONTROLLER_CHARACTER,
       name: 'Oro',
+      keyId: '1',
       walletAddress: CONTROLLER_WALLET,
     },
-    { characterId: SHELL_CHARACTER, name: 'Ilya', walletAddress: SHELL_WALLET },
+    {
+      characterId: SHELL_CHARACTER,
+      name: 'Ilya',
+      keyId: '1',
+      walletAddress: SHELL_WALLET,
+    },
   ]
 
   it('accepts the wallet bound to a character, and returns the character', () => {
@@ -109,11 +116,51 @@ describe('resolveNewController', () => {
       resolveNewController(CONTROLLER_WALLET, characters, controllers),
     ).toEqual({ ok: false, error: 'alreadyController' })
   })
+
+  describe('a wallet bound to several characters', () => {
+    const ALT_CHARACTER = `0x${'7'.repeat(64)}`
+    const shared: CharacterSummary[] = [
+      ...characters,
+      {
+        characterId: ALT_CHARACTER,
+        name: 'Oro Alt',
+        keyId: '2',
+        walletAddress: CONTROLLER_WALLET,
+      },
+    ]
+
+    it('asks for a pick when more than one could be added', () => {
+      expect(resolveNewController(CONTROLLER_WALLET, shared, [])).toEqual({
+        ok: false,
+        error: 'severalCharacters',
+      })
+    })
+
+    it('returns the only one not already a controller', () => {
+      expect(
+        resolveNewController(CONTROLLER_WALLET, shared, [CONTROLLER_CHARACTER]),
+      ).toEqual({ ok: true, character: shared[2] })
+    })
+
+    it('rejects the wallet when every one is already a controller', () => {
+      expect(
+        resolveNewController(CONTROLLER_WALLET, shared, [
+          CONTROLLER_CHARACTER,
+          ALT_CHARACTER,
+        ]),
+      ).toEqual({ ok: false, error: 'alreadyController' })
+    })
+  })
 })
 
 describe('resolveNewController and the shell', () => {
   const characters: CharacterSummary[] = [
-    { characterId: SHELL_CHARACTER, name: 'Ilya', walletAddress: SHELL_WALLET },
+    {
+      characterId: SHELL_CHARACTER,
+      name: 'Ilya',
+      keyId: '1',
+      walletAddress: SHELL_WALLET,
+    },
   ]
 
   it("rejects the shell's own wallet: the shell is always a controller", () => {

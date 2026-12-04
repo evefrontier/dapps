@@ -24,12 +24,12 @@ import type {
 import { httpsUrl } from './dappSource'
 import {
   ago,
+  characterCode,
   count,
   fuelAmount,
   hostOf,
   m3,
   mw,
-  shortCode,
   timeLeft,
 } from './format'
 import { type AirlockRow, type BoardSection, gridLamp } from './model'
@@ -127,6 +127,7 @@ export function gridReadouts(summary: GridSummary): PowerReadouts {
     outputMw: mw(summary.outputMw),
     drawMw: mw(summary.drawMw),
     headroomMw: mw(summary.headroomMw),
+    hasOutput: summary.outputMw > 0n,
     gaugePercent:
       summary.outputMw > 0n
         ? Math.min(
@@ -241,10 +242,11 @@ export function airlockCards(
 }
 
 /**
- * The Controllers list as the Access tab draws it. Every row but the
- * shell's gets Remove, which calls `onRemove` with its character id and
- * label. "You" marks the viewer's character, or the shell row when the
- * viewer is the shell.
+ * The Controllers list as the Access tab draws it. When the viewer is the
+ * shell, every row but the shell's gets Remove, which calls `onRemove` with
+ * its character id and label; for anyone else the list is read-only. "You"
+ * marks the viewer's character, or the shell row when the viewer is the
+ * shell.
  */
 export function accessRows(
   rows: ControllerRow[],
@@ -270,13 +272,17 @@ export function accessRows(
         (row.isShell && role === 'shell'),
       address: abbreviateAddress(row.address ?? ''),
       ...(row.address && { addressTitle: row.address }),
-      ...(!row.isShell &&
+      ...(role === 'shell' &&
+        !row.isShell &&
         characterId && { onRemove: () => onRemove(characterId, label) }),
     }
   })
 }
 
-/** Name-search results, tagged when already the shell or a controller. */
+/**
+ * Character lookup results (by name, or by wallet), tagged when already the
+ * shell or a controller. Each shows the character's in-game id (`key.id`).
+ */
 export function candidates(
   results: CharacterSummary[],
   {
@@ -298,7 +304,7 @@ export function candidates(
     return {
       id: character.characterId,
       name: character.name || 'Unnamed character',
-      code: shortCode(character.characterId),
+      code: characterCode(character),
       wallet: abbreviateAddress(character.walletAddress),
       ...(tag && { tag }),
       onPick: () => onPick(character),

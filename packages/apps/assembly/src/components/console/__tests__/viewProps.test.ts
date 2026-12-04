@@ -173,6 +173,15 @@ describe('gridReadouts', () => {
     expect(readouts.gaugePercent).toBe(20)
     expect(gridReadouts(fuelSummary({ outputMw: 0n })).gaugePercent).toBe(0)
   })
+
+  it('reports output from the raw value, not the formatted text', () => {
+    expect(gridReadouts(fuelSummary()).hasOutput).toBe(true)
+    expect(gridReadouts(fuelSummary({ outputMw: 0n })).hasOutput).toBe(false)
+    // Under 0.005 MW the text rounds to "0", but the grid still produces power
+    const tiny = gridReadouts(fuelSummary({ outputMw: 4n, drawMw: 0n }))
+    expect(tiny.outputMw).toBe('0')
+    expect(tiny.hasOutput).toBe(true)
+  })
 })
 
 describe('fuelPanel', () => {
@@ -372,17 +381,26 @@ describe('accessRows', () => {
     },
   ]
 
-  it('gives every row but the shell a Remove, with its label', () => {
+  it('gives the shell a Remove on every row but its own, with its label', () => {
     const removed: string[] = []
     const out = accessRows(rows, {
-      viewerId: id('1'),
-      role: 'controller',
+      viewerId: id('9'),
+      role: 'shell',
       onRemove: (_, label) => removed.push(label),
     })
     out[0]?.onRemove?.()
     expect(removed).toEqual(['Oro'])
     expect(out[1]?.onRemove).toBeUndefined()
     expect(out[1]?.name).toBe('Unknown character')
+  })
+
+  it('gives a controller no Remove: the list is read-only', () => {
+    const out = accessRows(rows, {
+      viewerId: id('1'),
+      role: 'controller',
+      onRemove: () => {},
+    })
+    expect(out.map((row) => row.onRemove)).toEqual([undefined, undefined])
   })
 
   it('marks You on the viewer, or on the shell row for the shell', () => {
@@ -405,9 +423,28 @@ describe('candidates', () => {
   const character = (digit: string, name: string): CharacterSummary =>
     ({
       characterId: id(digit),
+      keyId: `21120001${digit}`,
       name,
       walletAddress: id('f'),
     }) as CharacterSummary
+
+  it("shows the character's in-game id, not the object id", () => {
+    const out = candidates([character('1', 'Oro')], {
+      controllers: [],
+      shellId: null,
+      onPick: () => {},
+    })
+    expect(out[0]?.code).toBe('#211200011')
+  })
+
+  it('falls back to the end of the object id when the event had no key', () => {
+    const out = candidates([{ ...character('1', 'Oro'), keyId: '' }], {
+      controllers: [],
+      shellId: null,
+      onPick: () => {},
+    })
+    expect(out[0]?.code).toBe(`#${id('1').slice(-6)}`)
+  })
 
   it('tags the shell and existing controllers', () => {
     const out = candidates(

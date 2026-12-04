@@ -67,6 +67,17 @@ export const ago = (ms: number): string => {
 /** A component id shown as its last six digits: `#070928`. */
 export const shortCode = (id: string): string => `#${id.slice(-6)}`
 
+/**
+ * How a character is identified next to its name: its in-game id (`key.id`
+ * of the world event) as `#2112000164`, or the end of its object id
+ * (`#070928`) when the event had none.
+ */
+export const characterCode = (character: {
+  keyId: string
+  characterId: string
+}): string =>
+  character.keyId ? `#${character.keyId}` : shortCode(character.characterId)
+
 /** Host and path of a URL, for display; the input as-is when it does not parse. */
 export const hostOf = (url: string): string => {
   try {

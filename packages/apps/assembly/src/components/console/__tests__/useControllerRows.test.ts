@@ -12,8 +12,18 @@ const CTRL_CHAR = id('b2')
 const UNKNOWN_CHAR = id('c2')
 
 const characters: CharacterSummary[] = [
-  { characterId: SHELL_CHAR, name: 'Shell Rider', walletAddress: SHELL_WALLET },
-  { characterId: CTRL_CHAR, name: 'Oro', walletAddress: CTRL_WALLET },
+  {
+    characterId: SHELL_CHAR,
+    name: 'Shell Rider',
+    keyId: '1',
+    walletAddress: SHELL_WALLET,
+  },
+  {
+    characterId: CTRL_CHAR,
+    name: 'Oro',
+    keyId: '1',
+    walletAddress: CTRL_WALLET,
+  },
 ]
 
 const walletOwner: EntityOwner = {

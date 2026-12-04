@@ -84,14 +84,33 @@ describe('fetchCharacterDirectory', () => {
       {
         characterId: '0xc1',
         name: 'New Name',
+        keyId: '1',
         walletAddress: '0xw1',
       },
       {
         characterId: '0xc2',
         name: '',
+        keyId: '1',
         walletAddress: '0xw2',
       },
     ])
+  })
+
+  it("reads the in-game id from the event's key, empty when it has none", async () => {
+    const { key: _key, ...withoutKey } = created('0xc2', '0xw2')
+    mockEvents({
+      created: {
+        '': eventsPage([
+          { ...created('0xc1', '0xw1'), key: { id: '2112000164' } },
+          withoutKey,
+        ]),
+      },
+      renamed: { '': eventsPage([]) },
+    })
+
+    const characters = await fetchCharacterDirectory()
+
+    expect(characters.map((c) => c.keyId)).toEqual(['2112000164', ''])
   })
 
   it('ignores metadata of entities that are not characters', async () => {
@@ -142,16 +161,19 @@ const characters: CharacterSummary[] = [
   {
     characterId: CHAR_A,
     name: 'Nova Prime',
+    keyId: '1',
     walletAddress: WALLET_A,
   },
   {
     characterId: CHAR_B,
     name: 'Supernova',
+    keyId: '1',
     walletAddress: WALLET_B,
   },
   {
     characterId: `0x${'e5'.repeat(32)}`,
     name: '',
+    keyId: '1',
     walletAddress: `0x${'f6'.repeat(32)}`,
   },
 ]
@@ -168,10 +190,43 @@ describe('searchCharacters', () => {
     expect(searchCharacters(characters, '  prime ')).toEqual([characters[0]])
   })
 
-  it('never matches a wallet address or character id', () => {
-    expect(searchCharacters(characters, WALLET_B)).toEqual([])
+  it('never matches a partial address or a character id', () => {
     expect(searchCharacters(characters, '0xA1A1')).toEqual([])
     expect(searchCharacters(characters, CHAR_A)).toEqual([])
+  })
+
+  it('returns the character bound to a full wallet address', () => {
+    expect(searchCharacters(characters, WALLET_B)).toEqual([characters[1]])
+    expect(searchCharacters(characters, `  ${WALLET_B}  `)).toEqual([
+      characters[1],
+    ])
+  })
+
+  it('matches a wallet address ignoring case', () => {
+    expect(
+      searchCharacters(characters, `0x${WALLET_A.slice(2).toUpperCase()}`),
+    ).toEqual([characters[0]])
+  })
+
+  it('returns every character bound to the same wallet', () => {
+    const shared: CharacterSummary[] = [
+      ...characters,
+      {
+        characterId: `0x${'77'.repeat(32)}`,
+        name: 'Alt',
+        keyId: '1',
+        walletAddress: WALLET_A,
+      },
+    ]
+    expect(searchCharacters(shared, WALLET_A).map((c) => c.name)).toEqual([
+      'Nova Prime',
+      'Alt',
+    ])
+    expect(searchCharacters(shared, WALLET_A, 1)).toHaveLength(1)
+  })
+
+  it('returns nothing for a wallet with no character', () => {
+    expect(searchCharacters(characters, `0x${'99'.repeat(32)}`)).toEqual([])
   })
 
   it('searches only names, not addresses without the 0x prefix', () => {

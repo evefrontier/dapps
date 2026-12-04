@@ -108,15 +108,27 @@ export type NewControllerResult =
       /**
        * - `invalidAddress`: not 0x and 64 hex digits
        * - `unknownCharacter`: no character is bound to this wallet
-       * - `alreadyController`: the character is the shell or already on the list
+       * - `alreadyController`: every character bound to the wallet is the
+       *   shell or already on the list
+       * - `severalCharacters`: more than one character bound to the wallet
+       *   could be added; the caller has to pick one
        */
-      error: 'invalidAddress' | 'unknownCharacter' | 'alreadyController'
+      error:
+        | 'invalidAddress'
+        | 'unknownCharacter'
+        | 'alreadyController'
+        | 'severalCharacters'
     }
 
 /**
  * Checks a pasted wallet address before adding its character to an entity's
  * access list. Only a wallet bound to a character is accepted, never a
  * character id; the character id it is bound to is what gets stored.
+ *
+ * A wallet can be bound to several characters. Those already controlling the
+ * entity are skipped; if exactly one is left it is the answer, and if more
+ * than one is left the result is `severalCharacters` rather than an arbitrary
+ * pick.
  *
  * @category Utilities - Access
  * @param input - The wallet address as typed or pasted
@@ -132,11 +144,14 @@ export function resolveNewController(
   shellId?: string | null,
 ): NewControllerResult {
   if (!isFullAddress(input)) return { ok: false, error: 'invalidAddress' }
-  const character = findCharacterByWallet(characters, input.trim())
-  if (!character) return { ok: false, error: 'unknownCharacter' }
-  if (isController(character.characterId, controllers, shellId)) {
-    return { ok: false, error: 'alreadyController' }
-  }
+  const bound = findCharactersByWallet(characters, input.trim())
+  if (bound.length === 0) return { ok: false, error: 'unknownCharacter' }
+  const addable = bound.filter(
+    (character) => !isController(character.characterId, controllers, shellId),
+  )
+  const [character] = addable
+  if (!character) return { ok: false, error: 'alreadyController' }
+  if (addable.length > 1) return { ok: false, error: 'severalCharacters' }
   return { ok: true, character }
 }
 

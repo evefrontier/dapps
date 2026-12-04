@@ -1,6 +1,6 @@
 import type { EntityData, EntityMetadata } from '@evefrontier/dapp-kit'
 import { DetailsFormView } from '@eveworld/ui-components'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 
 import { updateMetadata } from '../../functions/updateMetadata'
 import {
@@ -9,10 +9,18 @@ import {
   type DetailsDraft,
   detailsChanged,
   detailsDraft,
+  isStaleRefetch,
   NAME_MAX,
   rebaseDraft,
+  withDetails,
 } from './details'
 import { useSponsoredAction } from './useSponsoredAction'
+
+/**
+ * How long details our save replaced are treated as a lagging indexer rather
+ * than somebody else's edit (see {@link isStaleRefetch}).
+ */
+const STALE_SAVE_MS = 30_000
 
 /**
  * Edit details: the Assembly's name, description and dapp URL, saved
@@ -35,18 +43,51 @@ const DetailsForm = ({
   const [base, setBase] = useState(metadata)
   const [conflict, setConflict] = useState(false)
   const [urlError, setUrlError] = useState<string | null>(null)
+  // True from Save until the save has been sent and refetched, or has failed
+  const [saving, setSaving] = useState(false)
+  // Details older than our latest save, which a lagging indexer can still
+  // return after it (see isStaleRefetch)
+  const [superseded, setSuperseded] = useState<readonly EntityMetadata[]>([])
 
-  // Saved elsewhere while open: rebase the draft on the new details. Not
-  // while our own save is landing; the form closes once it has
-  if (!pending && detailsChanged(base, metadata)) {
-    const rebased = rebaseDraft(draft, base, metadata)
-    setDraft(rebased.draft)
-    setBase(metadata)
-    setConflict((last) => last || rebased.conflict)
+  // Whatever shows while our save is being sent is older than it, including
+  // a save from elsewhere that landed first
+  if (saving) {
+    const next = withDetails(superseded, metadata)
+    if (next !== superseded) setSuperseded(next)
   }
 
+  const stale = isStaleRefetch(superseded, metadata)
+
+  // Saved elsewhere while open: rebase the draft on the new details. Not
+  // while a save is landing; once ours has, the form starts over from it. And
+  // not on details our saves replaced, which a lagging indexer can still
+  // return: those are not somebody else's edit
+  if (!pending && !saving) {
+    if (superseded.length > 0 && !detailsChanged(base, metadata)) {
+      // The indexer has caught up with our latest save
+      setSuperseded([])
+    } else if (detailsChanged(base, metadata) && !stale) {
+      const rebased = rebaseDraft(draft, base, metadata)
+      setDraft(rebased.draft)
+      setBase(metadata)
+      setConflict((last) => last || rebased.conflict)
+      setSuperseded([])
+    }
+  }
+
+  // A save elsewhere that puts back details ours replaced looks just like a
+  // lagging indexer. Stop waiting after a while, so such an edit still
+  // reaches the form instead of being ignored for good
+  useEffect(() => {
+    if (saving || superseded.length === 0) return
+    const timer = setTimeout(() => setSuperseded([]), STALE_SAVE_MS)
+    return () => clearTimeout(timer)
+  }, [saving, superseded])
+
   const locked = pending || entity.inFlight
-  const changed = detailsChanged(draft, metadata)
+  // While the refetch still shows details our save replaced, what is saved is
+  // `base` (our save), not `metadata`
+  const changed = detailsChanged(draft, stale ? base : metadata)
 
   const save = () => {
     const result = checkDetails(draft)
@@ -54,7 +95,11 @@ const DetailsForm = ({
       setUrlError(result.error)
       return
     }
-    run(
+    // What this save replaces is older than it, even if it never showed: a
+    // second save sent before the first one was indexed
+    setSuperseded((list) => withDetails(list, base))
+    setSaving(true)
+    void run(
       {
         sending: 'Saving the details',
         done: 'Details saved',
@@ -75,7 +120,7 @@ const DetailsForm = ({
         setConflict(false)
         setUrlError(null)
       },
-    )
+    ).finally(() => setSaving(false))
   }
 
   return (

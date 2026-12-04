@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { type KeyboardEvent, useEffect, useRef, useState } from 'react'
 
 import HoldButton from './HoldButton'
 import { CloseIcon } from './primitives'
@@ -23,11 +23,58 @@ const MainBreakerView = ({
 }) => {
   const [confirming, setConfirming] = useState(false)
   const trigger = useRef<HTMLButtonElement>(null)
+  const powerOn = useRef<HTMLButtonElement>(null)
   const keepOn = useRef<HTMLButtonElement>(null)
+  const dialog = useRef<HTMLDivElement>(null)
+  // The state the switch was asked for, until it shows; null when there is no
+  // focus to look after. Sending unmounts the dialog (or, once the grid
+  // flips, the button pressed), so focus has to be put back on the switch
+  const expected = useRef<boolean | null>(null)
 
   const send = (next: boolean) => {
     setConfirming(false)
+    expected.current = next
     onSwitch(next)
+  }
+
+  // Once the action settles, focus goes to whichever switch is showing (the
+  // old one is disabled while it runs, so it can't take focus any sooner).
+  // A refetch can still show the old state for a moment, so this keeps
+  // watching until the asked-for state shows, then moves focus to the new
+  // switch. It only moves focus that was lost or left on the switch: never
+  // away from something the viewer has moved on to
+  useEffect(() => {
+    if (expected.current === null || locked) return
+    const active = document.activeElement
+    const onSwitchOrLost =
+      !active ||
+      active === document.body ||
+      active === trigger.current ||
+      active === powerOn.current
+    if (!onSwitchOrLost) {
+      expected.current = null
+      return
+    }
+    ;(on ? trigger : powerOn).current?.focus()
+    if (on === expected.current) expected.current = null
+  }, [on, locked])
+
+  // Keep Tab inside the dialog while it is open
+  const trapTab = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.key !== 'Tab') return
+    const buttons = dialog.current?.querySelectorAll<HTMLButtonElement>(
+      'button:not(:disabled)',
+    )
+    const first = buttons?.[0]
+    const last = buttons?.[buttons.length - 1]
+    if (!first || !last) return
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault()
+      last.focus()
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault()
+      first.focus()
+    }
   }
 
   // Dismissing puts focus back on the button that opened the confirmation
@@ -63,6 +110,7 @@ const MainBreakerView = ({
         </button>
       ) : (
         <button
+          ref={powerOn}
           type="button"
           className="pbtn hot"
           disabled={locked}
@@ -73,12 +121,15 @@ const MainBreakerView = ({
       )}
       {confirming && on && (
         <div
+          ref={dialog}
           className="pmodal"
           role="alertdialog"
+          aria-modal="true"
           aria-labelledby="pm-title"
           aria-describedby="pm-body"
           onKeyDown={(event) => {
             if (event.key === 'Escape') dismiss()
+            else trapTab(event)
           }}
         >
           <button
