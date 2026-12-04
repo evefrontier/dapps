@@ -41,3 +41,6 @@ packages/**/dist/**
 
 # Local Qlty CLI config and caches
 .qlty/
+
+# Packed npm tarballs
+*.tgz
