@@ -434,7 +434,7 @@ describe('candidates', () => {
       shellId: null,
       onPick: () => {},
     })
-    expect(out[0]?.code).toBe('211200011')
+    expect(out[0]?.code).toBe('#211200011')
   })
 
   it('falls back to the end of the object id when the event had no key', () => {
