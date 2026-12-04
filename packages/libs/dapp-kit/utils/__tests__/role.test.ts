@@ -116,6 +116,41 @@ describe('resolveNewController', () => {
       resolveNewController(CONTROLLER_WALLET, characters, controllers),
     ).toEqual({ ok: false, error: 'alreadyController' })
   })
+
+  describe('a wallet bound to several characters', () => {
+    const ALT_CHARACTER = `0x${'7'.repeat(64)}`
+    const shared: CharacterSummary[] = [
+      ...characters,
+      {
+        characterId: ALT_CHARACTER,
+        name: 'Oro Alt',
+        keyId: '2',
+        walletAddress: CONTROLLER_WALLET,
+      },
+    ]
+
+    it('asks for a pick when more than one could be added', () => {
+      expect(resolveNewController(CONTROLLER_WALLET, shared, [])).toEqual({
+        ok: false,
+        error: 'severalCharacters',
+      })
+    })
+
+    it('returns the only one not already a controller', () => {
+      expect(
+        resolveNewController(CONTROLLER_WALLET, shared, [CONTROLLER_CHARACTER]),
+      ).toEqual({ ok: true, character: shared[2] })
+    })
+
+    it('rejects the wallet when every one is already a controller', () => {
+      expect(
+        resolveNewController(CONTROLLER_WALLET, shared, [
+          CONTROLLER_CHARACTER,
+          ALT_CHARACTER,
+        ]),
+      ).toEqual({ ok: false, error: 'alreadyController' })
+    })
+  })
 })
 
 describe('resolveNewController and the shell', () => {

@@ -190,7 +190,8 @@ const AccessView = ({
                       ))}
                     </ul>
                   ))}
-                {add.directoryError && (
+                {/* Both come from the same character list: say it once */}
+                {add.directoryError && add.search?.status !== 'error' && (
                   <p className="err">Could not load characters.</p>
                 )}
                 {add.error && (

@@ -10,6 +10,7 @@ import {
   NO_DETAILS,
   rebaseDraft,
   URL_ERROR,
+  withDetails,
 } from '../details'
 
 const metadata: EntityMetadata = {
@@ -65,21 +66,43 @@ describe('detailsChanged', () => {
 })
 
 describe('isStaleRefetch', () => {
-  it('is true while the refetch still shows the details our save replaced', () => {
-    expect(isStaleRefetch(metadata, { ...metadata })).toBe(true)
+  const second = { ...metadata, name: 'Halcyon Second' }
+
+  it('is true while the refetch still shows details our saves replaced', () => {
+    expect(isStaleRefetch([metadata], { ...metadata })).toBe(true)
     expect(
-      isStaleRefetch(metadata, { ...metadata, name: `  ${metadata.name} ` }),
+      isStaleRefetch([metadata], { ...metadata, name: `  ${metadata.name} ` }),
     ).toBe(true)
   })
 
-  it('is false once the details differ from the ones replaced', () => {
-    expect(isStaleRefetch(metadata, { ...metadata, name: 'Halcyon' })).toBe(
-      false,
-    )
+  it('covers every save waiting to be indexed, not just the last', () => {
+    // Saved A→B then B→C before the indexer showed B: both A and B are old
+    expect(isStaleRefetch([metadata, second], second)).toBe(true)
+    expect(isStaleRefetch([metadata, second], metadata)).toBe(true)
+  })
+
+  it('is false once the details differ from all of them', () => {
+    expect(
+      isStaleRefetch([metadata, second], { ...metadata, name: 'Halcyon' }),
+    ).toBe(false)
   })
 
   it('is false when there is no save to wait for', () => {
-    expect(isStaleRefetch(null, metadata)).toBe(false)
+    expect(isStaleRefetch([], metadata)).toBe(false)
+  })
+})
+
+describe('withDetails', () => {
+  it('adds details not in the list yet', () => {
+    const second = { ...metadata, name: 'Halcyon Second' }
+    expect(withDetails([metadata], second)).toEqual([metadata, second])
+  })
+
+  it('returns the same list when the details are already in it', () => {
+    const list = [metadata]
+    expect(withDetails(list, { ...metadata, url: ` ${metadata.url}` })).toBe(
+      list,
+    )
   })
 })
 

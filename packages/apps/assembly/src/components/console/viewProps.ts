@@ -24,12 +24,12 @@ import type {
 import { httpsUrl } from './dappSource'
 import {
   ago,
+  characterCode,
   count,
   fuelAmount,
   hostOf,
   m3,
   mw,
-  shortCode,
   timeLeft,
 } from './format'
 import { type AirlockRow, type BoardSection, gridLamp } from './model'
@@ -304,7 +304,7 @@ export function candidates(
     return {
       id: character.characterId,
       name: character.name || 'Unnamed character',
-      code: character.keyId || shortCode(character.characterId),
+      code: characterCode(character),
       wallet: abbreviateAddress(character.walletAddress),
       ...(tag && { tag }),
       onPick: () => onPick(character),

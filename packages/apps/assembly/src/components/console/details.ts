@@ -90,19 +90,32 @@ export function detailsChanged(
 }
 
 /**
- * True when `saved` is still the details our own save replaced: the refetch
- * after the save landed before the indexer showed it. Rebasing onto these
- * would put the old values back into the form until the next update.
+ * True when `saved` is one of the details the viewer's own saves have
+ * replaced: a refetch that landed before the indexer showed the latest save.
+ * Rebasing onto these would put old values back into the form until the next
+ * update.
  *
- * @param replaced - The details the viewer's own save replaced, or null when
- *   there is no save to wait for
+ * @param superseded - Details older than the viewer's latest save: what each
+ *   save replaced, and anything seen while one was being sent
  * @param saved - The saved details now
  */
 export function isStaleRefetch(
-  replaced: EntityMetadata | null,
+  superseded: readonly EntityMetadata[],
   saved: EntityMetadata,
 ): boolean {
-  return replaced !== null && !detailsChanged(replaced, saved)
+  return superseded.some((older) => !detailsChanged(older, saved))
+}
+
+/**
+ * `list` with `details` added. When the same details (ignoring surrounding
+ * whitespace) are already in it, `list` itself is returned, so a state update
+ * with the result is a no-op.
+ */
+export function withDetails(
+  list: readonly EntityMetadata[],
+  details: EntityMetadata,
+): readonly EntityMetadata[] {
+  return isStaleRefetch(list, details) ? list : [...list, details]
 }
 
 export type CheckedDetails =

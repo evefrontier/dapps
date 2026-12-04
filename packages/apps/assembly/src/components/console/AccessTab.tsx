@@ -2,7 +2,6 @@ import {
   abbreviateAddress,
   type CharacterSummary,
   canManage as canManageRole,
-  findCharactersByWallet,
   isController,
   isFullAddress,
   resolveNewController,
@@ -15,7 +14,7 @@ import React, { useState } from 'react'
 
 import { useFlagVariant, useViewRole } from '../../flags'
 import { addController, removeController } from '../../functions/controllers'
-import { shortCode } from './format'
+import { characterCode } from './format'
 import { useControllerRows } from './useControllerRows'
 import { useSponsoredAction } from './useSponsoredAction'
 import { accessRows, candidates } from './viewProps'
@@ -138,11 +137,8 @@ const AccessTab = React.memo((): React.JSX.Element | null => {
       add(picked)
       return
     }
-    // A wallet bound to several characters has no single answer to add
-    if (isWallet && findCharactersByWallet(characters, query).length > 1) {
-      setAddError(ADD_ERRORS.severalCharacters)
-      return
-    }
+    // Skips characters already controlling it, and asks for a pick when the
+    // wallet still has more than one to add
     const result = resolveNewController(
       address,
       characters,
@@ -178,7 +174,7 @@ const AccessTab = React.memo((): React.JSX.Element | null => {
               picked: picked
                 ? {
                     name: picked.name || 'Unnamed character',
-                    code: picked.keyId || shortCode(picked.characterId),
+                    code: characterCode(picked),
                   }
                 : null,
               search: showResults

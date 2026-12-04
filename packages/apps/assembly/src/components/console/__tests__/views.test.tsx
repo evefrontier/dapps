@@ -292,6 +292,30 @@ describe('AccessView', () => {
     expect(view(false)).toContain('Couldn&#x27;t load controllers.')
     expect(view(false)).not.toContain('Remove')
   })
+
+  it('says once that the characters could not be loaded', () => {
+    const html = renderToStaticMarkup(
+      <AccessView
+        rows={[]}
+        loading={false}
+        locked={false}
+        add={{
+          ...add,
+          open: true,
+          directoryError: true,
+          search: { status: 'error', candidates: [] },
+        }}
+      />,
+    )
+    expect(html.split('Could not load characters.')).toHaveLength(2)
+  })
+
+  it('has no add form for a read-only list', () => {
+    const html = renderToStaticMarkup(
+      <AccessView rows={[]} loading={false} locked={false} add={null} />,
+    )
+    expect(html).not.toContain('Add controller')
+  })
 })
 
 describe('ConsoleView', () => {

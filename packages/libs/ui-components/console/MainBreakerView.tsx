@@ -26,24 +26,37 @@ const MainBreakerView = ({
   const powerOn = useRef<HTMLButtonElement>(null)
   const keepOn = useRef<HTMLButtonElement>(null)
   const dialog = useRef<HTMLDivElement>(null)
-  // Set when the hold completes: the dialog is gone, so focus has to land on
-  // the switch once the action settles
-  const refocus = useRef(false)
+  // The state the switch was asked for, until it shows; null when there is no
+  // focus to look after. Sending unmounts the dialog (or, once the grid
+  // flips, the button pressed), so focus has to be put back on the switch
+  const expected = useRef<boolean | null>(null)
 
   const send = (next: boolean) => {
     setConfirming(false)
-    refocus.current = true
+    expected.current = next
     onSwitch(next)
   }
 
-  // After the hold completes, focus goes to whichever switch is showing once
-  // the action settles: Power on when the grid went off, Power off if it did
-  // not (the old button is disabled while the action runs, so it can't take
-  // focus any sooner)
+  // Once the action settles, focus goes to whichever switch is showing (the
+  // old one is disabled while it runs, so it can't take focus any sooner).
+  // A refetch can still show the old state for a moment, so this keeps
+  // watching until the asked-for state shows, then moves focus to the new
+  // switch. It only moves focus that was lost or left on the switch: never
+  // away from something the viewer has moved on to
   useEffect(() => {
-    if (locked || !refocus.current) return
-    refocus.current = false
+    if (expected.current === null || locked) return
+    const active = document.activeElement
+    const onSwitchOrLost =
+      !active ||
+      active === document.body ||
+      active === trigger.current ||
+      active === powerOn.current
+    if (!onSwitchOrLost) {
+      expected.current = null
+      return
+    }
     ;(on ? trigger : powerOn).current?.focus()
+    if (on === expected.current) expected.current = null
   }, [on, locked])
 
   // Keep Tab inside the dialog while it is open
