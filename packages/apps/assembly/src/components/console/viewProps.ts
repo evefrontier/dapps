@@ -127,6 +127,7 @@ export function gridReadouts(summary: GridSummary): PowerReadouts {
     outputMw: mw(summary.outputMw),
     drawMw: mw(summary.drawMw),
     headroomMw: mw(summary.headroomMw),
+    hasOutput: summary.outputMw > 0n,
     gaugePercent:
       summary.outputMw > 0n
         ? Math.min(

@@ -173,6 +173,15 @@ describe('gridReadouts', () => {
     expect(readouts.gaugePercent).toBe(20)
     expect(gridReadouts(fuelSummary({ outputMw: 0n })).gaugePercent).toBe(0)
   })
+
+  it('reports output from the raw value, not the formatted text', () => {
+    expect(gridReadouts(fuelSummary()).hasOutput).toBe(true)
+    expect(gridReadouts(fuelSummary({ outputMw: 0n })).hasOutput).toBe(false)
+    // Under 0.005 MW the text rounds to "0", but the grid still produces power
+    const tiny = gridReadouts(fuelSummary({ outputMw: 4n, drawMw: 0n }))
+    expect(tiny.outputMw).toBe('0')
+    expect(tiny.hasOutput).toBe(true)
+  })
 })
 
 describe('fuelPanel', () => {

@@ -6,6 +6,7 @@ import {
   detailsChanged,
   detailsDraft,
   editableDetails,
+  isStaleRefetch,
   NO_DETAILS,
   rebaseDraft,
   URL_ERROR,
@@ -60,6 +61,25 @@ describe('detailsChanged', () => {
       true,
     )
     expect(detailsChanged({ ...metadata, url: '' }, metadata)).toBe(true)
+  })
+})
+
+describe('isStaleRefetch', () => {
+  it('is true while the refetch still shows the details our save replaced', () => {
+    expect(isStaleRefetch(metadata, { ...metadata })).toBe(true)
+    expect(
+      isStaleRefetch(metadata, { ...metadata, name: `  ${metadata.name} ` }),
+    ).toBe(true)
+  })
+
+  it('is false once the details differ from the ones replaced', () => {
+    expect(isStaleRefetch(metadata, { ...metadata, name: 'Halcyon' })).toBe(
+      false,
+    )
+  })
+
+  it('is false when there is no save to wait for', () => {
+    expect(isStaleRefetch(null, metadata)).toBe(false)
   })
 })
 

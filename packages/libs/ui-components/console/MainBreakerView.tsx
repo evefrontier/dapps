@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { type KeyboardEvent, useEffect, useRef, useState } from 'react'
 
 import HoldButton from './HoldButton'
 import { CloseIcon } from './primitives'
@@ -23,11 +23,45 @@ const MainBreakerView = ({
 }) => {
   const [confirming, setConfirming] = useState(false)
   const trigger = useRef<HTMLButtonElement>(null)
+  const powerOn = useRef<HTMLButtonElement>(null)
   const keepOn = useRef<HTMLButtonElement>(null)
+  const dialog = useRef<HTMLDivElement>(null)
+  // Set when the hold completes: the dialog is gone, so focus has to land on
+  // the switch once the action settles
+  const refocus = useRef(false)
 
   const send = (next: boolean) => {
     setConfirming(false)
+    refocus.current = true
     onSwitch(next)
+  }
+
+  // After the hold completes, focus goes to whichever switch is showing once
+  // the action settles: Power on when the grid went off, Power off if it did
+  // not (the old button is disabled while the action runs, so it can't take
+  // focus any sooner)
+  useEffect(() => {
+    if (locked || !refocus.current) return
+    refocus.current = false
+    ;(on ? trigger : powerOn).current?.focus()
+  }, [on, locked])
+
+  // Keep Tab inside the dialog while it is open
+  const trapTab = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.key !== 'Tab') return
+    const buttons = dialog.current?.querySelectorAll<HTMLButtonElement>(
+      'button:not(:disabled)',
+    )
+    const first = buttons?.[0]
+    const last = buttons?.[buttons.length - 1]
+    if (!first || !last) return
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault()
+      last.focus()
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault()
+      first.focus()
+    }
   }
 
   // Dismissing puts focus back on the button that opened the confirmation
@@ -63,6 +97,7 @@ const MainBreakerView = ({
         </button>
       ) : (
         <button
+          ref={powerOn}
           type="button"
           className="pbtn hot"
           disabled={locked}
@@ -73,12 +108,15 @@ const MainBreakerView = ({
       )}
       {confirming && on && (
         <div
+          ref={dialog}
           className="pmodal"
           role="alertdialog"
+          aria-modal="true"
           aria-labelledby="pm-title"
           aria-describedby="pm-body"
           onKeyDown={(event) => {
             if (event.key === 'Escape') dismiss()
+            else trapTab(event)
           }}
         >
           <button

@@ -9,6 +9,7 @@ import {
   type DetailsDraft,
   detailsChanged,
   detailsDraft,
+  isStaleRefetch,
   NAME_MAX,
   rebaseDraft,
 } from './details'
@@ -35,14 +36,27 @@ const DetailsForm = ({
   const [base, setBase] = useState(metadata)
   const [conflict, setConflict] = useState(false)
   const [urlError, setUrlError] = useState<string | null>(null)
+  // The details our own save replaced, until the refetch shows the save (the
+  // indexer can lag behind it)
+  const [replaced, setReplaced] = useState<EntityMetadata | null>(null)
 
   // Saved elsewhere while open: rebase the draft on the new details. Not
-  // while our own save is landing; the form closes once it has
-  if (!pending && detailsChanged(base, metadata)) {
-    const rebased = rebaseDraft(draft, base, metadata)
-    setDraft(rebased.draft)
-    setBase(metadata)
-    setConflict((last) => last || rebased.conflict)
+  // while our own save is landing; once it has, the form starts over from it.
+  // And not on the details our save replaced, which a lagging indexer can
+  // still return: those are not somebody else's edit
+  if (!pending) {
+    if (replaced && !detailsChanged(base, metadata)) {
+      setReplaced(null)
+    } else if (
+      detailsChanged(base, metadata) &&
+      !isStaleRefetch(replaced, metadata)
+    ) {
+      const rebased = rebaseDraft(draft, base, metadata)
+      setDraft(rebased.draft)
+      setBase(metadata)
+      setConflict((last) => last || rebased.conflict)
+      setReplaced(null)
+    }
   }
 
   const locked = pending || entity.inFlight
@@ -70,6 +84,7 @@ const DetailsForm = ({
       // from what was typed (a URL gains `https://`). Otherwise the refetched
       // details would look like somebody else's edit
       () => {
+        setReplaced(metadata)
         setDraft(result.details)
         setBase(result.details)
         setConflict(false)

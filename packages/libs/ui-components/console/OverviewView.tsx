@@ -7,6 +7,8 @@ export interface PowerReadouts {
   outputMw: string
   drawMw: string
   headroomMw: string
+  /** True when the grid produces any power, however little. */
+  hasOutput: boolean
   /** Draw as a share of output, 0 to 100. */
   gaugePercent: number
 }
@@ -59,7 +61,7 @@ const PowerPanel = ({
   /** The power switch (a button and its confirmation), for writers. */
   action: ReactNode
 }) => {
-  const hasOutput = readouts.gaugePercent > 0 || readouts.outputMw !== '0'
+  const { hasOutput } = readouts
   return (
     <div className="ov-power">
       <h3 className="ov-h">Power</h3>

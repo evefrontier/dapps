@@ -89,6 +89,22 @@ export function detailsChanged(
   )
 }
 
+/**
+ * True when `saved` is still the details our own save replaced: the refetch
+ * after the save landed before the indexer showed it. Rebasing onto these
+ * would put the old values back into the form until the next update.
+ *
+ * @param replaced - The details the viewer's own save replaced, or null when
+ *   there is no save to wait for
+ * @param saved - The saved details now
+ */
+export function isStaleRefetch(
+  replaced: EntityMetadata | null,
+  saved: EntityMetadata,
+): boolean {
+  return replaced !== null && !detailsChanged(replaced, saved)
+}
+
 export type CheckedDetails =
   | { ok: true; details: AssemblyDetails }
   | { ok: false; error: string }

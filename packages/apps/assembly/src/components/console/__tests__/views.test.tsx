@@ -149,6 +149,7 @@ describe('OverviewView', () => {
       outputMw: '15',
       drawMw: '3.35',
       headroomMw: '11.65',
+      hasOutput: true,
       gaugePercent: 22,
     },
     fuel: {
