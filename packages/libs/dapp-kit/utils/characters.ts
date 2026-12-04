@@ -2,6 +2,7 @@ import { getEventsByType } from '../graphql/client'
 import type { EventNode } from '../graphql/types'
 import type { CharacterSummary } from '../types'
 import { getWorldPackageId, getWorldType } from './mvr/worldTypes'
+import { findCharactersByWallet, isFullAddress } from './role'
 
 // GraphQL JSON of the Move events read below (world-contracts)
 interface CharacterCreatedJson {
@@ -76,12 +77,14 @@ export async function fetchCharacterDirectory(
 
 /**
  * Searches characters by name, case-insensitively, with prefix matches first.
- * A query starting with `0x` matches nothing: an address is not searched, it
- * is entered in full.
+ * A query that is a whole wallet address (0x and 64 hex digits) instead
+ * returns every character bound to that wallet. Any other query starting with
+ * `0x` matches nothing: a partial address is not searched, it is entered in
+ * full.
  *
  * @category Utilities - Characters
  * @param characters - From {@link fetchCharacterDirectory}
- * @param query - Search text
+ * @param query - Search text, or a full wallet address
  * @param limit - Maximum number of results
  * @returns Matching characters
  */
@@ -90,6 +93,9 @@ export function searchCharacters(
   query: string,
   limit = 20,
 ): CharacterSummary[] {
+  if (isFullAddress(query)) {
+    return findCharactersByWallet(characters, query.trim()).slice(0, limit)
+  }
   const needle = query.trim().toLowerCase()
   if (!needle || needle.startsWith('0x')) return []
 

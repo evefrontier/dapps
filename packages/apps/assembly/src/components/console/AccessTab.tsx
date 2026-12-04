@@ -2,7 +2,9 @@ import {
   abbreviateAddress,
   type CharacterSummary,
   canManage as canManageRole,
+  findCharactersByWallet,
   isController,
+  isFullAddress,
   resolveNewController,
   sameAddress,
   useCharacterSearch,
@@ -22,6 +24,7 @@ const ADD_ERRORS = {
   invalidAddress: 'Enter a full 0x address: 0x and 64 hex digits.',
   unknownCharacter: 'No character is bound to this wallet.',
   alreadyController: 'Already a controller.',
+  severalCharacters: 'This wallet has several characters. Pick one.',
 } as const
 
 const MAX_RESULTS = 8
@@ -60,12 +63,13 @@ const AccessTab = React.memo((): React.JSX.Element | null => {
 
   const searchOn = useFlagVariant('assembly-controller-search') === 'on'
   const query = address.trim()
+  const isWallet = isFullAddress(query)
   const showResults =
     searchOn &&
     addOpen &&
     !picked &&
     query.length >= 2 &&
-    !query.startsWith('0x')
+    (isWallet || !query.startsWith('0x'))
   const search = useCharacterSearch(showResults ? query : '', {
     enabled: canManage && searchOn,
     limit: MAX_RESULTS,
@@ -130,6 +134,11 @@ const AccessTab = React.memo((): React.JSX.Element | null => {
       add(picked)
       return
     }
+    // A wallet bound to several characters has no single answer to add
+    if (isWallet && findCharactersByWallet(characters, query).length > 1) {
+      setAddError(ADD_ERRORS.severalCharacters)
+      return
+    }
     const result = resolveNewController(
       address,
       characters,
@@ -168,6 +177,7 @@ const AccessTab = React.memo((): React.JSX.Element | null => {
           : null,
         search: showResults
           ? {
+              ...(isWallet && { emptyNote: ADD_ERRORS.unknownCharacter }),
               status: search.isLoading
                 ? 'loading'
                 : search.error

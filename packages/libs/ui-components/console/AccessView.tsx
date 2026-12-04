@@ -38,6 +38,8 @@ export interface AddControllerForm {
   search: {
     status: 'loading' | 'error' | 'ready'
     candidates: CandidateData[]
+    /** Shown when `candidates` is empty. Default "No matching characters". */
+    emptyNote?: string
   } | null
   directoryError: boolean
   canSubmit: boolean
@@ -149,7 +151,9 @@ const AccessView = ({
                 ) : add.search.status === 'error' ? (
                   <p className="err">Could not load characters.</p>
                 ) : add.search.candidates.length === 0 ? (
-                  <p className="none-note">No matching characters</p>
+                  <p className="none-note">
+                    {add.search.emptyNote ?? 'No matching characters'}
+                  </p>
                 ) : (
                   <ul className="cands" aria-label="Matching characters">
                     {add.search.candidates.map((candidate) => (

@@ -168,10 +168,42 @@ describe('searchCharacters', () => {
     expect(searchCharacters(characters, '  prime ')).toEqual([characters[0]])
   })
 
-  it('never matches a wallet address or character id', () => {
-    expect(searchCharacters(characters, WALLET_B)).toEqual([])
+  it('never matches a partial address or a character id', () => {
     expect(searchCharacters(characters, '0xA1A1')).toEqual([])
     expect(searchCharacters(characters, CHAR_A)).toEqual([])
+  })
+
+  it('returns the character bound to a full wallet address', () => {
+    expect(searchCharacters(characters, WALLET_B)).toEqual([characters[1]])
+    expect(searchCharacters(characters, `  ${WALLET_B}  `)).toEqual([
+      characters[1],
+    ])
+  })
+
+  it('matches a wallet address ignoring case', () => {
+    expect(
+      searchCharacters(characters, `0x${WALLET_A.slice(2).toUpperCase()}`),
+    ).toEqual([characters[0]])
+  })
+
+  it('returns every character bound to the same wallet', () => {
+    const shared: CharacterSummary[] = [
+      ...characters,
+      {
+        characterId: `0x${'77'.repeat(32)}`,
+        name: 'Alt',
+        walletAddress: WALLET_A,
+      },
+    ]
+    expect(searchCharacters(shared, WALLET_A).map((c) => c.name)).toEqual([
+      'Nova Prime',
+      'Alt',
+    ])
+    expect(searchCharacters(shared, WALLET_A, 1)).toHaveLength(1)
+  })
+
+  it('returns nothing for a wallet with no character', () => {
+    expect(searchCharacters(characters, `0x${'99'.repeat(32)}`)).toEqual([])
   })
 
   it('searches only names, not addresses without the 0x prefix', () => {
