@@ -2,6 +2,15 @@ export {
   WORLD_TYPE_KEYS,
   type WorldTypeKey,
 } from '@evefrontier/wallet-core/tenant'
+// Power grid as the chain projects it now (`power_grid::projected_snapshot`)
+export type {
+  GeneratorSnapshot,
+  ModuleSnapshot,
+  PowerStatus,
+  ProjectedBay,
+  ProjectedPool,
+  ProjectedSnapshot,
+} from '@evefrontier/world-sdk'
 export { type AdjustedBurnRate, getAdjustedBurnRate } from './burnRate'
 // Characters: the directory from world events, and search over it
 export { fetchCharacterDirectory, searchCharacters } from './characters'
@@ -59,6 +68,7 @@ export {
   moduleStates,
   type NoPowerReason,
 } from './grid'
+export { fetchProjectedSnapshot, parseProjectedSnapshot } from './gridSnapshot'
 // Logging
 export * from './logger'
 export {
