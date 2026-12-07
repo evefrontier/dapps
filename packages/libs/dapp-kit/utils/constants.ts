@@ -78,6 +78,7 @@ export {
   getWorldPackageId,
   getWorldTier,
   getWorldType,
+  tryGetWorldCallPackageId,
 } from './mvr/worldTypes'
 
 // ============================================================================

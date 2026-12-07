@@ -90,12 +90,37 @@ export function getWorldCallPackageId(
 ): string {
   const tier = getWorldTier(tenant)
   const name = worldMvrName(pkg, tier)
+  const id = mvrPackageId(name, tier)
+  if (!id) throw new Error(`No MVR resolution for "${name}".`)
+  return id
+}
+
+/**
+ * {@link getWorldCallPackageId}, or null when the tier cannot be determined
+ * or the MVR snapshot has no such package, for callers that fall back.
+ *
+ * @param pkg - World package, e.g. `power`
+ * @param tenant - Tenant whose tier to use when VITE_EVE_WORLD_TIER is unset
+ * @category Utilities - Config
+ */
+export function tryGetWorldCallPackageId(
+  pkg: WorldPackage,
+  tenant?: string,
+): string | null {
+  let tier: ApiTier
+  try {
+    tier = getWorldTier(tenant)
+  } catch {
+    return null
+  }
+  return mvrPackageId(worldMvrName(pkg, tier), tier) ?? null
+}
+
+const mvrPackageId = (name: string, tier: ApiTier): string | undefined => {
   const packages: Record<string, string | undefined> = getMvrCache(
     tier === 'live' ? 'mainnet' : 'testnet',
   ).packages
-  const id = packages[name]
-  if (!id) throw new Error(`No MVR resolution for "${name}".`)
-  return id
+  return packages[name]
 }
 
 /** Type string for the core ObjectRegistry. @category Utilities - Config */

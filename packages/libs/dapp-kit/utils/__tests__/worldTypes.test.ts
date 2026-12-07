@@ -2,9 +2,11 @@ import { TENANT_CONFIG, TenantId } from '@evefrontier/wallet-core/tenant'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   getObjectRegistryType,
+  getWorldCallPackageId,
   getWorldPackageId,
   getWorldTier,
   getWorldType,
+  tryGetWorldCallPackageId,
 } from '../mvr/worldTypes'
 
 // Dev deployment of world-contracts core, from the embedded MVR snapshot
@@ -67,5 +69,20 @@ describe('world type resolution', () => {
     expect(() =>
       getWorldType('core::entity_key::EntityKey', TenantId.STILLNESS),
     ).toThrow('MVR cache has no type-origin entry')
+  })
+
+  describe('tryGetWorldCallPackageId', () => {
+    it('is the call package id where the snapshot has one', () => {
+      vi.stubEnv('VITE_EVE_WORLD_TIER', 'dev')
+      expect(tryGetWorldCallPackageId('power')).toBe(
+        getWorldCallPackageId('power'),
+      )
+    })
+
+    it('is null for a tier not in the MVR snapshot, or an unknown tenant', () => {
+      vi.stubEnv('VITE_EVE_WORLD_TIER', '')
+      expect(tryGetWorldCallPackageId('power', TenantId.STILLNESS)).toBeNull()
+      expect(tryGetWorldCallPackageId('power', 'my-local-tenant')).toBeNull()
+    })
   })
 })

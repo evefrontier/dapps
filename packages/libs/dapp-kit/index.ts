@@ -59,6 +59,7 @@ export {
   getWorldType,
   POLLING_INTERVAL,
   STORAGE_KEYS,
+  tryGetWorldCallPackageId,
 } from './utils/constants'
 export type {
   EveFrontierSponsoredTransactionFeature,
