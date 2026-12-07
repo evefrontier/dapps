@@ -53,6 +53,7 @@ export {
   getObjectRegistryType,
   getPollingInterval,
   getSuiGraphqlEndpoint,
+  getWorldCallPackageId,
   getWorldPackageId,
   getWorldTier,
   getWorldType,

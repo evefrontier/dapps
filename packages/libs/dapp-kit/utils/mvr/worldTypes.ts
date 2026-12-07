@@ -1,11 +1,13 @@
 import { type ApiTier, VALID_TIERS } from '@evefrontier/wallet-core/jwt'
 import {
+  getMvrCache,
   TENANT_CONFIG,
   type TenantId,
   type WorldPackage,
   type WorldTypeKey,
   getWorldPackageId as walletCoreGetWorldPackageId,
   getWorldType as walletCoreGetWorldType,
+  worldMvrName,
 } from '@evefrontier/wallet-core/tenant'
 
 /**
@@ -70,6 +72,31 @@ export const getWorldType = (key: WorldTypeKey, tenant?: string): string =>
  */
 export const getWorldPackageId = (pkg: WorldPackage, tenant?: string): string =>
   walletCoreGetWorldPackageId(getWorldTier(tenant), pkg)
+
+/**
+ * The id of a world package's latest version for the resolved tier: what a
+ * Move call targets. Read from the same MVR snapshot as the types, so a call
+ * stays on the world the types belong to even after the live MVR name moves
+ * to a new deployment.
+ *
+ * @param pkg - World package, e.g. `power`
+ * @param tenant - Tenant whose tier to use when VITE_EVE_WORLD_TIER is unset
+ * @throws If the tier cannot be determined or the snapshot has no such package
+ * @category Utilities - Config
+ */
+export function getWorldCallPackageId(
+  pkg: WorldPackage,
+  tenant?: string,
+): string {
+  const tier = getWorldTier(tenant)
+  const name = worldMvrName(pkg, tier)
+  const packages: Record<string, string | undefined> = getMvrCache(
+    tier === 'live' ? 'mainnet' : 'testnet',
+  ).packages
+  const id = packages[name]
+  if (!id) throw new Error(`No MVR resolution for "${name}".`)
+  return id
+}
 
 /** Type string for the core ObjectRegistry. @category Utilities - Config */
 export const getObjectRegistryType = (tenant?: string): string =>

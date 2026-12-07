@@ -74,6 +74,7 @@ export function getGraphqlSubscriptionAuthToken(): string | undefined {
 // so existing `utils/constants` importers keep working.
 export {
   getObjectRegistryType,
+  getWorldCallPackageId,
   getWorldPackageId,
   getWorldTier,
   getWorldType,
