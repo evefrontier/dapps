@@ -73,14 +73,14 @@ export function liveGrid(
 }
 
 function projected(grid: EntityPowerGrid, nowMs: number): LiveGrid {
-  const outputs = projectGrid(grid, nowMs).outputs
+  const projection = projectGrid(grid, nowMs)
   const generators: Record<string, LiveGenerator> = {}
   for (const state of generatorStates(grid, nowMs)) {
     generators[state.componentId] = {
       ...state,
       outputMw:
         state.status === 'running'
-          ? normalizeMw(grid, outputs[state.componentId] ?? 0n)
+          ? normalizeMw(grid, projection.outputs[state.componentId] ?? 0n)
           : 0n,
     }
   }
@@ -89,7 +89,7 @@ function projected(grid: EntityPowerGrid, nowMs: number): LiveGrid {
     modules[state.componentId] = state
   }
   return {
-    on: projectGrid(grid, nowMs).on,
+    on: projection.on,
     summary: gridSummary(grid, nowMs),
     modules,
     generators,
@@ -103,6 +103,9 @@ function poolFuelAt(
   elapsedMs: bigint,
   nowMs: bigint,
 ): bigint {
+  // The chain's clock against ours, so it can snap to 0 a little before or
+  // after the countdown gets there; deliberate, so a pool the chain has run
+  // dry never shows fuel left on a slow or skewed local clock
   if (pool.runOutMs !== null && nowMs >= pool.runOutMs) return 0n
   return max(pool.quantity - (pool.burnRate * elapsedMs) / MS_PER_SECOND, 0n)
 }
@@ -138,9 +141,10 @@ function fromSnapshot(
     fuelNow += left
     if (left === 0n) continue
     burnPerSecond += pool.burnRate
-    // The grid stops burning at its last run-out: every pool still burning
-    // runs dry by then, or a run-out trips the grid and the rest stop with it
-    if (pool.burnRate > 0n && pool.runOutMs !== null) {
+    // The grid stops burning at its last run-out. The chain steps each pool's
+    // `run_out_ms` through the others' run-outs and any trip they cause, and
+    // leaves it unset on a pool that stops burning before it runs dry
+    if (pool.runOutMs !== null) {
       stopsAt = stopsAt === null ? pool.runOutMs : max(stopsAt, pool.runOutMs)
     }
   }
@@ -281,13 +285,17 @@ function gridState(
 }
 
 /**
- * When the snapshot stops holding: the earliest pool run-out still ahead, in
- * ms since the epoch; null when no pool runs out.
+ * When the snapshot stops holding: the earliest pool run-out after `nowMs`, in
+ * ms since the epoch; null when no pool runs out after it.
  */
-export function snapshotExpiresAt(snapshot: ProjectedSnapshot): number | null {
+export function snapshotExpiresAt(
+  snapshot: ProjectedSnapshot,
+  nowMs: number,
+): number | null {
+  const now = BigInt(Math.floor(nowMs))
   let earliest: bigint | null = null
   for (const pool of snapshot.pools) {
-    if (pool.runOutMs === null) continue
+    if (pool.runOutMs === null || pool.runOutMs <= now) continue
     earliest = earliest === null ? pool.runOutMs : min(earliest, pool.runOutMs)
   }
   return earliest === null ? null : Number(earliest)

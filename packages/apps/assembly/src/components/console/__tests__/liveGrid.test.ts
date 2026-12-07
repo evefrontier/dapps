@@ -209,6 +209,25 @@ describe('liveGrid from a snapshot', () => {
     expect(live.generators['1']?.outputMw).toBe(50n * E4)
   })
 
+  it('runs until the last run-out, which the chain stops at a trip', () => {
+    // The small pool runs dry at 4.5 s and trips the grid, so the chain gives
+    // the big one, burning too, no run-out
+    const twoPools = snapshot({
+      pools: [
+        pool({ burnRate: E9, runOutMs: null }),
+        pool({
+          poolFuelType: 2n,
+          fuelType: 2n,
+          quantity: 45n * E9,
+          burnRate: 10n * E9,
+          runOutMs: 4_500n,
+        }),
+      ],
+    })
+    const live = liveGrid(grid(), { snapshot: twoPools, atMs: 0 }, 500)
+    expect(live.summary.msUntilEmpty).toBe(4_000)
+  })
+
   it('has no fuel left in a pool past its run-out', () => {
     const live = liveGrid(grid(), { snapshot: snapshot(), atMs: 0 }, 100_000)
     expect(live.summary.fuelNow).toBe(0n)
@@ -263,18 +282,21 @@ describe('liveGrid from a snapshot', () => {
 })
 
 describe('snapshotExpiresAt', () => {
+  const pools = snapshot({
+    pools: [
+      pool({ runOutMs: 5_000n }),
+      pool({ poolFuelType: 2n, runOutMs: 3_000n }),
+      pool({ poolFuelType: 3n }),
+    ],
+  })
+
   it('is the earliest pool run-out, or null when none runs out', () => {
-    expect(
-      snapshotExpiresAt(
-        snapshot({
-          pools: [
-            pool({ runOutMs: 5_000n }),
-            pool({ poolFuelType: 2n, runOutMs: 3_000n }),
-            pool({ poolFuelType: 3n }),
-          ],
-        }),
-      ),
-    ).toBe(3_000)
-    expect(snapshotExpiresAt(snapshot({ pools: [pool()] }))).toBeNull()
+    expect(snapshotExpiresAt(pools, 0)).toBe(3_000)
+    expect(snapshotExpiresAt(snapshot({ pools: [pool()] }), 0)).toBeNull()
+  })
+
+  it('skips run-outs already past', () => {
+    expect(snapshotExpiresAt(pools, 3_000)).toBe(5_000)
+    expect(snapshotExpiresAt(pools, 5_000)).toBeNull()
   })
 })

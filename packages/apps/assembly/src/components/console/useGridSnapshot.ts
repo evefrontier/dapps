@@ -2,6 +2,7 @@ import {
   dAppKit,
   type EntityData,
   fetchProjectedSnapshot,
+  tryGetWorldCallPackageId,
 } from '@evefrontier/dapp-kit'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 
@@ -16,8 +17,9 @@ const RUN_OUT_MARGIN_MS = 2_000
  * The chain's projection of the entity's grid, read again whenever the grid
  * changes (the entity is refetched on every grid event), when the earliest
  * pool runs out, and on a slow backstop. Null while loading, for a grid with
- * no snapshot (`fuelFactor` maths) and when the read fails; the console then
- * projects the grid itself.
+ * no snapshot (`fuelFactor` maths), on a tier with no call package in the MVR
+ * snapshot, and when the last read failed; the console then projects the grid
+ * itself.
  */
 export function useGridSnapshot(
   entity: EntityData | null,
@@ -25,7 +27,10 @@ export function useGridSnapshot(
 ): TimedSnapshot | null {
   const grid = entity?.powerGrid
   const entityId = entity?.id ?? ''
-  const { data } = useQuery({
+  const enabled =
+    grid?.model === 'pools' &&
+    tryGetWorldCallPackageId('power', tenant) !== null
+  const { data, isError } = useQuery({
     // The grid as last settled: any change to it means a new projection
     queryKey: ['gridSnapshot', tenant, entityId, JSON.stringify(grid ?? null)],
     queryFn: async (): Promise<TimedSnapshot> => ({
@@ -36,20 +41,19 @@ export function useGridSnapshot(
       ),
       atMs: Date.now(),
     }),
-    enabled: grid?.model === 'pools',
+    enabled,
     // Keep the last projection on screen while the next one loads
     placeholderData: keepPreviousData,
     staleTime: Number.POSITIVE_INFINITY,
     retry: 1,
     refetchInterval: (query) => {
       const snapshot = query.state.data?.snapshot
-      const expires = snapshot ? snapshotExpiresAt(snapshot) : null
+      const now = Date.now()
+      const expires = snapshot ? snapshotExpiresAt(snapshot, now) : null
       if (expires === null) return BACKSTOP_MS
-      const wait = expires - Date.now() + RUN_OUT_MARGIN_MS
-      // Still past its run-out: the read after it failed, so back off
-      if (wait <= 0) return BACKSTOP_MS
-      return Math.min(wait, BACKSTOP_MS)
+      return Math.min(expires - now + RUN_OUT_MARGIN_MS, BACKSTOP_MS)
     },
   })
-  return grid?.model === 'pools' ? (data ?? null) : null
+  // A failed refetch keeps the last data, which may be past its run-out by now
+  return enabled && !isError ? (data ?? null) : null
 }
