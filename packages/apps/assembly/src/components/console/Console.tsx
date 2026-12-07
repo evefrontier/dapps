@@ -1,7 +1,6 @@
 import {
   abbreviateAddress,
   canManage,
-  gridSummary,
   useConnection,
   useSmartObject,
 } from '@evefrontier/dapp-kit'
@@ -12,9 +11,11 @@ import { isPanelEnabled, useFlagVariant, useViewRole } from '../../flags'
 import AirlockTab from './AirlockTab'
 import DappTab from './DappTab'
 import IdentityPanel from './IdentityPanel'
+import { liveGrid } from './liveGrid'
 import { consoleTabs } from './model'
 import OverviewTab from './OverviewTab'
 import SettingsTab from './SettingsTab'
+import { useGridSnapshot } from './useGridSnapshot'
 import { useNow } from './useNow'
 import { consoleNote, roleChip } from './viewProps'
 
@@ -34,10 +35,13 @@ const Console = () => {
   const nowMs = useNow()
   const [chosen, setChosen] = useState<ConsoleTab | null>(null)
 
-  const summary = useMemo(
-    () => (entity?.powerGrid ? gridSummary(entity.powerGrid, nowMs) : null),
-    [entity, nowMs],
+  const snapshot = useGridSnapshot(entity, tenant)
+  const live = useMemo(
+    () =>
+      entity?.powerGrid ? liveGrid(entity.powerGrid, snapshot, nowMs) : null,
+    [entity, snapshot, nowMs],
   )
+  const summary = live?.summary ?? null
 
   const writer = canManage(role)
   const url = entity?.metadata?.url?.trim() ?? ''
@@ -98,7 +102,7 @@ const Console = () => {
       {active === 'overview' && (
         <OverviewTab
           entity={entity}
-          summary={summary}
+          live={live}
           nowMs={nowMs}
           writable={writer}
         />

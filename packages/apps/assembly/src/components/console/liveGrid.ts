@@ -1,0 +1,294 @@
+import {
+  burnBreakdown,
+  type EntityPowerGrid,
+  type GeneratorState,
+  type GeneratorStatus,
+  type GridSummary,
+  generatorStates,
+  gridSummary,
+  type ModuleState,
+  moduleStates,
+  type NoPowerReason,
+  normalizeFuel,
+  normalizeMw,
+  type PowerStatus,
+  type ProjectedSnapshot,
+  projectGrid,
+} from '@evefrontier/dapp-kit'
+
+/**
+ * The grid as it stands now, for everything the console draws. From the
+ * chain's own projection (`power_grid::projected_snapshot`) when there is
+ * one; otherwise from dapp-kit's port of the contract maths, which is all a
+ * `fuelFactor` grid or a failed read has.
+ *
+ * A snapshot holds until the earliest pool run-out or the next change to the
+ * grid: statuses, draws and outputs are fixed till then, and each pool's fuel
+ * falls at its burn rate, which is all that is projected here. The snapshot
+ * is fetched again at the run-out and on every grid event.
+ */
+
+/** A snapshot and when it was read (ms since the epoch, local clock). */
+export interface TimedSnapshot {
+  snapshot: ProjectedSnapshot
+  atMs: number
+}
+
+export interface LiveGenerator extends GeneratorState {
+  /** What it sends out now, fixed point at 10^4; 0 unless running */
+  outputMw: bigint
+}
+
+export interface LiveGrid {
+  /** Whether the grid is on now, a trip included */
+  on: boolean
+  summary: GridSummary
+  /** By component id */
+  modules: Record<string, ModuleState>
+  /** By component id */
+  generators: Record<string, LiveGenerator>
+  /** By fuel bay component id, at the grid's fuel scale: draw per hour and fuel now */
+  sources: Record<string, { perHour: bigint; fuelNow: bigint }>
+}
+
+const MS_PER_SECOND = 1_000n
+const SECONDS_PER_HOUR = 3_600n
+
+const min = (a: bigint, b: bigint) => (a < b ? a : b)
+const max = (a: bigint, b: bigint) => (a > b ? a : b)
+
+/**
+ * The grid now: from `timed` when it is set and the grid follows the `pools`
+ * maths, otherwise projected locally from the grid as last settled.
+ */
+export function liveGrid(
+  grid: EntityPowerGrid,
+  timed: TimedSnapshot | null,
+  nowMs: number,
+): LiveGrid {
+  if (timed && grid.model === 'pools') {
+    return fromSnapshot(grid, timed, nowMs)
+  }
+  return projected(grid, nowMs)
+}
+
+function projected(grid: EntityPowerGrid, nowMs: number): LiveGrid {
+  const outputs = projectGrid(grid, nowMs).outputs
+  const generators: Record<string, LiveGenerator> = {}
+  for (const state of generatorStates(grid, nowMs)) {
+    generators[state.componentId] = {
+      ...state,
+      outputMw:
+        state.status === 'running'
+          ? normalizeMw(grid, outputs[state.componentId] ?? 0n)
+          : 0n,
+    }
+  }
+  const modules: Record<string, ModuleState> = {}
+  for (const state of moduleStates(grid, nowMs)) {
+    modules[state.componentId] = state
+  }
+  return {
+    on: projectGrid(grid, nowMs).on,
+    summary: gridSummary(grid, nowMs),
+    modules,
+    generators,
+    sources: burnBreakdown(grid, nowMs).sources,
+  }
+}
+
+/** A pool's fuel `elapsedMs` after the snapshot, burning at its rate; none once it has run out. */
+function poolFuelAt(
+  pool: ProjectedSnapshot['pools'][number],
+  elapsedMs: bigint,
+  nowMs: bigint,
+): bigint {
+  if (pool.runOutMs !== null && nowMs >= pool.runOutMs) return 0n
+  return max(pool.quantity - (pool.burnRate * elapsedMs) / MS_PER_SECOND, 0n)
+}
+
+const GENERATOR_STATUS: Record<PowerStatus, GeneratorStatus> = {
+  online: 'running',
+  off: 'off',
+  gridOff: 'mainOff',
+  noPower: 'stopped',
+  noFuel: 'stopped',
+  baysOffline: 'stopped',
+}
+
+function fromSnapshot(
+  grid: EntityPowerGrid,
+  { snapshot, atMs }: TimedSnapshot,
+  nowMs: number,
+): LiveGrid {
+  const now = BigInt(Math.floor(nowMs))
+  const elapsed = max(now - BigInt(Math.floor(atMs)), 0n)
+
+  // Fuel now and burn per second, by fuel type
+  const pools = new Map(
+    snapshot.pools.map((pool) => [
+      pool.poolFuelType,
+      { pool, now: poolFuelAt(pool, elapsed, now) },
+    ]),
+  )
+  let fuelNow = 0n
+  let burnPerSecond = 0n
+  let stopsAt: bigint | null = null
+  for (const { pool, now: left } of pools.values()) {
+    fuelNow += left
+    if (left === 0n) continue
+    burnPerSecond += pool.burnRate
+    // The grid stops burning at its last run-out: every pool still burning
+    // runs dry by then, or a run-out trips the grid and the rest stop with it
+    if (pool.burnRate > 0n && pool.runOutMs !== null) {
+      stopsAt = stopsAt === null ? pool.runOutMs : max(stopsAt, pool.runOutMs)
+    }
+  }
+  const burning = burnPerSecond > 0n
+
+  const generators: Record<string, LiveGenerator> = {}
+  const impulses = new Set<bigint>()
+  let outputMw = 0n
+  for (const view of snapshot.generators) {
+    const id = String(view.generatorId)
+    const status = GENERATOR_STATUS[view.status]
+    outputMw += view.outputMw
+    generators[id] = {
+      componentId: id,
+      status,
+      maxOutputMw: normalizeMw(grid, view.maxOutputMw),
+      outputMw: status === 'running' ? normalizeMw(grid, view.outputMw) : 0n,
+    }
+    const pool = pools.get(view.fuelType)
+    if (status === 'running' && pool && pool.pool.burnRate > 0n) {
+      // `fuel_math::usable_impulse`: the pool's impulse, capped at the generator's limit
+      impulses.add(min(pool.pool.impulse, view.impulseLimit))
+    }
+  }
+
+  const live = gridState(snapshot, fuelNow)
+  const modules: Record<string, ModuleState> = {}
+  for (const view of snapshot.modules) {
+    const id = String(view.moduleId)
+    const powerReq = normalizeMw(grid, view.powerReq)
+    const draw = normalizeMw(grid, view.drawMw)
+    const state = (
+      status: ModuleState['status'],
+      reason: NoPowerReason | null = null,
+    ): ModuleState => ({
+      componentId: id,
+      status,
+      reason,
+      drawKind: view.drawKind === 'elastic' ? 'Elastic' : 'Firm',
+      powerReq,
+      draw,
+    })
+    modules[id] = (() => {
+      switch (view.status) {
+        case 'off':
+          return state('off')
+        case 'gridOff':
+          return state('mainOff', 'mainOff')
+        case 'noFuel':
+        // Its fuel sits only in bays switched off: none reaches the grid
+        case 'baysOffline':
+          return state('blocked', 'outOfFuel')
+        case 'noPower':
+          return state(
+            'blocked',
+            snapshot.capacityMw === 0n ? live.reason : 'notEnoughPower',
+          )
+        case 'online':
+          return state(
+            view.drawKind === 'elastic' && draw < powerReq
+              ? 'reduced'
+              : 'online',
+          )
+      }
+    })()
+  }
+
+  const sources: LiveGrid['sources'] = {}
+  for (const bay of snapshot.bays) {
+    const pool = bay.fuelType === null ? undefined : pools.get(bay.fuelType)
+    // An online bay holds its share of its pool, and feeds its burn by that share
+    const fed = bay.online && pool && pool.pool.quantity > 0n
+    sources[String(bay.fuelBayId)] = {
+      perHour: fed
+        ? (pool.pool.burnRate * SECONDS_PER_HOUR * bay.quantity) /
+          pool.pool.quantity
+        : 0n,
+      fuelNow: fed
+        ? (pool.now * bay.quantity) / pool.pool.quantity
+        : bay.quantity,
+    }
+  }
+
+  const drawMw = normalizeMw(grid, snapshot.usedMw)
+  const totalOutput = normalizeMw(grid, outputMw)
+  const capacity = BigInt(grid.fuelCapacity)
+  const moduleList = Object.values(modules)
+  const [impulse] = impulses
+  return {
+    on: snapshot.on,
+    summary: {
+      status: live.status,
+      reason: live.reason,
+      outputMw: totalOutput,
+      drawMw,
+      headroomMw:
+        live.status === 'online' && totalOutput > drawMw
+          ? totalOutput - drawMw
+          : 0n,
+      modulesOnline: moduleList.filter(
+        (m) => m.status === 'online' || m.status === 'reduced',
+      ).length,
+      modulesTotal: moduleList.length,
+      fuelSettled: normalizeFuel(grid, grid.fuelQuantity),
+      fuelNow: normalizeFuel(grid, fuelNow),
+      fuelCapacity: normalizeFuel(grid, capacity),
+      fuelFraction: capacity > 0n ? Number(fuelNow) / Number(capacity) : 0,
+      fuelBurnPerHour: burning
+        ? normalizeFuel(grid, burnPerSecond * SECONDS_PER_HOUR)
+        : 0n,
+      msUntilEmpty:
+        burning && stopsAt !== null && stopsAt > now
+          ? Number(stopsAt - now)
+          : null,
+      fuelUnit: 'kg',
+      burnImpulse:
+        burning && impulses.size === 1 && impulse !== undefined
+          ? normalizeFuel(grid, impulse)
+          : null,
+    },
+    modules,
+    generators,
+    sources,
+  }
+}
+
+/** Whether the grid is running now and, if not, why, as `gridSummary` reports it. */
+function gridState(
+  snapshot: ProjectedSnapshot,
+  fuelNow: bigint,
+): { status: GridSummary['status']; reason: NoPowerReason | null } {
+  if (!snapshot.on) return { status: 'off', reason: 'mainOff' }
+  if (fuelNow === 0n) return { status: 'noPower', reason: 'outOfFuel' }
+  if (snapshot.capacityMw === 0n) {
+    return { status: 'noPower', reason: 'generatorOff' }
+  }
+  return { status: 'online', reason: null }
+}
+
+/**
+ * When the snapshot stops holding: the earliest pool run-out still ahead, in
+ * ms since the epoch; null when no pool runs out.
+ */
+export function snapshotExpiresAt(snapshot: ProjectedSnapshot): number | null {
+  let earliest: bigint | null = null
+  for (const pool of snapshot.pools) {
+    if (pool.runOutMs === null) continue
+    earliest = earliest === null ? pool.runOutMs : min(earliest, pool.runOutMs)
+  }
+  return earliest === null ? null : Number(earliest)
+}

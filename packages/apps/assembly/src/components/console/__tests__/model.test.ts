@@ -5,6 +5,7 @@ import type {
 } from '@evefrontier/dapp-kit'
 import { describe, expect, it } from 'vitest'
 
+import { liveGrid } from '../liveGrid'
 import { buildAirlocks, buildBoard, consoleTabs, gridLamp } from '../model'
 
 const powerModule = (
@@ -105,6 +106,10 @@ function entity(overrides: Partial<EntityData> = {}): EntityData {
   }
 }
 
+/** The board with the grid projected locally at time 0 */
+const boardOf = (e: EntityData) =>
+  buildBoard(e, e.powerGrid ? liveGrid(e.powerGrid, null, 0) : null)
+
 const cardsOf = (board: ReturnType<typeof buildBoard>) =>
   Object.fromEntries(
     board.flatMap((s) => s.cards.map((c) => [c.componentId.slice(-3), c])),
@@ -112,7 +117,7 @@ const cardsOf = (board: ReturnType<typeof buildBoard>) =>
 
 describe('buildBoard', () => {
   it('lays out sections in order, then unplaced grid parts, then parts with no breaker', () => {
-    const board = buildBoard(entity(), 0)
+    const board = boardOf(entity())
     expect(board.map((s) => [s.name, s.cards.map((c) => c.code)])).toEqual([
       ['Section 1', ['#000001', '#000002', '#000010']],
       ['Section 2', ['#000011', '#000012']],
@@ -122,7 +127,7 @@ describe('buildBoard', () => {
   })
 
   it('sums each section’s live draw', () => {
-    const board = buildBoard(entity(), 0)
+    const board = boardOf(entity())
     expect(board[0]!.drawMw).toBe(1000n)
     expect(board[1]!.drawMw).toBe(50000n)
   })
@@ -130,17 +135,17 @@ describe('buildBoard', () => {
   it('lights a fuel source by whether it is feeding, empty or idle', () => {
     const off = entity()
     off.powerGrid = { ...off.powerGrid!, on: false }
-    expect(cardsOf(buildBoard(off, 0))['002']).toMatchObject({ lamp: 'off' })
+    expect(cardsOf(boardOf(off))['002']).toMatchObject({ lamp: 'off' })
     const dry = entity()
     dry.powerGrid = { ...dry.powerGrid!, fuelQuantity: '0' }
-    expect(cardsOf(buildBoard(dry, 0))['002']).toMatchObject({ lamp: 'wait' })
-    expect(cardsOf(buildBoard(entity(), 0))['002']).toMatchObject({
+    expect(cardsOf(boardOf(dry))['002']).toMatchObject({ lamp: 'wait' })
+    expect(cardsOf(boardOf(entity()))['002']).toMatchObject({
       lamp: 'on',
     })
   })
 
   it('works out each card’s lamp, draw and output', () => {
-    const cards = cardsOf(buildBoard(entity(), 0))
+    const cards = cardsOf(boardOf(entity()))
     expect(cards['001']).toMatchObject({
       fallbackName: 'Generator',
       lamp: 'on',
@@ -168,7 +173,7 @@ describe('buildBoard', () => {
   it('puts everything on the main-off lamp when the grid is off', () => {
     const e = entity()
     e.powerGrid!.on = false
-    const cards = cardsOf(buildBoard(e, 0))
+    const cards = cardsOf(boardOf(e))
     expect(cards['010']).toMatchObject({ lamp: 'main' })
     expect(cards['001']).toMatchObject({ lamp: 'main', makes: 0n })
   })
@@ -186,7 +191,7 @@ describe('buildBoard', () => {
       },
     ]
     e.layout!.sections[1]!.moduleIds.push('1000000000060')
-    const board = buildBoard(e, 0)
+    const board = boardOf(e)
     const last = board[board.length - 1]!
     expect(last.name).toBe('No breaker')
     expect(last.cards.map((c) => c.code)).toEqual(['#000050'])
@@ -194,7 +199,7 @@ describe('buildBoard', () => {
   })
 
   it('names the only column Modules when there is no layout', () => {
-    const board = buildBoard(entity({ layout: null }), 0)
+    const board = boardOf(entity({ layout: null }))
     expect(board.map((s) => s.name)).toEqual(['Modules'])
   })
 })
