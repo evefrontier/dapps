@@ -1637,8 +1637,10 @@ html #root {
 }
 .gc .mf-x {
   position: absolute;
-  top: 4px;
-  right: 8px;
+  top: 0;
+  right: 0;
+  width: 32px;
+  height: 32px;
   border: 0;
   background: none;
   color: var(--ink);

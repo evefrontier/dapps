@@ -180,7 +180,7 @@ export const ManifestSetup = ({
             <h3 className="ov-h">Create manifest</h3>
             <p className="none-note">
               The manifest will be attached to this assembly and you will be
-              able to add controllers.
+              able to add controllers. This takes two transactions.
             </p>
             <label htmlFor="manifest-name">
               Name
@@ -239,7 +239,6 @@ export const ManifestSetup = ({
  */
 export const ManifestBar = ({
   name,
-  count,
   assemblyName,
   locked,
   confirming,
@@ -248,7 +247,6 @@ export const ManifestBar = ({
   onDetach,
 }: {
   name: string
-  count: number | null
   assemblyName: string
   locked: boolean
   confirming: boolean
@@ -256,57 +254,66 @@ export const ManifestBar = ({
   onAskDetach?: () => void
   onCancelDetach: () => void
   onDetach: () => void
-}) => (
-  <div className="mf">
-    <div className="mf-bar">
-      <span className="mf-name">
-        <small>Manifest</small>
-        <b>{name}</b>
-      </span>
-      {onAskDetach && !confirming && (
-        <button
-          type="button"
-          className="rm"
-          disabled={locked}
-          onClick={onAskDetach}
+}) => {
+  // Escape backs out of the confirm, like the ×
+  useEffect(() => {
+    if (!confirming || locked) return
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onCancelDetach()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [confirming, locked, onCancelDetach])
+
+  return (
+    <div className="mf">
+      <div className="mf-bar">
+        <span className="mf-name">
+          <small>Manifest</small>
+          <b>{name}</b>
+        </span>
+        {onAskDetach && !confirming && (
+          <button
+            type="button"
+            className="rm"
+            disabled={locked}
+            onClick={onAskDetach}
+          >
+            Detach
+          </button>
+        )}
+      </div>
+      {confirming && (
+        <div
+          className="mf-confirm"
+          role="alertdialog"
+          aria-label="Detach manifest"
         >
-          Detach
-        </button>
+          <button
+            type="button"
+            className="mf-x"
+            aria-label="Cancel"
+            disabled={locked}
+            onClick={onCancelDetach}
+          >
+            ×
+          </button>
+          <span className="mf-icon" aria-hidden="true" />
+          <div className="mf-text">
+            <p className="mf-title">Detach manifest</p>
+            <p>
+              All controllers will lose access to {assemblyName}. The manifest
+              will be kept and can be reattached again.
+            </p>
+            <HoldButton
+              label="Detach"
+              sub="Press and hold to continue"
+              disabled={locked}
+              onComplete={onDetach}
+            />
+          </div>
+        </div>
       )}
     </div>
-    {confirming && (
-      <div
-        className="mf-confirm"
-        role="alertdialog"
-        aria-label="Detach manifest"
-      >
-        <button
-          type="button"
-          className="mf-x"
-          aria-label="Cancel"
-          disabled={locked}
-          onClick={onCancelDetach}
-        >
-          ×
-        </button>
-        <span className="mf-icon" aria-hidden="true" />
-        <div className="mf-text">
-          <p className="mf-title">Detach manifest</p>
-          <p>
-            {!count
-              ? 'All controllers will lose'
-              : `All ${plural(count)} will lose`}{' '}
-            access to {assemblyName}. The manifest will be kept and can be
-            reattached again.
-          </p>
-          <HoldButton
-            label="Detach"
-            sub="Press and hold to continue"
-            disabled={locked}
-            onComplete={onDetach}
-          />
-        </div>
-      </div>
-    )}
-  </div>
-)
+  )
+}

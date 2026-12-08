@@ -379,7 +379,6 @@ const AccessTab = React.memo((): React.JSX.Element | null => {
         attached ? (
           <ManifestBar
             name={attached.name}
-            count={attached.controllers}
             assemblyName={entity.metadata?.name || 'this Assembly'}
             locked={locked}
             confirming={confirmingDetach}

@@ -27,7 +27,7 @@ import {
  * wallet; the count is unknown (null) until they are, since the shell may or
  * may not already be on the manifest.
  */
-function fromChain(
+export function fromChain(
   manifest: EntityManifest,
   walletCharacterIds: string[] | undefined,
 ): Manifest {
