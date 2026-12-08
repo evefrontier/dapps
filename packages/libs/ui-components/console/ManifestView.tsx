@@ -1,5 +1,7 @@
 import { type ReactNode, useEffect, useRef } from 'react'
 
+import HoldButton from './HoldButton'
+
 /** One of the shell's manifests, in the Attach list. */
 export interface ManifestOption {
   id: string
@@ -39,6 +41,10 @@ export type ManifestSetupData =
 
 const plural = (count: number) => `${count} controller${count === 1 ? '' : 's'}`
 
+/** `0x3fa1…c2d9`: enough to tell manifests of the same name apart. */
+const shortId = (id: string) =>
+  id.length > 14 ? `${id.slice(0, 6)}…${id.slice(-4)}` : id
+
 const countNote = (count: number | null) =>
   count === null ? '' : plural(count)
 
@@ -69,16 +75,17 @@ export const ManifestSetup = ({
   return (
     <div className="acc" id="SmartObject-Controllers">
       <div className="stack">
-        <h3 className="ov-h">Controllers</h3>
-
         {data.step === 'empty' && (
           <div className="mf-empty">
-            <p className="mf-title">No manifest attached</p>
-            <p className="none-note">
-              {data.onAttach
-                ? 'Attach one of your manifests to choose who can control this Assembly, or create a new one.'
-                : 'The shell has not attached a manifest to this Assembly.'}
-            </p>
+            <span className="mf-icon" aria-hidden="true" />
+            <div className="mf-text">
+              <p className="mf-title">No manifest attached</p>
+              <p className="none-note">
+                {data.onAttach
+                  ? 'Attach a manifest or create a new one to choose who can control this assembly.'
+                  : 'The shell has not attached a manifest to this assembly.'}
+              </p>
+            </div>
             {data.onAttach && data.onCreate && (
               <div className="add-acts">
                 <button
@@ -87,7 +94,7 @@ export const ManifestSetup = ({
                   disabled={locked}
                   onClick={data.onAttach}
                 >
-                  Attach manifest
+                  Attach
                 </button>
                 <button
                   type="button"
@@ -95,7 +102,7 @@ export const ManifestSetup = ({
                   disabled={locked}
                   onClick={data.onCreate}
                 >
-                  Create manifest
+                  Create new
                 </button>
               </div>
             )}
@@ -104,7 +111,7 @@ export const ManifestSetup = ({
 
         {data.step === 'pick' && (
           <div className="mf-pick">
-            <p className="none-note">Choose one of your manifests to attach.</p>
+            <h3 className="ov-h">Attach manifest</h3>
             {data.error && (
               <p className="none-note" role="alert">
                 Couldn't load all your manifests.{' '}
@@ -137,6 +144,7 @@ export const ManifestSetup = ({
                           {[
                             countNote(option.controllers),
                             option.alsoOn && `also on ${option.alsoOn}`,
+                            shortId(option.id),
                           ]
                             .filter(Boolean)
                             .join(' · ')}
@@ -169,6 +177,11 @@ export const ManifestSetup = ({
               data.onSubmit()
             }}
           >
+            <h3 className="ov-h">Create manifest</h3>
+            <p className="none-note">
+              The manifest will be attached to this assembly and you will be
+              able to add controllers.
+            </p>
             <label htmlFor="manifest-name">
               Name
               <input
@@ -188,10 +201,6 @@ export const ManifestSetup = ({
                 }}
               />
             </label>
-            <p className="none-note">
-              The manifest is attached to this Assembly as soon as it is
-              created. Add its controllers once it is attached.
-            </p>
             {data.error && (
               <p className="err" id="manifest-name-error">
                 {data.error}
@@ -203,7 +212,7 @@ export const ManifestSetup = ({
                 className="gbtn"
                 disabled={!data.canSubmit || locked}
               >
-                Create and attach · 2 transactions
+                Create
               </button>
               <button
                 type="button"
@@ -216,6 +225,7 @@ export const ManifestSetup = ({
           </form>
         )}
 
+        {children && <h3 className="ov-h">Controllers</h3>}
         {children}
       </div>
     </div>
@@ -250,8 +260,8 @@ export const ManifestBar = ({
   <div className="mf">
     <div className="mf-bar">
       <span className="mf-name">
+        <small>Manifest</small>
         <b>{name}</b>
-        {count !== null && <i>{count}</i>}
       </span>
       {onAskDetach && !confirming && (
         <button
@@ -270,31 +280,31 @@ export const ManifestBar = ({
         role="alertdialog"
         aria-label="Detach manifest"
       >
-        <p>
-          Detach {name}?{' '}
-          {count === null
-            ? 'Its controllers lose'
-            : `Its ${plural(count)} lose`}{' '}
-          access to {assemblyName}. The manifest is kept and can be attached
-          again.
-        </p>
-        <div className="add-acts">
-          <button
-            type="button"
-            className="gbtn"
+        <button
+          type="button"
+          className="mf-x"
+          aria-label="Cancel"
+          disabled={locked}
+          onClick={onCancelDetach}
+        >
+          ×
+        </button>
+        <span className="mf-icon" aria-hidden="true" />
+        <div className="mf-text">
+          <p className="mf-title">Detach manifest</p>
+          <p>
+            {!count
+              ? 'All controllers will lose'
+              : `All ${plural(count)} will lose`}{' '}
+            access to {assemblyName}. The manifest will be kept and can be
+            reattached again.
+          </p>
+          <HoldButton
+            label="Detach"
+            sub="Press and hold to continue"
             disabled={locked}
-            onClick={onDetach}
-          >
-            Detach
-          </button>
-          <button
-            type="button"
-            className="gbtn plain"
-            disabled={locked}
-            onClick={onCancelDetach}
-          >
-            Cancel
-          </button>
+            onComplete={onDetach}
+          />
         </div>
       </div>
     )}

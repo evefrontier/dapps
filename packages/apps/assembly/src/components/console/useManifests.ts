@@ -2,6 +2,7 @@ import {
   type CharacterSummary,
   type EntityManifest,
   findCharactersByWallet,
+  sameAddress,
   useConnection,
   useEntityManifest,
   useMemberManifests,
@@ -18,12 +19,27 @@ import {
   subscribeManifests,
 } from '../../functions/manifests'
 
-/** The manifest as the console shows it, from what the chain says of it. */
-function fromChain(manifest: EntityManifest): Manifest {
+/**
+ * The manifest as the console shows it, from what the chain says of it.
+ * The count is the shell plus the manifest's controllers: the shell is always
+ * a controller, but is not listed on the manifest unless one of its
+ * characters was added. `walletCharacterIds` is every character of the
+ * wallet; the count is unknown (null) until they are, since the shell may or
+ * may not already be on the manifest.
+ */
+function fromChain(
+  manifest: EntityManifest,
+  walletCharacterIds: string[] | undefined,
+): Manifest {
+  const shellListed = walletCharacterIds?.some((mine) =>
+    manifest.characters.some((id) => sameAddress(id, mine)),
+  )
   return {
     id: manifest.id,
     name: manifest.name,
-    controllers: manifest.characters.length,
+    controllers: walletCharacterIds
+      ? manifest.characters.length + (shellListed ? 0 : 1)
+      : null,
   }
 }
 
@@ -84,10 +100,14 @@ export function useManifests(
       ? null
       : mergeManifests(
           mergeManifests(
-            authored?.map(fromChain) ?? [],
-            listed?.map(fromChain) ?? [],
+            authored?.map((m) => fromChain(m, characterIds)) ?? [],
+            listed?.map((m) => fromChain(m, characterIds)) ?? [],
           ),
-          snapshot.manifests,
+          // Created this session: nothing on it yet but the shell
+          snapshot.manifests.map((m) => ({
+            ...m,
+            controllers: (m.controllers ?? 0) + 1,
+          })),
         )
     const ownedError = enabled && (ownedOnChain.isError || listing.isError)
     const retryOwned = () => {
@@ -100,7 +120,7 @@ export function useManifests(
     const known = snapshot.manifests.find((m) => m.id === manifestId)
     const attached =
       data && data.id === manifestId
-        ? fromChain(data)
+        ? { id: data.id, name: data.name, controllers: data.characters.length }
         : (known ?? { id: manifestId, name: 'Manifest', controllers: null })
     return { owned, ownedError, retryOwned, attached }
   }, [
@@ -110,6 +130,7 @@ export function useManifests(
     enabled,
     authored,
     listed,
+    characterIds,
     ownedOnChain.isLoading,
     ownedOnChain.isError,
     listing.isLoading,

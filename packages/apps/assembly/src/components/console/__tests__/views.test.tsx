@@ -369,8 +369,8 @@ describe('ManifestSetup', () => {
       />,
     )
     expect(html).toContain('No manifest attached')
-    expect(html).toContain('Attach manifest')
-    expect(html).toContain('Create manifest')
+    expect(html).toContain('Attach')
+    expect(html).toContain('Create new')
   })
 
   it('gives a controller a note and no buttons', () => {
@@ -378,7 +378,7 @@ describe('ManifestSetup', () => {
       <ManifestSetup locked={false} data={{ step: 'empty' }} />,
     )
     expect(html).toContain('No manifest attached')
-    expect(html).not.toContain('Create manifest')
+    expect(html).not.toContain('Create new')
   })
 
   it('lists the shell’s manifests and where they are already attached', () => {
@@ -421,7 +421,7 @@ describe('ManifestSetup', () => {
         }}
       />,
     )
-    expect(html).toContain('Create and attach')
+    expect(html).toContain('Create manifest')
     expect(html).not.toContain('Create only')
   })
 })
@@ -455,7 +455,9 @@ describe('ManifestBar', () => {
     const html = renderToStaticMarkup(
       <ManifestBar {...bar} confirming onAskDetach={noop} />,
     )
-    expect(html).toContain('3 controllers lose access to Halcyon Anchor')
-    expect(html).toContain('manifest is kept')
+    expect(html).toContain(
+      'All 3 controllers will lose access to Halcyon Anchor',
+    )
+    expect(html).toContain('manifest will be kept')
   })
 })
