@@ -91,6 +91,7 @@ const AccessTab = React.memo((): React.JSX.Element | null => {
   const { owned, ownedError, retryOwned, attached } = useManifests(
     isShell,
     characters,
+    shellId,
   )
   const { controllers } = useEntityControllers()
   const manifestCharacters = useEntityManifest().data?.characters
@@ -379,7 +380,7 @@ const AccessTab = React.memo((): React.JSX.Element | null => {
         attached ? (
           <ManifestBar
             name={attached.name}
-            assemblyName={entity.metadata?.name || 'this Assembly'}
+            assemblyName={entity.metadata?.name || 'this assembly'}
             locked={locked}
             confirming={confirmingDetach}
             onAskDetach={isShell ? () => setConfirmingDetach(true) : undefined}
