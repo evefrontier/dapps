@@ -3,6 +3,7 @@ import type { CharacterSummary, EntityOwner } from '../../types'
 import {
   canManage,
   findCharacterByWallet,
+  findLatestCharacterByWallet,
   getEntityRole,
   isController,
   isFullAddress,
@@ -57,6 +58,23 @@ describe('findCharacterByWallet', () => {
     ).toBe(characters[0])
     expect(findCharacterByWallet(characters, VISITOR_WALLET)).toBeNull()
     expect(findCharacterByWallet(characters, null)).toBeNull()
+  })
+})
+
+describe('findLatestCharacterByWallet', () => {
+  it('returns the last character bound to the wallet, or null', () => {
+    const first: CharacterSummary = {
+      characterId: '0x1',
+      name: 'First',
+      keyId: '1',
+      walletAddress: CONTROLLER_WALLET,
+    }
+    const second: CharacterSummary = { ...first, characterId: '0x2' }
+    expect(
+      findLatestCharacterByWallet([first, second], first.walletAddress),
+    ).toBe(second)
+    expect(findLatestCharacterByWallet([first], VISITOR_WALLET)).toBeNull()
+    expect(findLatestCharacterByWallet([first], null)).toBeNull()
   })
 })
 
@@ -129,26 +147,23 @@ describe('resolveNewController', () => {
       },
     ]
 
-    it('asks for a pick when more than one could be added', () => {
+    it('resolves to the most recent one', () => {
       expect(resolveNewController(CONTROLLER_WALLET, shared, [])).toEqual({
-        ok: false,
-        error: 'severalCharacters',
+        ok: true,
+        character: shared[2],
       })
     })
 
-    it('returns the only one not already a controller', () => {
+    it('does not fall back to an older one when the latest is a controller', () => {
+      expect(
+        resolveNewController(CONTROLLER_WALLET, shared, [ALT_CHARACTER]),
+      ).toEqual({ ok: false, error: 'alreadyController' })
+    })
+
+    it('adds the latest even when an older one already is a controller', () => {
       expect(
         resolveNewController(CONTROLLER_WALLET, shared, [CONTROLLER_CHARACTER]),
       ).toEqual({ ok: true, character: shared[2] })
-    })
-
-    it('rejects the wallet when every one is already a controller', () => {
-      expect(
-        resolveNewController(CONTROLLER_WALLET, shared, [
-          CONTROLLER_CHARACTER,
-          ALT_CHARACTER,
-        ]),
-      ).toEqual({ ok: false, error: 'alreadyController' })
     })
   })
 })

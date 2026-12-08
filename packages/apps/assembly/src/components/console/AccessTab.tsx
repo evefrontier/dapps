@@ -41,7 +41,6 @@ const ADD_ERRORS = {
   invalidAddress: 'Enter a full 0x address: 0x and 64 hex digits.',
   unknownCharacter: 'No character is bound to this wallet.',
   alreadyController: 'Already a controller.',
-  severalCharacters: 'This wallet has several characters. Pick one.',
 } as const
 
 const MAX_RESULTS = 8
@@ -57,8 +56,8 @@ const SUBSCRIPTION_WAIT_MS = 6_000
  * and removes any controller (the shell's own entry has no Remove).
  * Controllers get no Add or Remove. Visitors see nothing.
  *
- * A full wallet address typed or pasted shows the character(s) bound to it,
- * with their in-game ids. With `assembly-controller-search` on, the field
+ * A full wallet address typed or pasted shows the most recent character bound
+ * to it, with its in-game id. With `assembly-controller-search` on, the field
  * also finds characters by name; picking a result fills in its wallet and
  * adds exactly that character.
  *
@@ -105,8 +104,7 @@ const AccessTab = React.memo((): React.JSX.Element | null => {
     (isWallet || (searchOn && query.length >= 2 && !query.startsWith('0x')))
   const search = useCharacterSearch(showResults ? query : '', {
     enabled: isShell,
-    // Every character on a wallet is shown, so none is hidden behind the cap
-    limit: isWallet ? Number.POSITIVE_INFINITY : MAX_RESULTS,
+    limit: MAX_RESULTS,
   })
 
   if (!entity || !canManage) return null
@@ -257,8 +255,9 @@ const AccessTab = React.memo((): React.JSX.Element | null => {
 
   const submit = () => {
     if (!isShell || locked || !characters) return
-    // A picked search result is added exactly: one wallet can be bound to
-    // several characters, and resolving the wallet again would pick the first
+    // A picked search result is added exactly: a name search can find an
+    // older character of a wallet, and resolving the wallet again would swap
+    // it for the wallet's most recent one
     if (picked && sameAddress(query, picked.walletAddress)) {
       if (isController(picked.characterId, controllers, shellId)) {
         setAddError(ADD_ERRORS.alreadyController)
@@ -267,8 +266,7 @@ const AccessTab = React.memo((): React.JSX.Element | null => {
       add(picked)
       return
     }
-    // Skips characters already controlling it, and asks for a pick when the
-    // wallet still has more than one to add
+    // A pasted wallet is its most recent character
     const result = resolveNewController(
       address,
       characters,

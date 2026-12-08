@@ -85,6 +85,7 @@ export {
   type EntityRoleInput,
   findCharacterByWallet,
   findCharactersByWallet,
+  findLatestCharacterByWallet,
   getEntityRole,
   isController,
   isFullAddress,
