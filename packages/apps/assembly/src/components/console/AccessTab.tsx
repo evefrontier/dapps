@@ -10,10 +10,12 @@ import {
   sameAddress,
   useCharacterSearch,
   useEntityControllers,
+  useEntityManifest,
   useSmartObject,
 } from '@evefrontier/dapp-kit'
 import {
   AccessView,
+  ControllerList,
   ManifestBar,
   ManifestSetup,
   type ManifestSetupData,
@@ -24,6 +26,7 @@ import React, { useState } from 'react'
 import { useFlagVariant, useViewRole } from '../../flags'
 import { addController, removeController } from '../../functions/controllers'
 import {
+  AttachAfterCreateError,
   attachManifest,
   createAndAttachManifest,
   detachManifest,
@@ -87,6 +90,7 @@ const AccessTab = React.memo((): React.JSX.Element | null => {
 
   const { owned, attached } = useManifests()
   const { controllers } = useEntityControllers()
+  const manifestCharacters = useEntityManifest().data?.characters
   const [setupStep, setSetupStep] = useState<'empty' | 'pick' | 'create'>(
     'empty',
   )
@@ -176,10 +180,20 @@ const AccessTab = React.memo((): React.JSX.Element | null => {
     )
   }
 
+  const keyIdOf = (characterId: string) =>
+    characters?.find((c) => sameAddress(c.characterId, characterId))?.keyId
+
+  // Only characters on the attached manifest can be removed from it; a
+  // controller from the legacy access list has nothing to remove
+  const canRemove = (characterId: string) =>
+    !!attached &&
+    !!keyIdOf(characterId) &&
+    // Also on the access list: removing it here would leave its access
+    !entity?.controllers?.some((id) => sameAddress(id, characterId)) &&
+    !!manifestCharacters?.some((id) => sameAddress(id, characterId))
+
   const remove = (characterId: string, label: string) => {
-    const keyId = characters?.find((c) =>
-      sameAddress(c.characterId, characterId),
-    )?.keyId
+    const keyId = keyIdOf(characterId)
     if (!attached || !keyId) return
     return run(
       {
@@ -223,14 +237,33 @@ const AccessTab = React.memo((): React.JSX.Element | null => {
       return
     }
     const name = manifestName.trim()
+    let created = false
     return run(
       {
         sending: `Creating ${name}`,
         done: `${name} created and attached`,
-        failed: `Couldn't create ${name}`,
+        // Once created, a retry must attach it, not create another
+        get failed() {
+          return created
+            ? `Created ${name} but couldn't attach it`
+            : `Couldn't create ${name}`
+        },
       },
-      (sendSponsoredTransaction) =>
-        createAndAttachManifest({ entity, name, sendSponsoredTransaction }),
+      async (sendSponsoredTransaction) => {
+        try {
+          return await createAndAttachManifest({
+            entity,
+            name,
+            sendSponsoredTransaction,
+          })
+        } catch (error) {
+          if (error instanceof AttachAfterCreateError) {
+            created = true
+            setSetupStep('pick')
+          }
+          throw error
+        }
+      },
       backToEmpty,
     )
   }
@@ -312,7 +345,27 @@ const AccessTab = React.memo((): React.JSX.Element | null => {
               onAttach: () => setSetupStep('pick'),
               onCreate: () => setSetupStep('create'),
             }
-    return <ManifestSetup data={setup} locked={locked} />
+    // Controllers from the access list keep their access without a manifest:
+    // show them, read-only, under the setup
+    return (
+      <ManifestSetup data={setup} locked={locked}>
+        {!!controllers?.length && (
+          <ControllerList
+            rows={
+              rows &&
+              accessRows(rows, {
+                viewerId,
+                role,
+                onRemove: remove,
+                canRemove: () => false,
+              })
+            }
+            loading={isLoading}
+            locked={locked}
+          />
+        )}
+      </ManifestSetup>
+    )
   }
 
   return (
@@ -321,7 +374,7 @@ const AccessTab = React.memo((): React.JSX.Element | null => {
         attached ? (
           <ManifestBar
             name={attached.name}
-            count={rows?.length ?? attached.controllers}
+            count={attached.controllers}
             assemblyName={entity.metadata?.name || 'this Assembly'}
             locked={locked}
             confirming={confirmingDetach}
@@ -331,7 +384,10 @@ const AccessTab = React.memo((): React.JSX.Element | null => {
           />
         ) : undefined
       }
-      rows={rows && accessRows(rows, { viewerId, role, onRemove: remove })}
+      rows={
+        rows &&
+        accessRows(rows, { viewerId, role, onRemove: remove, canRemove })
+      }
       loading={isLoading}
       locked={locked}
       add={

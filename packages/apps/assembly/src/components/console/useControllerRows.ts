@@ -99,11 +99,15 @@ export function useControllerRows(enabled: boolean): {
   /** The character directory, once loaded */
   characters: CharacterSummary[] | undefined
   isLoading: boolean
-  /** The character directory's load error, if any */
+  /** The character directory's or manifest's load error, if any */
   error: Error | null
 } {
   const { entityOwner } = useSmartObject()
-  const { controllers, isLoading: controllersLoading } = useEntityControllers()
+  const {
+    controllers,
+    isLoading: controllersLoading,
+    error: manifestError,
+  } = useEntityControllers()
   const directory = useCharacterDirectory({ enabled })
 
   return useMemo(
@@ -111,7 +115,7 @@ export function useControllerRows(enabled: boolean): {
       ...buildControllerRows(controllers, entityOwner, directory.data),
       characters: directory.data,
       isLoading: directory.isLoading || controllersLoading,
-      error: directory.error,
+      error: directory.error ?? manifestError,
     }),
     [
       controllers,
@@ -120,6 +124,7 @@ export function useControllerRows(enabled: boolean): {
       directory.data,
       directory.isLoading,
       directory.error,
+      manifestError,
     ],
   )
 }

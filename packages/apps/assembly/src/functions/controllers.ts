@@ -14,9 +14,6 @@ import { sendSponsoredAction } from './sponsoredAssembly'
  * manifest's cap, so only its author can edit it.
  */
 
-/** What the gateway takes in one call; larger edits are split. */
-export const MAX_CHARACTERS_PER_CALL = 12
-
 /** What adding or removing a controller needs. */
 export interface ControllerTransaction {
   /** The Assembly's attached manifest */
@@ -26,7 +23,10 @@ export interface ControllerTransaction {
   sendSponsoredTransaction: SendSponsoredTransactionFn
 }
 
-/** The in-game id as the number the wallet signs for. */
+/**
+ * The in-game id as the number the wallet signs for. The wallet action takes
+ * a JS number, so an id above Number.MAX_SAFE_INTEGER can't be signed for.
+ */
 function characterNumber(keyId: string): number {
   const id = Number(keyId)
   if (!Number.isSafeInteger(id) || id <= 0) {

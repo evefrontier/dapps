@@ -78,6 +78,21 @@ const publish = () => {
 /** The current store; a new object whenever anything changes. */
 export const getManifestSnapshot = (): ManifestSnapshot => snapshot
 
+let scope: string | null = null
+
+/**
+ * Keys the store to the connected wallet and tenant: the manifests of one
+ * are not the other's, so a change of either empties the store.
+ */
+export function scopeManifests(key: string | null): void {
+  if (key === scope) return
+  scope = key
+  if (manifests.length) {
+    manifests = []
+    publish()
+  }
+}
+
 /** Test hook: empties the store. */
 export function resetManifests(): void {
   manifests = []
@@ -227,10 +242,22 @@ export async function detachManifest({
   return output
 }
 
+/** The manifest was created but attaching it failed. */
+export class AttachAfterCreateError extends Error {
+  constructor(
+    readonly manifestId: string,
+    readonly cause: unknown,
+  ) {
+    super(cause instanceof Error ? cause.message : String(cause))
+    this.name = 'AttachAfterCreateError'
+  }
+}
+
 /**
  * CREATE AND ATTACH: two transactions, since the new manifest's id is only
  * known from the create transaction's event. Resolves with the attach. If the
- * attach fails, the manifest still exists and shows in the Attach list.
+ * attach fails, the manifest still exists and shows in the Attach list, and
+ * the error is an {@link AttachAfterCreateError}.
  */
 export async function createAndAttachManifest({
   entity,
@@ -243,7 +270,15 @@ export async function createAndAttachManifest({
     name,
     sendSponsoredTransaction,
   })
-  return attachManifest({ entity, manifestId, sendSponsoredTransaction })
+  try {
+    return await attachManifest({
+      entity,
+      manifestId,
+      sendSponsoredTransaction,
+    })
+  } catch (error) {
+    throw new AttachAfterCreateError(manifestId, error)
+  }
 }
 
 // ---------------------------------------------------------------------------

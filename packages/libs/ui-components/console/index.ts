@@ -1,6 +1,7 @@
 export {
   type AddControllerForm,
   type CandidateData,
+  ControllerList,
   type ControllerRowData,
   default as AccessView,
 } from './AccessView'

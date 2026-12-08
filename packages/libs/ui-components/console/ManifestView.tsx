@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { type ReactNode, useEffect, useRef } from 'react'
 
 /** One of the shell's manifests, in the Attach list. */
 export interface ManifestOption {
@@ -49,10 +49,13 @@ const countNote = (count: number | null) =>
 export const ManifestSetup = ({
   data,
   locked,
+  children,
 }: {
   data: ManifestSetupData
   /** True while a transaction is being sent or is in flight. */
   locked: boolean
+  /** Shown under the setup: the controllers the Assembly already has. */
+  children?: ReactNode
 }) => {
   const input = useRef<HTMLInputElement>(null)
   const creating = data.step === 'create'
@@ -198,6 +201,8 @@ export const ManifestSetup = ({
             </div>
           </form>
         )}
+
+        {children}
       </div>
     </div>
   )

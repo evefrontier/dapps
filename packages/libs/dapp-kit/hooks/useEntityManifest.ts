@@ -4,7 +4,7 @@ import {
   useQueryClient,
 } from '@tanstack/react-query'
 import { useCallback } from 'react'
-import { useEntitySubscription } from '../providers/smartObject/useEntitySubscription'
+import { useSharedEntitySubscription } from '../providers/smartObject/useSharedEntitySubscription'
 import type { EntityManifest } from '../types'
 import { backstopInterval } from '../utils/constants'
 import { fetchManifest } from '../utils/entity'
@@ -25,7 +25,7 @@ export const ENTITY_MANIFEST_QUERY_KEY = 'entityManifest'
  * is kept up to date by the provider's `updateTransport`: with
  * `subscription` (the default), by the manifest's own events
  * (`CharactersAdded`, `CharactersRemoved`, …) over the GraphQL subscription,
- * with slow polling as a backstop; with `polling`, or once the subscription
+ * with slow polling as a backstop (one stream is shared by every caller); with `polling`, or once the subscription
  * has failed, by polling.
  *
  * @category Hooks - Access
@@ -47,7 +47,7 @@ export function useEntityManifest(): UseQueryResult<
       }),
     [queryClient, manifestId],
   )
-  const subscriptionStatus = useEntitySubscription({
+  const subscriptionStatus = useSharedEntitySubscription({
     transport: updateTransport,
     entityId: manifestId,
     tenant: tenant || undefined,

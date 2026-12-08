@@ -36,7 +36,11 @@ export function useEntityRole(options: { characterId?: string | null } = {}): {
   const { entityOwner } = useSmartObject()
   const { currentAccount } = useConnection()
   const walletAddress = currentAccount?.address ?? null
-  const { controllers, isLoading: controllersLoading } = useEntityControllers()
+  const {
+    controllers,
+    isLoading: controllersLoading,
+    error: controllersError,
+  } = useEntityControllers()
   const knownCharacterId = options.characterId ?? null
 
   const needsDirectory = needsCharacterDirectory({
@@ -49,7 +53,9 @@ export function useEntityRole(options: { characterId?: string | null } = {}): {
 
   return useMemo(() => {
     const isLoading =
-      controllersLoading || (needsDirectory && directory.isLoading)
+      controllersLoading ||
+      !!controllersError ||
+      (needsDirectory && directory.isLoading)
 
     if (knownCharacterId) {
       return {
@@ -106,6 +112,7 @@ export function useEntityRole(options: { characterId?: string | null } = {}): {
     directory.data,
     directory.isLoading,
     controllersLoading,
+    controllersError,
     walletAddress,
     entityOwner,
     controllers,

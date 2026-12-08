@@ -1,13 +1,15 @@
 import {
   type EntityManifest,
+  useConnection,
   useEntityManifest,
   useSmartObject,
 } from '@evefrontier/dapp-kit'
-import { useMemo, useSyncExternalStore } from 'react'
+import { useEffect, useMemo, useSyncExternalStore } from 'react'
 
 import {
   getManifestSnapshot,
   type Manifest,
+  scopeManifests,
   subscribeManifests,
 } from '../../functions/manifests'
 
@@ -34,7 +36,12 @@ export function useManifests(): {
   owned: Manifest[]
   attached: Manifest | null
 } {
-  const { entity } = useSmartObject()
+  const { entity, tenant } = useSmartObject()
+  const { currentAccount } = useConnection()
+  const address = currentAccount?.address ?? null
+  useEffect(() => {
+    scopeManifests(address ? `${address}:${tenant ?? ''}` : null)
+  }, [address, tenant])
   const { data } = useEntityManifest()
   const snapshot = useSyncExternalStore(subscribeManifests, getManifestSnapshot)
   const manifestId = entity?.manifestId ?? null

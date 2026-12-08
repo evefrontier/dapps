@@ -4,6 +4,7 @@ import {
   type UseMutationResult,
   useMutation,
 } from '@tanstack/react-query'
+import { SponsoredTransactionActions } from '../types/sponsoredTransaction'
 import { createLogger } from '../utils'
 import {
   getSponsoredTransactionFeature,
@@ -173,18 +174,26 @@ function getSponsoredSigner(
   return signSponsoredTransaction
 }
 
+/** Actions that act on a manifest, not an entity, so carry no `entityId`. */
+const NO_ENTITY_ACTIONS: ReadonlySet<unknown> = new Set([
+  SponsoredTransactionActions.MANIFEST_CREATE,
+  SponsoredTransactionActions.MANIFEST_ADD_CHARACTERS,
+  SponsoredTransactionActions.MANIFEST_REMOVE_CHARACTERS,
+])
+
 /** Strips hook-only fields (account, tenant) and returns the wire payload. */
 function buildSponsoredPayload(
   args: UseSponsoredTransactionArgs,
 ): SponsoredTransactionInput {
   const { account: _account, tenant: _tenant, ...payload } = args
   // Create and the character changes on a manifest have no entity
+  const entityId = (payload as { entityId?: unknown }).entityId
   if (
-    'entityId' in payload &&
-    (typeof payload.entityId !== 'string' || !/^\d+$/.test(payload.entityId))
+    !NO_ENTITY_ACTIONS.has(payload.txAction) &&
+    (typeof entityId !== 'string' || !/^\d+$/.test(entityId))
   ) {
     throw new Error(
-      `entityId must be a uint64 decimal string; got "${String(payload.entityId)}"`,
+      `entityId must be a uint64 decimal string; got "${String(entityId)}"`,
     )
   }
   return payload as SponsoredTransactionInput

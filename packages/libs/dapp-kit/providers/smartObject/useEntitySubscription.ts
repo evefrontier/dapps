@@ -14,6 +14,68 @@ import { createLogger } from '../../utils/logger'
 const log = createLogger()
 
 /**
+ * Opens one GraphQL subscription for an object's events and refetches when
+ * one names it. Reports its status; once it is `live` it also refetches, to
+ * catch up on anything between the initial fetch and the connection.
+ *
+ * @returns Stops the subscription
+ */
+export function connectEntitySubscription({
+  tenant,
+  entityId,
+  listEventTypes,
+  isTargetEvent,
+  refetch,
+  onStatus,
+}: {
+  tenant: string | undefined
+  entityId: string
+  listEventTypes: (tenant?: string) => string[]
+  isTargetEvent?:
+    | ((event: StreamEvent, entityId: string) => boolean)
+    | undefined
+  refetch: () => Promise<void>
+  onStatus: (status: SubscriptionStatus) => void
+}): () => void {
+  let eventTypes: string[]
+  try {
+    eventTypes = listEventTypes(tenant)
+  } catch (error) {
+    log.warn(
+      '[DappKit] No world packages to subscribe to; falling back to polling',
+      error,
+    )
+    onStatus('failed')
+    return () => {}
+  }
+
+  let subscription: ReturnType<typeof startEntitySubscription> | null = null
+  const client = createGraphqlSseEventStreamClient({
+    url: getSuiGraphqlSubscriptionEndpoint(),
+    authToken: getGraphqlSubscriptionAuthToken(),
+    onUnsupported: (error) => subscription?.fail(error),
+  })
+  subscription = startEntitySubscription({
+    client,
+    eventTypes,
+    entityId,
+    ...(isTargetEvent && {
+      isTargetEvent: (event: StreamEvent) => isTargetEvent(event, entityId),
+    }),
+    refetch,
+    onStatus: (s) => {
+      onStatus(s)
+      if (s === 'live') refetch()
+    },
+  })
+
+  return () => {
+    subscription?.stop()
+    client.dispose()
+  }
+}
+
+/**
  * Subscribes to the selected entity's inventory and power events (or, with
  * `listEventTypes` and `isTargetEvent`, another object's events, such as a
  * manifest's) over the GraphQL subscription endpoint and refetches when one
@@ -53,45 +115,16 @@ export function useEntitySubscription({
       return
     }
 
-    let eventTypes: string[]
-    try {
-      eventTypes = listRef.current(tenant)
-    } catch (error) {
-      log.warn(
-        '[DappKit] No world packages to subscribe to; falling back to polling',
-        error,
-      )
-      setStatus('failed')
-      return
-    }
-
-    let subscription: ReturnType<typeof startEntitySubscription> | null = null
-    const client = createGraphqlSseEventStreamClient({
-      url: getSuiGraphqlSubscriptionEndpoint(),
-      authToken: getGraphqlSubscriptionAuthToken(),
-      onUnsupported: (error) => subscription?.fail(error),
-    })
-    subscription = startEntitySubscription({
-      client,
-      eventTypes,
+    return connectEntitySubscription({
+      tenant,
       entityId,
-      ...(targetRef.current && {
-        isTargetEvent: (event: StreamEvent) =>
-          targetRef.current?.(event, entityId) ?? false,
-      }),
+      listEventTypes: (t) => listRef.current(t),
+      isTargetEvent: targetRef.current
+        ? (event, id) => targetRef.current?.(event, id) ?? false
+        : undefined,
       refetch: () => refetchRef.current(),
-      onStatus: (s) => {
-        setStatus(s)
-        // Catch up on any transactions that arrived between the initial fetch
-        // and the subscription connecting.
-        if (s === 'live') refetchRef.current()
-      },
+      onStatus: setStatus,
     })
-
-    return () => {
-      subscription?.stop()
-      client.dispose()
-    }
   }, [transport, entityId, tenant])
 
   return status

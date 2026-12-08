@@ -11,10 +11,13 @@ import { useSmartObject } from './useSmartObject'
  *   - `controllers` - Character ids, or null when the entity has neither an
  *     access list nor a manifest
  *   - `isLoading` - True while an attached manifest is still loading
+ *   - `error` - The manifest's load error; `controllers` then lacks its
+ *     characters and must not be trusted to be complete
  */
 export function useEntityControllers(): {
   controllers: string[] | null
   isLoading: boolean
+  error: Error | null
 } {
   const { entity } = useSmartObject()
   const manifest = useEntityManifest()
@@ -23,10 +26,19 @@ export function useEntityControllers(): {
 
   return useMemo(() => {
     const isLoading = !!entity?.manifestId && manifest.isLoading
-    if (!accessList && !onManifest) return { controllers: null, isLoading }
+    const error = entity?.manifestId ? manifest.error : null
+    if (!accessList && !onManifest)
+      return { controllers: null, isLoading, error }
     return {
       controllers: [...new Set([...(accessList ?? []), ...(onManifest ?? [])])],
       isLoading,
+      error,
     }
-  }, [entity?.manifestId, manifest.isLoading, accessList, onManifest])
+  }, [
+    entity?.manifestId,
+    manifest.isLoading,
+    manifest.error,
+    accessList,
+    onManifest,
+  ])
 }
