@@ -16,11 +16,11 @@ import { sendEntityAction } from './sponsoredAssembly'
  * doesn't own the Assembly, or is neither the manifest's author nor on it,
  * and 409 when the manifest is already attached.
  *
- * What the console knows about manifests is kept here, in this session only:
- * there is no read route yet for a wallet's manifests or for the one attached
- * to an Assembly. So after a reload an attached Assembly shows as having
- * none, and only manifests created since then can be attached. Swap
- * {@link getManifestSnapshot} for the reads when they exist.
+ * Which manifest is attached is read from the Assembly's Policy on-chain
+ * (`EntityData.manifestId`). What the console knows about the rest is kept
+ * here, in this session only: there is no read route yet for a wallet's
+ * manifests, so after a reload only manifests created since then can be
+ * attached. Swap {@link getManifestSnapshot} for that read when it exists.
  */
 
 /** A manifest the console knows of. */
@@ -52,8 +52,6 @@ export function validateManifestName(name: string): string | null {
 // ---------------------------------------------------------------------------
 
 let manifests: Manifest[] = []
-/** Assembly id → id of its main manifest */
-let attached: Record<string, string> = {}
 const listeners = new Set<() => void>()
 
 /** For `useSyncExternalStore`. */
@@ -66,12 +64,11 @@ export function subscribeManifests(listener: () => void): () => void {
 
 export interface ManifestSnapshot {
   manifests: Manifest[]
-  attached: Record<string, string>
 }
 
-let snapshot: ManifestSnapshot = { manifests, attached }
+let snapshot: ManifestSnapshot = { manifests }
 const publish = () => {
-  snapshot = { manifests, attached }
+  snapshot = { manifests }
   for (const listener of listeners) listener()
 }
 
@@ -81,7 +78,6 @@ export const getManifestSnapshot = (): ManifestSnapshot => snapshot
 /** Test hook: empties the store. */
 export function resetManifests(): void {
   manifests = []
-  attached = {}
   publish()
 }
 
@@ -197,7 +193,8 @@ export async function createManifest({
   return { ...output, manifestId }
 }
 
-/** ATTACH MANIFEST: makes it the Assembly's main manifest, replacing any. */
+/** ATTACH MANIFEST: makes it the Assembly's main manifest, replacing any.
+ * The Policy on-chain now names it; the caller refetches the entity. */
 export async function attachManifest({
   entity,
   manifestId,
@@ -211,8 +208,6 @@ export async function attachManifest({
     entity,
     sendSponsoredTransaction,
   })
-  attached = { ...attached, [entity.key.id]: manifestId }
-  publish()
   return output
 }
 
@@ -226,9 +221,6 @@ export async function detachManifest({
     entity,
     sendSponsoredTransaction,
   })
-  const { [entity.key.id]: _detached, ...rest } = attached
-  attached = rest
-  publish()
   return output
 }
 

@@ -90,6 +90,7 @@ function entity(overrides: Partial<EntityData> = {}): EntityData {
       { componentId: '1000000000011', name: null, typeId: '95352' },
     ],
     controllers: null,
+    manifestId: null,
     components: [
       {
         id: '1000000000050',

@@ -4,6 +4,7 @@ import {
   findCharacterByWallet,
   sameAddress,
   useCharacterDirectory,
+  useEntityControllers,
   useSmartObject,
 } from '@evefrontier/dapp-kit'
 import { useMemo } from 'react'
@@ -23,16 +24,16 @@ export interface ControllerRow {
 
 /**
  * The Controllers list as the console shows it: every character on the
- * entity's access list, in on-chain order, plus the shell. The shell is always
- * a controller; when the access list doesn't hold its character (or the entity
- * has no access list yet), its row is added at the end. The shell's row is
+ * entity's controllers (its access list and attached manifest), plus the shell. The shell is always
+ * a controller; when the list doesn't hold its character (or the entity has
+ * no controllers yet), its row is added at the end. The shell's row is
  * never removable.
  *
  * When a wallet holds the cap, its character is found in the directory, so
  * until the directory loads (or if it fails) any row could be the shell's:
  * the list is unknown rather than one that would offer to remove the shell.
  *
- * @param controllers - The entity's access list (character ids)
+ * @param controllers - The entity's controllers (character ids)
  * @param owner - Who holds the entity's AccessCap
  * @param characters - The character directory; undefined until it loads
  * @returns
@@ -101,16 +102,24 @@ export function useControllerRows(enabled: boolean): {
   /** The character directory's load error, if any */
   error: Error | null
 } {
-  const { entity, entityOwner } = useSmartObject()
+  const { entityOwner } = useSmartObject()
+  const { controllers, isLoading: controllersLoading } = useEntityControllers()
   const directory = useCharacterDirectory({ enabled })
 
   return useMemo(
     () => ({
-      ...buildControllerRows(entity?.controllers, entityOwner, directory.data),
+      ...buildControllerRows(controllers, entityOwner, directory.data),
       characters: directory.data,
-      isLoading: directory.isLoading,
+      isLoading: directory.isLoading || controllersLoading,
       error: directory.error,
     }),
-    [entity, entityOwner, directory.data, directory.isLoading, directory.error],
+    [
+      controllers,
+      controllersLoading,
+      entityOwner,
+      directory.data,
+      directory.isLoading,
+      directory.error,
+    ],
   )
 }

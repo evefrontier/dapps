@@ -4,6 +4,7 @@ import {
   useSmartObject,
   useSponsoredTransaction,
 } from '@evefrontier/dapp-kit'
+import { useQueryClient } from '@tanstack/react-query'
 import { useToast } from './ToastContext'
 import { type ActionLabels, performAction } from './toastModel'
 
@@ -32,6 +33,7 @@ export function useSponsoredAction(): {
   pending: boolean
 } {
   const { refetch } = useSmartObject()
+  const queryClient = useQueryClient()
   const { show, pending, lock, unlock } = useToast()
   const { mutateAsync: sendSponsoredTransaction } = useSponsoredTransaction()
 
@@ -48,7 +50,14 @@ export function useSponsoredAction(): {
         labels,
         send: () => send(sendSponsoredTransaction),
         show,
-        refetch,
+        // A manifest is shared, so an edit to its list doesn't change the
+        // entity's version: read it again as well
+        refetch: async () => {
+          await Promise.all([
+            refetch(),
+            queryClient.invalidateQueries({ queryKey: ['entityManifest'] }),
+          ])
+        },
       })
       if (sent) onSent?.()
     } finally {

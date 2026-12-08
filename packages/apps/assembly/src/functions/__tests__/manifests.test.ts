@@ -114,7 +114,6 @@ describe('manifest transactions', () => {
     expect(getManifestSnapshot().manifests).toEqual([
       { id: MANIFEST, name: 'Ridge crew', controllers: 0 },
     ])
-    expect(getManifestSnapshot().attached).toEqual({})
   })
 
   it('does not send an unusable name', async () => {
@@ -137,10 +136,9 @@ describe('manifest transactions', () => {
       entityId: '77',
       manifestId: MANIFEST,
     })
-    expect(getManifestSnapshot().attached).toEqual({ '77': MANIFEST })
   })
 
-  it('leaves the store alone when the attach is rejected', async () => {
+  it('rethrows a rejected attach', async () => {
     const send = vi.fn().mockRejectedValue(new Error('409'))
     await expect(
       attachManifest({
@@ -149,7 +147,6 @@ describe('manifest transactions', () => {
         sendSponsoredTransaction: send,
       }),
     ).rejects.toThrow('409')
-    expect(getManifestSnapshot().attached).toEqual({})
   })
 
   it('detaches and keeps the manifest', async () => {
@@ -169,7 +166,6 @@ describe('manifest transactions', () => {
       txAction: 'manifest-detach',
       entityId: '77',
     })
-    expect(getManifestSnapshot().attached).toEqual({})
     expect(getManifestSnapshot().manifests).toHaveLength(1)
   })
 
@@ -191,6 +187,5 @@ describe('manifest transactions', () => {
       entityId: '77',
       manifestId: MANIFEST,
     })
-    expect(getManifestSnapshot().attached['77']).toBe(MANIFEST)
   })
 })

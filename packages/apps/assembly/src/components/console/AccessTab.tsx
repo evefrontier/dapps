@@ -7,6 +7,7 @@ import {
   resolveNewController,
   sameAddress,
   useCharacterSearch,
+  useEntityControllers,
   useSmartObject,
 } from '@evefrontier/dapp-kit'
 import {
@@ -76,7 +77,8 @@ const AccessTab = React.memo((): React.JSX.Element | null => {
   const [addError, setAddError] = useState<string | null>(null)
   const [picked, setPicked] = useState<CharacterSummary | null>(null)
 
-  const { owned, attached } = useManifests(entity?.key.id)
+  const { owned, attached } = useManifests()
+  const { controllers } = useEntityControllers()
   const [setupStep, setSetupStep] = useState<'empty' | 'pick' | 'create'>(
     'empty',
   )
@@ -101,7 +103,6 @@ const AccessTab = React.memo((): React.JSX.Element | null => {
   if (!entity || !canManage) return null
 
   const locked = pending || entity.inFlight
-  const controllers = entity.controllers
 
   function closeAdd() {
     setAddOpen(false)
@@ -111,6 +112,7 @@ const AccessTab = React.memo((): React.JSX.Element | null => {
   }
 
   const add = (character: CharacterSummary) => {
+    if (!attached) return
     const name = character.name || abbreviateAddress(character.characterId)
     return run(
       {
@@ -120,24 +122,33 @@ const AccessTab = React.memo((): React.JSX.Element | null => {
       },
       (sendSponsoredTransaction) =>
         addController({
-          entity,
-          characterId: character.characterId,
+          manifestId: attached.id,
+          keyId: character.keyId,
           sendSponsoredTransaction,
         }),
       closeAdd,
     )
   }
 
-  const remove = (characterId: string, label: string) =>
-    run(
+  const remove = (characterId: string, label: string) => {
+    const keyId = characters?.find((c) =>
+      sameAddress(c.characterId, characterId),
+    )?.keyId
+    if (!attached || !keyId) return
+    return run(
       {
         sending: `Removing ${label}`,
         done: `${label} removed from controllers`,
         failed: `Couldn't remove ${label}`,
       },
       (sendSponsoredTransaction) =>
-        removeController({ entity, characterId, sendSponsoredTransaction }),
+        removeController({
+          manifestId: attached.id,
+          keyId,
+          sendSponsoredTransaction,
+        }),
     )
+  }
 
   function backToEmpty() {
     setSetupStep('empty')

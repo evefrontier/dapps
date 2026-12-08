@@ -34,10 +34,21 @@ export const sendEntityAction = async ({
   entity: EntityData
   sendSponsoredTransaction: SendSponsoredTransactionFn
 }): Promise<SponsoredTransactionOutput> => {
-  const payload = {
-    ...action,
-    entityId: entity.key.id,
-  } as SponsoredTransactionInput
+  return sendSponsoredAction(
+    { ...action, entityId: entity.key.id } as SponsoredTransactionInput,
+    sendSponsoredTransaction,
+  )
+}
+
+/**
+ * Sends one sponsored action, logging the attempt and its result, and
+ * rethrowing a failure for the caller to report. For actions that don't act
+ * on an entity (they name a manifest instead).
+ */
+export const sendSponsoredAction = async (
+  payload: SponsoredTransactionInput,
+  sendSponsoredTransaction: SendSponsoredTransactionFn,
+): Promise<SponsoredTransactionOutput> => {
   log.info(`${payload.txAction}: sending sponsored transaction`, payload)
   try {
     const result = await sendSponsoredTransaction(payload)
