@@ -118,6 +118,32 @@ describe('startEntitySubscription', () => {
     expect(refetch).not.toHaveBeenCalled()
   })
 
+  it('can follow another kind of object by its own event test', async () => {
+    const mock = createMockClient()
+    const refetch = vi.fn(async () => {})
+    startEntitySubscription({
+      client: mock.client,
+      eventTypes: [`${POWER}::manifest::CharactersAdded`],
+      entityId: '0xman',
+      isTargetEvent: (event) =>
+        (event.parsedJson as { manifest_id?: string }).manifest_id === '0xman',
+      refetch,
+      onStatus: () => {},
+      refetchDelaysMs: [250],
+    })
+    mock.connect()
+    mock.deliver(`${POWER}::manifest::CharactersAdded`, { manifest_id: '0x9' })
+    await vi.advanceTimersByTimeAsync(1_000)
+    expect(refetch).not.toHaveBeenCalled()
+    mock.deliver(
+      `${POWER}::manifest::CharactersAdded`,
+      { manifest_id: '0xman' },
+      'tx2',
+    )
+    await vi.advanceTimersByTimeAsync(250)
+    expect(refetch).toHaveBeenCalledTimes(1)
+  })
+
   it('refetches once right away after a reconnect', () => {
     const { mock, refetch } = start()
     mock.connect()

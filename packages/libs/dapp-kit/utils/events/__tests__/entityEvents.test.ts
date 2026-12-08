@@ -4,6 +4,9 @@ import {
   entityEventMatcher,
   entityEventTypes,
   isEventForEntity,
+  isEventForManifest,
+  MANIFEST_EVENT_NAMES,
+  manifestEventTypes,
 } from '../entityEvents'
 import { deriveEventFilters, type StreamEvent } from '../graphqlEventStream'
 
@@ -117,5 +120,53 @@ describe('isEventForEntity', () => {
         ENTITY,
       ),
     ).toBe(false)
+  })
+})
+
+describe('manifestEventTypes', () => {
+  const CORE = `0x${'4'.repeat(64)}`
+  const types = manifestEventTypes(undefined, () => CORE)
+
+  it('names the manifest edit events under the core package', () => {
+    expect(types).toEqual(MANIFEST_EVENT_NAMES.map((n) => `${CORE}::${n}`))
+    expect(types).toContain(`${CORE}::manifest::CharactersAdded`)
+    expect(types).toContain(`${CORE}::manifest::CharactersRemoved`)
+  })
+
+  it('needs one subscription, narrowed to the manifest module', () => {
+    expect(deriveEventFilters(types)).toEqual([{ type: `${CORE}::manifest` }])
+  })
+
+  it('passes the tenant to the package resolver', () => {
+    const seen: (string | undefined)[] = []
+    manifestEventTypes('stillness', (_pkg, tenant) => {
+      seen.push(tenant)
+      return CORE
+    })
+    expect(seen).toEqual(['stillness'])
+  })
+})
+
+describe('isEventForManifest', () => {
+  const MANIFEST = `0x${'ab'.repeat(32)}`
+  const added = (json: Record<string, unknown>) =>
+    event(`0x4::manifest::CharactersAdded`, json)
+
+  it("matches the manifest's own events, however the id is padded or cased", () => {
+    expect(isEventForManifest(added({ manifest_id: MANIFEST }), MANIFEST)).toBe(
+      true,
+    )
+    expect(isEventForManifest(added({ manifest_id: '0x0ABC' }), '0xabc')).toBe(
+      true,
+    )
+  })
+
+  it("ignores other manifests' events and events without a manifest", () => {
+    expect(isEventForManifest(added({ manifest_id: '0x9' }), MANIFEST)).toBe(
+      false,
+    )
+    expect(isEventForManifest(added({ entity_id: MANIFEST }), MANIFEST)).toBe(
+      false,
+    )
   })
 })

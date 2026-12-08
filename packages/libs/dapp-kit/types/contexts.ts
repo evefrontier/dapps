@@ -1,4 +1,5 @@
 import type { WalletAccount } from '@mysten/wallet-standard'
+import type { UpdateTransport } from '../utils/constants'
 import type { EntityData, EntityOwner } from './entity'
 import { type DetailedSmartCharacterResponse, Severity } from './types'
 
@@ -35,6 +36,8 @@ export interface SmartObjectContextType {
   loading: boolean
   error: string | null
   refetch: () => Promise<void>
+  /** How the entity (and what hangs off it, such as its manifest) is kept up to date */
+  updateTransport: UpdateTransport
 }
 
 export interface NotifySuccess {

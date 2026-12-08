@@ -62,8 +62,10 @@ function createMockClient() {
 }
 
 describe('deriveEventFilters', () => {
-  it('returns one filter per distinct package', () => {
-    expect(deriveEventFilters(EVENT_TYPES)).toEqual([{ type: PACKAGE_ID }])
+  it('narrows a package whose events are all in one module to that module', () => {
+    expect(deriveEventFilters(EVENT_TYPES)).toEqual([
+      { type: `${PACKAGE_ID}::inventory` },
+    ])
   })
 
   it('dedupes packages across many event types', () => {
@@ -72,7 +74,10 @@ describe('deriveEventFilters', () => {
       `${PACKAGE_ID}::fuel::FuelEvent`,
       `${OTHER_PACKAGE_ID}::status::StatusChangedEvent`,
     ])
-    expect(filters).toEqual([{ type: PACKAGE_ID }, { type: OTHER_PACKAGE_ID }])
+    expect(filters).toEqual([
+      { type: PACKAGE_ID },
+      { type: `${OTHER_PACKAGE_ID}::status` },
+    ])
   })
 })
 
@@ -152,8 +157,8 @@ describe('createGraphqlEventStream', () => {
     })
     expect(mock.subs).toHaveLength(2)
     expect(mock.subs.map((s) => s.payload.variables['filter'])).toEqual([
-      { type: PACKAGE_ID },
-      { type: OTHER_PACKAGE_ID },
+      { type: `${PACKAGE_ID}::inventory` },
+      { type: `${OTHER_PACKAGE_ID}::fuel` },
     ])
   })
 

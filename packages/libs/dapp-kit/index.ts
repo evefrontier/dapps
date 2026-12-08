@@ -16,6 +16,7 @@ export type {
 // Hooks
 // Hook error types and sponsored transaction types
 export {
+  ENTITY_MANIFEST_QUERY_KEY,
   useCharacterDirectory,
   useCharacterSearch,
   useConnection,

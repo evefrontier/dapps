@@ -1,15 +1,32 @@
-import { type UseQueryResult, useQuery } from '@tanstack/react-query'
+import {
+  type UseQueryResult,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query'
+import { useCallback } from 'react'
+import { useEntitySubscription } from '../providers/smartObject/useEntitySubscription'
 import type { EntityManifest } from '../types'
+import { backstopInterval } from '../utils/constants'
 import { fetchManifest } from '../utils/entity'
+import {
+  isEventForManifest,
+  manifestEventTypes,
+} from '../utils/events/entityEvents'
 import { useSmartObject } from './useSmartObject'
 
-const MANIFEST_REFETCH_MS = 15_000
+/** Prefix of every manifest query key, for invalidating or updating them. */
+export const ENTITY_MANIFEST_QUERY_KEY = 'entityManifest'
 
 /**
  * Hook for the manifest attached to the selected entity (its Policy's
- * `manifest`): the name and every character on it. A manifest is shared, so
- * its list can change while the entity does not; it is read again every 15
- * seconds and whenever the entity is refetched.
+ * `manifest`): the name and every character on it.
+ *
+ * A manifest is shared, so its list can change while the entity does not. It
+ * is kept up to date by the provider's `updateTransport`: with
+ * `subscription` (the default), by the manifest's own events
+ * (`CharactersAdded`, `CharactersRemoved`, …) over the GraphQL subscription,
+ * with slow polling as a backstop; with `polling`, or once the subscription
+ * has failed, by polling.
  *
  * @category Hooks - Access
  * @returns The React Query result; `data` is null when no manifest is
@@ -19,12 +36,31 @@ export function useEntityManifest(): UseQueryResult<
   EntityManifest | null,
   Error
 > {
-  const { entity } = useSmartObject()
+  const { entity, tenant, updateTransport } = useSmartObject()
+  const queryClient = useQueryClient()
   const manifestId = entity?.manifestId ?? null
+
+  const refetchOnEvent = useCallback(
+    () =>
+      queryClient.invalidateQueries({
+        queryKey: [ENTITY_MANIFEST_QUERY_KEY, manifestId],
+      }),
+    [queryClient, manifestId],
+  )
+  const subscriptionStatus = useEntitySubscription({
+    transport: updateTransport,
+    entityId: manifestId,
+    tenant: tenant || undefined,
+    refetch: refetchOnEvent,
+    listEventTypes: manifestEventTypes,
+    isTargetEvent: isEventForManifest,
+  })
+
   return useQuery({
-    queryKey: ['entityManifest', manifestId, entity?.version],
+    queryKey: [ENTITY_MANIFEST_QUERY_KEY, manifestId],
     queryFn: () => (manifestId ? fetchManifest(manifestId) : null),
     enabled: !!manifestId,
-    refetchInterval: MANIFEST_REFETCH_MS,
+    refetchInterval:
+      backstopInterval(updateTransport, subscriptionStatus) || false,
   })
 }

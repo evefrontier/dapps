@@ -94,18 +94,28 @@ export type EventStreamClient = {
 /**
  * Distinct server-side filters to subscribe with, one per package referenced by
  * `eventTypes`. `EventFilter.type` prefix-matches, so a bare package id catches
- * every module (inventory/fuel/status) under it in a single subscription.
+ * every module (inventory/fuel/status) under it in a single subscription. When
+ * every type of a package is in one module, the filter narrows to
+ * `package::module`, so a busy package isn't streamed for a few events.
  * Exported for unit testing.
  */
 export function deriveEventFilters(
   eventTypes: readonly string[],
 ): { type: string }[] {
-  const packages = new Set<string>()
+  const modules = new Map<string, Set<string>>()
   for (const eventType of eventTypes) {
-    const packageId = eventType.split('::')[0]
-    if (packageId) packages.add(packageId)
+    const [packageId, module] = eventType.split('::')
+    if (!packageId) continue
+    const seen = modules.get(packageId) ?? new Set<string>()
+    if (module) seen.add(module)
+    modules.set(packageId, seen)
   }
-  return [...packages].map((type) => ({ type }))
+  return [...modules].map(([packageId, seen]) => {
+    const [only] = seen
+    return {
+      type: seen.size === 1 && only ? `${packageId}::${only}` : packageId,
+    }
+  })
 }
 
 function parseSequenceNumber(value: unknown): string {
