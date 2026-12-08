@@ -369,8 +369,8 @@ describe('ManifestSetup', () => {
       />,
     )
     expect(html).toContain('No manifest attached')
-    expect(html).toContain('Attach manifest')
-    expect(html).toContain('Create manifest')
+    expect(html).toContain('>Attach</button>')
+    expect(html).toContain('>Create new</button>')
   })
 
   it('gives a controller a note and no buttons', () => {
@@ -378,7 +378,7 @@ describe('ManifestSetup', () => {
       <ManifestSetup locked={false} data={{ step: 'empty' }} />,
     )
     expect(html).toContain('No manifest attached')
-    expect(html).not.toContain('Create manifest')
+    expect(html).not.toContain('Create new')
   })
 
   it('lists the shell’s manifests and where they are already attached', () => {
@@ -421,7 +421,10 @@ describe('ManifestSetup', () => {
         }}
       />,
     )
-    expect(html).toContain('Create and attach')
+    expect(html).toContain('Create manifest')
+    expect(html).toContain('attached to this assembly')
+    expect(html).toContain('two transactions')
+    expect(html).toContain('>Create</button>')
     expect(html).not.toContain('Create only')
   })
 })
@@ -429,7 +432,6 @@ describe('ManifestSetup', () => {
 describe('ManifestBar', () => {
   const bar = {
     name: 'Kestrel crew',
-    count: 3,
     assemblyName: 'Halcyon Anchor',
     locked: false,
     confirming: false,
@@ -455,7 +457,12 @@ describe('ManifestBar', () => {
     const html = renderToStaticMarkup(
       <ManifestBar {...bar} confirming onAskDetach={noop} />,
     )
-    expect(html).toContain('3 controllers lose access to Halcyon Anchor')
-    expect(html).toContain('manifest is kept')
+    expect(html).toContain(
+      'Controllers added through this manifest will lose access to Halcyon Anchor',
+    )
+    expect(html).toContain('manifest will be kept')
+    // Confirmed by holding, and backed out of with the ×
+    expect(html).toContain('Press and hold to continue')
+    expect(html).toContain('aria-label="Cancel"')
   })
 })

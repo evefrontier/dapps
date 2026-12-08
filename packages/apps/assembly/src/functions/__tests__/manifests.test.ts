@@ -117,7 +117,7 @@ describe('manifest transactions', () => {
     })
     expect(result.manifestId).toBe(MANIFEST)
     expect(getManifestSnapshot().manifests).toEqual([
-      { id: MANIFEST, name: 'Ridge crew', controllers: 0 },
+      { id: MANIFEST, name: 'Ridge crew', controllers: 1 },
     ])
   })
 

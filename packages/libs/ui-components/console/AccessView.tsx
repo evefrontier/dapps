@@ -130,8 +130,7 @@ const AccessView = ({
   return (
     <div className="acc" id="SmartObject-Controllers">
       <div className="stack">
-        <h3 className="ov-h">Controllers</h3>
-        {header}
+        {header ?? <h3 className="ov-h">Controllers</h3>}
 
         <ControllerList rows={rows} loading={loading} locked={locked} />
 

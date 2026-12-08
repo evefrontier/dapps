@@ -31,7 +31,10 @@ export interface Manifest {
   /** Object id */
   id: string
   name: string
-  /** Characters on it; unknown (null) for one not created in this session */
+  /**
+   * Who controls an Assembly it is attached to: its characters plus the
+   * shell, counted once. Unknown (null) until the shell is.
+   */
   controllers: number | null
 }
 
@@ -220,7 +223,8 @@ export async function createManifest({
     name: trimmed,
   })
   const manifestId = await readCreatedManifestId(output.digest)
-  manifests = [...manifests, { id: manifestId, name: trimmed, controllers: 0 }]
+  // Nothing on it yet but the shell
+  manifests = [...manifests, { id: manifestId, name: trimmed, controllers: 1 }]
   publish()
   return { ...output, manifestId }
 }

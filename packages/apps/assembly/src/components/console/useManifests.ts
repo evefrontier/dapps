@@ -2,6 +2,7 @@ import {
   type CharacterSummary,
   type EntityManifest,
   findCharactersByWallet,
+  sameAddress,
   useConnection,
   useEntityManifest,
   useMemberManifests,
@@ -18,12 +19,26 @@ import {
   subscribeManifests,
 } from '../../functions/manifests'
 
-/** The manifest as the console shows it, from what the chain says of it. */
-function fromChain(manifest: EntityManifest): Manifest {
+/**
+ * The manifest as the console shows it, from what the chain says of it.
+ * The count is the shell plus the manifest's controllers: the shell is always
+ * a controller, but is not listed on the manifest unless it was added.
+ * `shellId` is the Assembly's shell character, as the controllers list
+ * resolves it; the count is unknown (null) until it is, since the shell may
+ * or may not already be on the manifest. The wallet's other characters are
+ * ordinary controllers.
+ */
+export function fromChain(
+  manifest: EntityManifest,
+  shellId: string | null | undefined,
+): Manifest {
+  const shellListed = manifest.characters.some((id) => sameAddress(id, shellId))
   return {
     id: manifest.id,
     name: manifest.name,
-    controllers: manifest.characters.length,
+    controllers: shellId
+      ? manifest.characters.length + (shellListed ? 0 : 1)
+      : null,
   }
 }
 
@@ -38,6 +53,8 @@ function fromChain(manifest: EntityManifest): Manifest {
  *   but the shell, who alone attaches)
  * @param characters - The character directory, to find the wallet's
  *   characters; manifests listing them are found once it loads
+ * @param shellId - The Assembly's shell character, for the counts (see
+ *   {@link fromChain}); null until known
  * @returns
  *   - `owned` - The manifests the wallet can attach, or null while they first
  *     load. When a read fails, what the other reads and this session found
@@ -48,6 +65,7 @@ function fromChain(manifest: EntityManifest): Manifest {
 export function useManifests(
   enabled = true,
   characters?: CharacterSummary[],
+  shellId: string | null = null,
 ): {
   owned: Manifest[] | null
   ownedError: boolean
@@ -84,8 +102,8 @@ export function useManifests(
       ? null
       : mergeManifests(
           mergeManifests(
-            authored?.map(fromChain) ?? [],
-            listed?.map(fromChain) ?? [],
+            authored?.map((m) => fromChain(m, shellId)) ?? [],
+            listed?.map((m) => fromChain(m, shellId)) ?? [],
           ),
           snapshot.manifests,
         )
@@ -100,7 +118,7 @@ export function useManifests(
     const known = snapshot.manifests.find((m) => m.id === manifestId)
     const attached =
       data && data.id === manifestId
-        ? fromChain(data)
+        ? fromChain(data, shellId)
         : (known ?? { id: manifestId, name: 'Manifest', controllers: null })
     return { owned, ownedError, retryOwned, attached }
   }, [
@@ -110,6 +128,7 @@ export function useManifests(
     enabled,
     authored,
     listed,
+    shellId,
     ownedOnChain.isLoading,
     ownedOnChain.isError,
     listing.isLoading,
