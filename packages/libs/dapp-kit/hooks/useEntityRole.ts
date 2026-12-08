@@ -7,6 +7,7 @@ import {
 } from '../utils/role'
 import { useCharacterDirectory } from './useCharacterDirectory'
 import { useConnection } from './useConnection'
+import { useEntityControllers } from './useEntityControllers'
 import { useSmartObject } from './useSmartObject'
 
 /**
@@ -16,7 +17,8 @@ import { useSmartObject } from './useSmartObject'
  * Without `options.characterId`, the wallet's character is looked up in the
  * character directory, which is only fetched when it can change the answer: a
  * wallet is connected, it is not the shell's, and the entity has controllers
- * or its cap is parked on a character. Until it loads, the role reads
+ * or its cap is parked on a character. Controllers are the access list and
+ * the attached manifest's characters. Until they load, the role reads
  * `visitor` with `isLoading` true.
  *
  * @category Hooks - Access
@@ -31,10 +33,10 @@ export function useEntityRole(options: { characterId?: string | null } = {}): {
   characterId: string | null
   isLoading: boolean
 } {
-  const { entity, entityOwner } = useSmartObject()
+  const { entityOwner } = useSmartObject()
   const { currentAccount } = useConnection()
   const walletAddress = currentAccount?.address ?? null
-  const controllers = entity?.controllers ?? null
+  const { controllers, isLoading: controllersLoading } = useEntityControllers()
   const knownCharacterId = options.characterId ?? null
 
   const needsDirectory = needsCharacterDirectory({
@@ -46,7 +48,8 @@ export function useEntityRole(options: { characterId?: string | null } = {}): {
   const directory = useCharacterDirectory({ enabled: needsDirectory })
 
   return useMemo(() => {
-    const isLoading = needsDirectory && directory.isLoading
+    const isLoading =
+      controllersLoading || (needsDirectory && directory.isLoading)
 
     if (knownCharacterId) {
       return {
@@ -102,6 +105,7 @@ export function useEntityRole(options: { characterId?: string | null } = {}): {
     needsDirectory,
     directory.data,
     directory.isLoading,
+    controllersLoading,
     walletAddress,
     entityOwner,
     controllers,

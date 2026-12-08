@@ -1,6 +1,8 @@
 export { useCharacterDirectory } from './useCharacterDirectory'
 export { useCharacterSearch } from './useCharacterSearch'
 export { useConnection } from './useConnection'
+export { useEntityControllers } from './useEntityControllers'
+export { useEntityManifest } from './useEntityManifest'
 export { useEntityRole } from './useEntityRole'
 export { useNotification } from './useNotification'
 export { useSmartObject } from './useSmartObject'

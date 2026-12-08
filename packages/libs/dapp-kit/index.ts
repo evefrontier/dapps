@@ -19,6 +19,8 @@ export {
   useCharacterDirectory,
   useCharacterSearch,
   useConnection,
+  useEntityControllers,
+  useEntityManifest,
   useEntityRole,
   useNotification,
   useSmartObject,

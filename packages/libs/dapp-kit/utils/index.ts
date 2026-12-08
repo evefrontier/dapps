@@ -22,6 +22,7 @@ export { getDatahubGameInfo, typeNamesFrom } from './datahub'
 export {
   fetchEntity,
   fetchEntityOwner,
+  fetchManifest,
   isEntity,
   parseEntity,
   type RawEntity,

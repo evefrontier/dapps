@@ -1,6 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { RawEntity } from '../entity'
-import { fetchEntity, fetchEntityOwner, isEntity, parseEntity } from '../entity'
+import {
+  fetchEntity,
+  fetchEntityOwner,
+  fetchManifest,
+  isEntity,
+  parseEntity,
+} from '../entity'
 import { gridSummary } from '../grid'
 import testnetEntity from './fixtures/entity.testnet.json'
 
@@ -568,6 +574,21 @@ describe('parseEntity', () => {
     expect(parseEntity(raw([])).controllers).toBeNull()
   })
 
+  it('reads the attached manifest from the policy, or leaves it null', () => {
+    const policy = (manifest: unknown): RawEntity['fields'][number] => ({
+      name: { type: { repr: `${PKG}::entity::PolicyKey` }, json: {} },
+      value: {
+        type: { repr: `${PKG}::policy::Policy` },
+        json: { version: '1', open: false, manifest, rules: { contents: [] } },
+      },
+      table: null,
+    })
+
+    expect(parseEntity(raw([policy('0xman')])).manifestId).toBe('0xman')
+    expect(parseEntity(raw([policy(null)])).manifestId).toBeNull()
+    expect(parseEntity(raw([])).manifestId).toBeNull()
+  })
+
   it('keeps unknown components and reads the in-flight flag', () => {
     const entity = parseEntity(
       raw([
@@ -836,5 +857,76 @@ describe('fetchEntityOwner', () => {
     expect(owner.kind).toBe('character')
     expect(owner.walletAddress).toBeNull()
     expect(owner.character?.id).toBe('0xchar')
+  })
+})
+
+// ============================================================================
+// fetchManifest
+// ============================================================================
+
+describe('fetchManifest', () => {
+  const manifestResponse = (type = `${PKG}::manifest::Manifest`) => ({
+    data: {
+      object: {
+        address: '0xman',
+        version: 1,
+        digest: 'd',
+        asMoveObject: {
+          contents: {
+            type: { repr: type },
+            json: {
+              name: 'Kestrel',
+              characters: { id: '0xroster', size: '3' },
+              roster_version: '2',
+            },
+          },
+        },
+      },
+    },
+  })
+  const member = (id: string) => ({
+    name: { type: { repr: '0x2::object::ID' }, json: id },
+    value: { type: { repr: 'bool' }, json: true },
+  })
+
+  it('reads the name and pages in every character', async () => {
+    const fetchMock = mockGraphql({
+      GetObjectWithJson: () => manifestResponse(),
+      GetTableEntries: ({ address, after }) => {
+        expect(address).toBe('0xroster')
+        return {
+          data: {
+            address: {
+              dynamicFields:
+                after === null
+                  ? page([member('0xc1'), member('0xc2')], 'p1')
+                  : page([member('0xc3')]),
+            },
+          },
+        }
+      },
+    })
+
+    expect(await fetchManifest('0xman')).toEqual({
+      id: '0xman',
+      name: 'Kestrel',
+      characters: ['0xc1', '0xc2', '0xc3'],
+      rosterVersion: 2,
+    })
+    expect(fetchMock).toHaveBeenCalledTimes(3)
+  })
+
+  it('returns null for an object that is not a manifest', async () => {
+    mockGraphql({ GetObjectWithJson: () => manifestResponse('0x1::foo::Bar') })
+
+    expect(await fetchManifest('0xman')).toBeNull()
+  })
+
+  it('throws on GraphQL errors', async () => {
+    mockGraphql({
+      GetObjectWithJson: () => ({ errors: [{ message: 'boom' }] }),
+    })
+
+    await expect(fetchManifest('0xman')).rejects.toThrow('boom')
   })
 })

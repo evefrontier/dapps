@@ -1,4 +1,9 @@
-import { getEntity, getObjectOwner, getTableEntries } from '../graphql/client'
+import {
+  getEntity,
+  getObjectOwner,
+  getObjectWithJson,
+  getTableEntries,
+} from '../graphql/client'
 import type {
   ContentsTypeAndJson,
   DynamicFieldTableEntryNode,
@@ -14,6 +19,7 @@ import type {
   EntityGenerator,
   EntityInventory,
   EntityLayout,
+  EntityManifest,
   EntityOwner,
   EntityPowerGrid,
   EntityPowerModule,
@@ -464,6 +470,7 @@ export function parseEntity(raw: RawEntity): EntityData {
     inventories: [],
     genericModules: [],
     controllers: null,
+    manifestId: null,
     components: [],
     adminActions: [],
     ownerActions: [],
@@ -482,6 +489,11 @@ export function parseEntity(raw: RawEntity): EntityData {
       const actions = parseActions(value.json as VecMap<ActionJson>, 'owner')
       entity.ownerActions = actions.map((action) => action.name)
       entity.actions.push(...actions)
+      continue
+    }
+    if (keyType.endsWith('::entity::PolicyKey')) {
+      const manifest = (value.json as { manifest?: unknown } | null)?.manifest
+      entity.manifestId = typeof manifest === 'string' ? manifest : null
       continue
     }
     if (keyType.endsWith('::entity::InFlight')) {
@@ -588,5 +600,56 @@ export async function fetchEntityOwner(
     holder,
     walletAddress: character.identity?.owner ?? null,
     character,
+  }
+}
+
+/** GraphQL JSON of `core::manifest::Manifest` (world-contracts). */
+interface ManifestJson {
+  name: string
+  characters: { id: string }
+  roster_version: string | number
+}
+
+/**
+ * Reads a manifest: its name and every character on it, paging through the
+ * `characters` table. A manifest is a shared object, so its list can change
+ * without the entity it is attached to changing.
+ *
+ * @category Utilities - Entity
+ * @param manifestId - The manifest's object id, from {@link EntityData.manifestId}
+ * @returns The manifest, or null when there is no manifest at that id
+ * @throws If a GraphQL response has errors
+ */
+export async function fetchManifest(
+  manifestId: string,
+): Promise<EntityManifest | null> {
+  const response = await getObjectWithJson(manifestId)
+  throwOnErrors(response)
+  const contents = response.data?.object?.asMoveObject?.contents
+  if (!contents?.type.repr.endsWith('::manifest::Manifest')) return null
+  const json = contents.json as unknown as ManifestJson
+
+  const characters: string[] = []
+  let after: string | undefined
+  do {
+    const page = await getTableEntries(
+      json.characters.id,
+      after ? { after } : {},
+    )
+    throwOnErrors(page)
+    const entries = page.data?.address?.dynamicFields
+    for (const entry of entries?.nodes ?? []) {
+      characters.push(String(entry.name.json))
+    }
+    after = entries?.pageInfo.hasNextPage
+      ? (entries.pageInfo.endCursor ?? undefined)
+      : undefined
+  } while (after)
+
+  return {
+    id: manifestId,
+    name: json.name,
+    characters,
+    rosterVersion: Number(json.roster_version),
   }
 }

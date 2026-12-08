@@ -223,6 +223,8 @@ export interface EntityData {
   genericModules: EntityGenericModule[]
   /** Character ids allowed to control the entity; null when it has no access list */
   controllers: string[] | null
+  /** The manifest attached through the entity's Policy; null when none is */
+  manifestId: string | null
   /** Every installed component, including the parsed ones */
   components: EntityComponent[]
   /** Names of admin actions */
@@ -231,6 +233,22 @@ export interface EntityData {
   ownerActions: string[]
   /** Every admin and owner action with its requirements */
   actions: EntityAction[]
+}
+
+/**
+ * A manifest: a shared list of characters that Creations follow for access.
+ * Whoever holds its ManifestCap is the author and edits the list.
+ *
+ * @category Types
+ */
+export interface EntityManifest {
+  /** Object id */
+  id: string
+  name: string
+  /** Character entity ids on the manifest */
+  characters: string[]
+  /** Bumped on every removal */
+  rosterVersion: number
 }
 
 /**
