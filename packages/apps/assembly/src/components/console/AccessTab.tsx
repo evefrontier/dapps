@@ -2,6 +2,7 @@ import {
   abbreviateAddress,
   type CharacterSummary,
   canManage as canManageRole,
+  ENTITY_MANIFEST_QUERY_KEY,
   fetchManifest,
   isController,
   isFullAddress,
@@ -27,6 +28,7 @@ import {
   createAndAttachManifest,
   detachManifest,
   validateManifestName,
+  waitForCachedRoster,
   waitForRoster,
 } from '../../functions/manifests'
 import { characterCode } from './format'
@@ -44,6 +46,9 @@ const ADD_ERRORS = {
 
 const MAX_RESULTS = 8
 
+/** How long to wait for the manifest subscription's event after an edit, in ms. */
+const SUBSCRIPTION_WAIT_MS = 6_000
+
 /**
  * The Controllers list in Settings: the selected entity's controllers, in
  * on-chain order.
@@ -60,7 +65,7 @@ const MAX_RESULTS = 8
  * @returns React.JSX.Element, or null for visitors
  */
 const AccessTab = React.memo((): React.JSX.Element | null => {
-  const { entity } = useSmartObject()
+  const { entity, updateTransport } = useSmartObject()
   const { role, characterId: viewerId } = useViewRole()
   const { run, pending } = useSponsoredAction()
   const queryClient = useQueryClient()
@@ -109,11 +114,25 @@ const AccessTab = React.memo((): React.JSX.Element | null => {
   const locked = pending || entity.inFlight
 
   /**
-   * Waits until the manifest on-chain shows the edit, then puts it in the
-   * list; if it never does, falls back to a plain refetch.
+   * Waits until the list shows the edit. With the subscription transport the
+   * manifest's own event puts it there, so only that is waited for; if it
+   * doesn't arrive in time (or the transport is polling), the manifest is
+   * read until the chain shows the edit, and as a last resort refetched.
    */
   const settleRoster =
     (manifestId: string, characterId: string, present: boolean) => async () => {
+      if (
+        updateTransport === 'subscription' &&
+        (await waitForCachedRoster({
+          queryClient,
+          manifestId,
+          characterId,
+          present,
+          timeoutMs: SUBSCRIPTION_WAIT_MS,
+        }))
+      ) {
+        return
+      }
       const manifest = await waitForRoster({
         manifestId,
         characterId,
@@ -122,11 +141,13 @@ const AccessTab = React.memo((): React.JSX.Element | null => {
       })
       if (manifest) {
         queryClient.setQueriesData(
-          { queryKey: ['entityManifest', manifestId] },
+          { queryKey: [ENTITY_MANIFEST_QUERY_KEY, manifestId] },
           manifest,
         )
       } else {
-        await queryClient.invalidateQueries({ queryKey: ['entityManifest'] })
+        await queryClient.invalidateQueries({
+          queryKey: [ENTITY_MANIFEST_QUERY_KEY],
+        })
       }
     }
 

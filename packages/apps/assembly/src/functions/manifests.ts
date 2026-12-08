@@ -1,4 +1,5 @@
 import {
+  ENTITY_MANIFEST_QUERY_KEY,
   type EntityData,
   type EntityManifest,
   executeGraphQLQuery,
@@ -6,6 +7,7 @@ import {
   SponsoredTransactionActions,
   type SponsoredTransactionOutput,
 } from '@evefrontier/dapp-kit'
+import type { QueryClient } from '@tanstack/react-query'
 
 import { sendEntityAction } from './sponsoredAssembly'
 
@@ -290,4 +292,51 @@ export async function waitForRoster({
     }
   }
   return null
+}
+
+/**
+ * Waits for the manifest query's cache to show a character on (or off) the
+ * manifest, which the manifest subscription puts there when the edit's event
+ * arrives. Reads nothing itself.
+ *
+ * @returns True once the cache shows the change; false after `timeoutMs`
+ */
+export function waitForCachedRoster({
+  queryClient,
+  manifestId,
+  characterId,
+  present,
+  timeoutMs,
+}: {
+  queryClient: QueryClient
+  manifestId: string
+  characterId: string
+  present: boolean
+  timeoutMs: number
+}): Promise<boolean> {
+  const target = characterId.toLowerCase()
+  const shows = () =>
+    queryClient
+      .getQueriesData<EntityManifest | null>({
+        queryKey: [ENTITY_MANIFEST_QUERY_KEY, manifestId],
+      })
+      .some(
+        ([, manifest]) =>
+          !!manifest &&
+          manifest.characters.some((id) => id.toLowerCase() === target) ===
+            present,
+      )
+
+  return new Promise((resolve) => {
+    if (shows()) return resolve(true)
+    const finish = (result: boolean) => {
+      clearTimeout(timer)
+      unsubscribe()
+      resolve(result)
+    }
+    const unsubscribe = queryClient.getQueryCache().subscribe(() => {
+      if (shows()) finish(true)
+    })
+    const timer = setTimeout(() => finish(false), timeoutMs)
+  })
 }

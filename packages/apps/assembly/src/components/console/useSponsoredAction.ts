@@ -1,4 +1,5 @@
 import {
+  ENTITY_MANIFEST_QUERY_KEY,
   type SendSponsoredTransactionFn,
   type SponsoredTransactionOutput,
   useSmartObject,
@@ -59,7 +60,9 @@ export function useSponsoredAction(): {
           await Promise.all([
             refetch(),
             settle?.() ??
-              queryClient.invalidateQueries({ queryKey: ['entityManifest'] }),
+              queryClient.invalidateQueries({
+                queryKey: [ENTITY_MANIFEST_QUERY_KEY],
+              }),
           ])
         },
       })

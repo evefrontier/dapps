@@ -1,4 +1,5 @@
 import type { EntityData } from '@evefrontier/dapp-kit'
+import { QueryClient } from '@tanstack/react-query'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const graphql = vi.hoisted(() => vi.fn())
@@ -6,6 +7,7 @@ const graphql = vi.hoisted(() => vi.fn())
 vi.mock('@evefrontier/dapp-kit', () => ({
   createLogger: () => ({ info: vi.fn(), error: vi.fn() }),
   executeGraphQLQuery: graphql,
+  ENTITY_MANIFEST_QUERY_KEY: 'entityManifest',
   SponsoredTransactionActions: {
     MANIFEST_CREATE: 'manifest-create',
     MANIFEST_ATTACH: 'manifest-attach',
@@ -24,6 +26,7 @@ import {
   readCreatedManifestId,
   resetManifests,
   validateManifestName,
+  waitForCachedRoster,
   waitForRoster,
 } from '../manifests'
 
@@ -256,5 +259,50 @@ describe('waitForRoster', () => {
       }),
     ).resolves.toBeNull()
     expect(read).toHaveBeenCalledTimes(3)
+  })
+})
+
+describe('waitForCachedRoster', () => {
+  const roster = (characters: string[]) => ({
+    id: MANIFEST,
+    name: 'Kestrel',
+    characters,
+    rosterVersion: 0,
+  })
+  const wait = (
+    queryClient: QueryClient,
+    present: boolean,
+    timeoutMs = 5_000,
+  ) =>
+    waitForCachedRoster({
+      queryClient,
+      manifestId: MANIFEST,
+      characterId: '0xC1',
+      present,
+      timeoutMs,
+    })
+
+  it('resolves when the cache gets the character, as an event would put it', async () => {
+    vi.useFakeTimers()
+    const queryClient = new QueryClient()
+    queryClient.setQueryData(['entityManifest', MANIFEST], roster([]))
+    const result = wait(queryClient, true)
+    queryClient.setQueryData(['entityManifest', MANIFEST], roster(['0xc1']))
+    await expect(result).resolves.toBe(true)
+  })
+
+  it('resolves at once when the cache already shows it', async () => {
+    const queryClient = new QueryClient()
+    queryClient.setQueryData(['entityManifest', MANIFEST], roster([]))
+    await expect(wait(queryClient, false)).resolves.toBe(true)
+  })
+
+  it('gives up with false when the cache never shows it', async () => {
+    vi.useFakeTimers()
+    const queryClient = new QueryClient()
+    queryClient.setQueryData(['entityManifest', MANIFEST], roster([]))
+    const result = wait(queryClient, true, 5_000)
+    await vi.advanceTimersByTimeAsync(5_000)
+    await expect(result).resolves.toBe(false)
   })
 })
