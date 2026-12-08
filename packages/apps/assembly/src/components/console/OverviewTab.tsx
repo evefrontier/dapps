@@ -1,11 +1,8 @@
-import {
-  type EntityData,
-  type GridSummary,
-  useTypeNames,
-} from '@evefrontier/dapp-kit'
+import { type EntityData, useTypeNames } from '@evefrontier/dapp-kit'
 import { OverviewView } from '@eveworld/ui-components'
 import { useMemo } from 'react'
 
+import type { LiveGrid } from './liveGrid'
 import MainBreaker from './MainBreaker'
 import { buildBoard } from './model'
 import { fuelPanel, gridReadouts, overviewSections } from './viewProps'
@@ -17,17 +14,18 @@ import { fuelPanel, gridReadouts, overviewSections } from './viewProps'
  */
 const OverviewTab = ({
   entity,
-  summary,
+  live,
   nowMs,
   writable,
 }: {
   entity: EntityData
-  summary: GridSummary | null
+  /** The grid now; null when there is no grid */
+  live: LiveGrid | null
   nowMs: number
   /** Shell or controller: the main breaker has a switch */
   writable: boolean
 }) => {
-  const board = useMemo(() => buildBoard(entity, nowMs), [entity, nowMs])
+  const board = useMemo(() => buildBoard(entity, live), [entity, live])
   const typeIds = useMemo(
     () =>
       board.flatMap((section) =>
@@ -41,16 +39,22 @@ const OverviewTab = ({
   return (
     <OverviewView
       grid={
-        grid && summary
+        grid && live
           ? {
-              readouts: gridReadouts(summary),
-              fuel: fuelPanel(grid, summary, nowMs),
+              readouts: gridReadouts(live.summary),
+              fuel: fuelPanel(grid, live.summary, nowMs),
             }
           : null
       }
       sections={overviewSections(board, names)}
       action={
-        grid && <MainBreaker entity={entity} on={grid.on} writable={writable} />
+        grid && (
+          <MainBreaker
+            entity={entity}
+            on={live?.on ?? grid.on}
+            writable={writable}
+          />
+        )
       }
     />
   )

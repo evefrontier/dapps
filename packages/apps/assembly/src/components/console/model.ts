@@ -1,19 +1,13 @@
-import {
-  type BurnBreakdown,
-  burnBreakdown,
-  type EntityData,
-  type EntityInventory,
-  type GridStatus,
-  type GridSummary,
-  generatorStates,
-  type ModuleStatus,
-  moduleStates,
-  normalizeFuel,
-  normalizeMw,
-  projectGrid,
+import type {
+  EntityData,
+  EntityInventory,
+  GridStatus,
+  GridSummary,
+  ModuleStatus,
 } from '@evefrontier/dapp-kit'
 import type { ConsoleTab } from '@eveworld/ui-components'
 import { shortCode } from './format'
+import type { LiveGrid } from './liveGrid'
 
 /**
  * What the console draws, worked out from the parsed entity. Display names
@@ -96,8 +90,7 @@ function sectionNames(entity: EntityData): Map<string, string> {
 function cardFor(
   entity: EntityData,
   componentId: string,
-  nowMs: number,
-  burn: BurnBreakdown | null,
+  live: LiveGrid | null,
 ): BoardCard {
   const grid = entity.powerGrid
   const base = {
@@ -108,29 +101,20 @@ function cardFor(
     makes: 0n,
   }
 
-  const generator = grid?.generators[componentId]
-  if (grid && generator) {
-    const status =
-      generatorStates(grid, nowMs).find((g) => g.componentId === componentId)
-        ?.status ?? 'off'
+  if (grid?.generators[componentId]) {
+    const generator = live?.generators[componentId]
     return {
       ...base,
-      // The projected output, not the rated maximum: on a `pools` grid, fuel
+      // The output now, not the rated maximum: on a `pools` grid, fuel
       // volatility can bring a running generator below its maximum
-      makes:
-        status === 'running'
-          ? normalizeMw(
-              grid,
-              projectGrid(grid, nowMs).outputs[componentId] ?? 0n,
-            )
-          : 0n,
+      makes: generator?.outputMw ?? 0n,
       fallbackName: 'Generator',
-      lamp: GENERATOR_LAMP[status],
+      lamp: GENERATOR_LAMP[generator?.status ?? 'off'],
     }
   }
 
   if (grid && grid.fuelSources[componentId] !== undefined) {
-    const source = burn?.sources[componentId]
+    const source = live?.sources[componentId]
     const empty = (source?.fuelNow ?? 0n) === 0n
     // Fuel left but nothing drawing on it (main breaker off, no generator
     // running, nothing switched on) is Idle, not Feeding
@@ -142,9 +126,7 @@ function cardFor(
     }
   }
 
-  const state = grid
-    ? moduleStates(grid, nowMs).find((m) => m.componentId === componentId)
-    : undefined
+  const state = live?.modules[componentId]
   const inventory = entity.inventories.find(
     (i) => i.componentId === componentId,
   )
@@ -191,9 +173,11 @@ const section = (
  * apart so nothing is hidden. The grid component itself is left out: it is
  * the main breaker, which the identity panel shows.
  */
-export function buildBoard(entity: EntityData, nowMs: number): BoardSection[] {
+export function buildBoard(
+  entity: EntityData,
+  live: LiveGrid | null,
+): BoardSection[] {
   const grid = entity.powerGrid
-  const burn = grid ? burnBreakdown(grid, nowMs) : null
   // The grid component is the main breaker, shown in the identity panel
   const gridIds = new Set(
     entity.components
@@ -207,7 +191,7 @@ export function buildBoard(entity: EntityData, nowMs: number): BoardSection[] {
     for (const id of layoutSection.moduleIds) {
       if (gridIds.has(id)) continue
       placed.add(id)
-      const card = cardFor(entity, id, nowMs, burn)
+      const card = cardFor(entity, id, live)
       if (card.lamp === null) noBreaker.push(card)
       else cards.push(card)
     }
@@ -233,7 +217,7 @@ export function buildBoard(entity: EntityData, nowMs: number): BoardSection[] {
         'unplaced',
         sections.length ? 'Not in a section' : 'Modules',
         '',
-        unplaced.map((id) => cardFor(entity, id, nowMs, burn)),
+        unplaced.map((id) => cardFor(entity, id, live)),
       ),
     )
   }

@@ -25,7 +25,7 @@
     },
     "packages/apps/assembly": {
       "name": "@eveworld/assembly",
-      "version": "0.4.1",
+      "version": "0.4.2",
       "dependencies": {
         "@evefrontier/dapp-kit": "workspace:*",
         "@eveworld/ui-components": "workspace:*",
@@ -53,9 +53,10 @@
     },
     "packages/libs/dapp-kit": {
       "name": "@evefrontier/dapp-kit",
-      "version": "0.2.0-alpha.2",
+      "version": "0.2.0-alpha.1",
       "dependencies": {
         "@evefrontier/wallet-core": "0.2.1-alpha.0",
+        "@evefrontier/world-sdk": "^1.1.23",
         "@mysten/dapp-kit-core": "^2.0.1",
         "@mysten/dapp-kit-react": "^3.0.1",
         "@mysten/sui": "^3.0.1",
@@ -83,7 +84,7 @@
     },
     "packages/libs/ui-components": {
       "name": "@eveworld/ui-components",
-      "version": "0.3.1",
+      "version": "0.3.2",
       "dependencies": {
         "react": "^19.2.4",
       },
@@ -387,6 +388,8 @@
     "@evefrontier/dapp-kit": ["@evefrontier/dapp-kit@workspace:packages/libs/dapp-kit"],
 
     "@evefrontier/wallet-core": ["@evefrontier/wallet-core@0.2.1-alpha.0", "", { "dependencies": { "@mysten/sui": "^3.0.1", "@mysten/wallet-standard": "^0.22.1", "@mysten/webcrypto-signer": "^0.3.1", "@scure/bip39": "^2.4.0" }, "peerDependencies": { "@ledgerhq/hw-transport-webhid": "^6.0.0", "@mysten/ledgerjs-hw-app-sui": "^0.9.1", "@mysten/signers": "^2.0.1" }, "optionalPeers": ["@ledgerhq/hw-transport-webhid", "@mysten/ledgerjs-hw-app-sui", "@mysten/signers"] }, "sha512-vjX6C0IYqewy4UBFSvNfYSKikkVOdS/Cis6RjXA6iOVvPvgG/AM8u7E+Wf02dAlKUuHgW6L/q80jd5UwMTOA2w=="],
+
+    "@evefrontier/world-sdk": ["@evefrontier/world-sdk@1.1.23", "", { "dependencies": { "@noble/hashes": "^2.4.0" }, "peerDependencies": { "@mysten/sui": "^3.0.1" } }, "sha512-VtihHscZaMOfiViyaNSQtAcN1sdYWJFvZh9y2ijAlhIJlLNM8Q6f6Q2uiQP7fW6a9ly/v8qBlNNUzAdHrkkf/w=="],
 
     "@eveworld/assembly": ["@eveworld/assembly@workspace:packages/apps/assembly"],
 
