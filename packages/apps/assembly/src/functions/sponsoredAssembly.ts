@@ -8,6 +8,12 @@ import {
 
 const log = createLogger()
 
+/** The actions that act on one entity (the manifest ones that don't take an entity id are sent directly). */
+type EntityActionInput = Extract<
+  SponsoredTransactionInput,
+  { entityId: string }
+>
+
 type DistributiveOmit<T, K extends PropertyKey> = T extends unknown
   ? Omit<T, K>
   : never
@@ -24,14 +30,25 @@ export const sendEntityAction = async ({
   entity,
   sendSponsoredTransaction,
   ...action
-}: DistributiveOmit<SponsoredTransactionInput, 'entityId'> & {
+}: DistributiveOmit<EntityActionInput, 'entityId'> & {
   entity: EntityData
   sendSponsoredTransaction: SendSponsoredTransactionFn
 }): Promise<SponsoredTransactionOutput> => {
-  const payload: SponsoredTransactionInput = {
-    ...action,
-    entityId: entity.key.id,
-  }
+  return sendSponsoredAction(
+    { ...action, entityId: entity.key.id } as SponsoredTransactionInput,
+    sendSponsoredTransaction,
+  )
+}
+
+/**
+ * Sends one sponsored action, logging the attempt and its result, and
+ * rethrowing a failure for the caller to report. For actions that don't act
+ * on an entity (they name a manifest instead).
+ */
+export const sendSponsoredAction = async (
+  payload: SponsoredTransactionInput,
+  sendSponsoredTransaction: SendSponsoredTransactionFn,
+): Promise<SponsoredTransactionOutput> => {
   log.info(`${payload.txAction}: sending sponsored transaction`, payload)
   try {
     const result = await sendSponsoredTransaction(payload)

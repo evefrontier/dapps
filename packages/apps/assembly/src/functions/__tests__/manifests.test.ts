@@ -1,0 +1,327 @@
+import type { EntityData } from '@evefrontier/dapp-kit'
+import { QueryClient } from '@tanstack/react-query'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+const graphql = vi.hoisted(() => vi.fn())
+
+vi.mock('@evefrontier/dapp-kit', () => ({
+  createLogger: () => ({ info: vi.fn(), error: vi.fn() }),
+  executeGraphQLQuery: graphql,
+  ENTITY_MANIFEST_QUERY_KEY: 'entityManifest',
+  SponsoredTransactionActions: {
+    MANIFEST_CREATE: 'manifest-create',
+    MANIFEST_ATTACH: 'manifest-attach',
+    MANIFEST_DETACH: 'manifest-detach',
+  },
+}))
+
+import {
+  attachManifest,
+  createAndAttachManifest,
+  createManifest,
+  detachManifest,
+  getManifestSnapshot,
+  MAX_MANIFEST_NAME_BYTES,
+  manifestIdFromEvent,
+  mergeManifests,
+  readCreatedManifestId,
+  resetManifests,
+  validateManifestName,
+  waitForCachedRoster,
+  waitForRoster,
+} from '../manifests'
+
+const entity = { key: { id: '77', tenant: 'test' } } as EntityData
+const MANIFEST = `0x${'ab'.repeat(32)}`
+
+const created = (json: unknown = { manifest_id: MANIFEST }) => ({
+  data: {
+    transaction: {
+      effects: {
+        events: {
+          nodes: [
+            { contents: { type: { repr: '0x1::other::Thing' }, json: {} } },
+            {
+              contents: {
+                type: { repr: '0xaa::manifest::ManifestCreated' },
+                json,
+              },
+            },
+          ],
+        },
+      },
+    },
+  },
+})
+
+beforeEach(() => {
+  graphql.mockReset()
+  resetManifests()
+})
+afterEach(() => vi.useRealTimers())
+
+describe('validateManifestName', () => {
+  it('needs a name', () => {
+    expect(validateManifestName('   ')).toBe('Enter a name.')
+  })
+
+  it('caps the name in bytes, not characters', () => {
+    expect(validateManifestName('a'.repeat(MAX_MANIFEST_NAME_BYTES))).toBeNull()
+    expect(validateManifestName('é'.repeat(33))).toMatch(/64 bytes/)
+  })
+})
+
+describe('manifestIdFromEvent', () => {
+  it('finds the manifest id by its field name', () => {
+    expect(manifestIdFromEvent({ author: '0x1', manifest_id: MANIFEST })).toBe(
+      MANIFEST,
+    )
+  })
+
+  it('finds nothing without a manifest id', () => {
+    expect(manifestIdFromEvent({ author: MANIFEST })).toBeNull()
+    expect(manifestIdFromEvent(null)).toBeNull()
+  })
+})
+
+describe('readCreatedManifestId', () => {
+  it('reads the id from the ManifestCreated event', async () => {
+    graphql.mockResolvedValue(created())
+    await expect(readCreatedManifestId('D1')).resolves.toBe(MANIFEST)
+    expect(graphql).toHaveBeenCalledWith(expect.any(String), { digest: 'D1' })
+  })
+
+  it('retries while the indexer catches up, then gives up', async () => {
+    vi.useFakeTimers()
+    graphql.mockResolvedValue({ data: { transaction: null } })
+    const result = expect(readCreatedManifestId('D1')).rejects.toThrow(
+      "Couldn't read the new manifest's id",
+    )
+    await vi.runAllTimersAsync()
+    await result
+    expect(graphql.mock.calls.length).toBeGreaterThan(1)
+  })
+})
+
+describe('manifest transactions', () => {
+  it('creates a manifest, reading its id from the event', async () => {
+    const send = vi.fn().mockResolvedValue({ digest: 'D1' })
+    graphql.mockResolvedValue(created())
+    const result = await createManifest({
+      name: ' Ridge crew ',
+      sendSponsoredTransaction: send,
+    })
+    expect(send).toHaveBeenCalledWith({
+      txAction: 'manifest-create',
+      name: 'Ridge crew',
+    })
+    expect(result.manifestId).toBe(MANIFEST)
+    expect(getManifestSnapshot().manifests).toEqual([
+      { id: MANIFEST, name: 'Ridge crew', controllers: 0 },
+    ])
+  })
+
+  it('does not send an unusable name', async () => {
+    const send = vi.fn()
+    await expect(
+      createManifest({ name: ' ', sendSponsoredTransaction: send }),
+    ).rejects.toThrow('Enter a name.')
+    expect(send).not.toHaveBeenCalled()
+  })
+
+  it('attaches by the Assembly’s entity id', async () => {
+    const send = vi.fn().mockResolvedValue({ digest: 'D2' })
+    await attachManifest({
+      entity,
+      manifestId: MANIFEST,
+      sendSponsoredTransaction: send,
+    })
+    expect(send).toHaveBeenCalledWith({
+      txAction: 'manifest-attach',
+      entityId: '77',
+      manifestId: MANIFEST,
+    })
+  })
+
+  it('rethrows a rejected attach', async () => {
+    const send = vi.fn().mockRejectedValue(new Error('409'))
+    await expect(
+      attachManifest({
+        entity,
+        manifestId: MANIFEST,
+        sendSponsoredTransaction: send,
+      }),
+    ).rejects.toThrow('409')
+  })
+
+  it('detaches and keeps the manifest', async () => {
+    const send = vi
+      .fn()
+      .mockResolvedValueOnce({ digest: 'D1' })
+      .mockResolvedValueOnce({ digest: 'D2' })
+      .mockResolvedValueOnce({ digest: 'D3' })
+    graphql.mockResolvedValue(created())
+    await createAndAttachManifest({
+      entity,
+      name: 'Ridge crew',
+      sendSponsoredTransaction: send,
+    })
+    await detachManifest({ entity, sendSponsoredTransaction: send })
+    expect(send).toHaveBeenLastCalledWith({
+      txAction: 'manifest-detach',
+      entityId: '77',
+    })
+    expect(getManifestSnapshot().manifests).toHaveLength(1)
+  })
+
+  it('creates then attaches, two transactions', async () => {
+    const send = vi
+      .fn()
+      .mockResolvedValueOnce({ digest: 'D1' })
+      .mockResolvedValueOnce({ digest: 'D2' })
+    graphql.mockResolvedValue(created())
+    const result = await createAndAttachManifest({
+      entity,
+      name: 'Ridge crew',
+      sendSponsoredTransaction: send,
+    })
+    expect(result).toEqual({ digest: 'D2' })
+    expect(send).toHaveBeenCalledTimes(2)
+    expect(send).toHaveBeenLastCalledWith({
+      txAction: 'manifest-attach',
+      entityId: '77',
+      manifestId: MANIFEST,
+    })
+  })
+})
+
+describe('waitForRoster', () => {
+  const roster = (characters: string[]) => ({
+    id: MANIFEST,
+    name: 'Kestrel',
+    characters,
+    rosterVersion: 0,
+  })
+
+  it('returns as soon as the character shows, ignoring case', async () => {
+    const read = vi.fn().mockResolvedValue(roster(['0xC1']))
+    const manifest = await waitForRoster({
+      manifestId: MANIFEST,
+      characterId: '0xc1',
+      present: true,
+      read,
+    })
+    expect(manifest?.characters).toEqual(['0xC1'])
+    expect(read).toHaveBeenCalledTimes(1)
+  })
+
+  it('reads again while the indexer still shows the old list', async () => {
+    const read = vi
+      .fn()
+      .mockResolvedValueOnce(roster([]))
+      .mockRejectedValueOnce(new Error('network'))
+      .mockResolvedValueOnce(roster(['0xc1']))
+    const manifest = await waitForRoster({
+      manifestId: MANIFEST,
+      characterId: '0xc1',
+      present: true,
+      read,
+      delayMs: 0,
+    })
+    expect(manifest?.characters).toEqual(['0xc1'])
+    expect(read).toHaveBeenCalledTimes(3)
+  })
+
+  it('waits for a removed character to go', async () => {
+    const read = vi
+      .fn()
+      .mockResolvedValueOnce(roster(['0xc1']))
+      .mockResolvedValueOnce(roster([]))
+    const manifest = await waitForRoster({
+      manifestId: MANIFEST,
+      characterId: '0xc1',
+      present: false,
+      read,
+      delayMs: 0,
+    })
+    expect(manifest?.characters).toEqual([])
+  })
+
+  it('gives up with null when the change never shows', async () => {
+    const read = vi.fn().mockResolvedValue(roster([]))
+    await expect(
+      waitForRoster({
+        manifestId: MANIFEST,
+        characterId: '0xc1',
+        present: true,
+        read,
+        attempts: 3,
+        delayMs: 0,
+      }),
+    ).resolves.toBeNull()
+    expect(read).toHaveBeenCalledTimes(3)
+  })
+})
+
+describe('waitForCachedRoster', () => {
+  const roster = (characters: string[]) => ({
+    id: MANIFEST,
+    name: 'Kestrel',
+    characters,
+    rosterVersion: 0,
+  })
+  const wait = (
+    queryClient: QueryClient,
+    present: boolean,
+    timeoutMs = 5_000,
+  ) =>
+    waitForCachedRoster({
+      queryClient,
+      manifestId: MANIFEST,
+      characterId: '0xC1',
+      present,
+      timeoutMs,
+    })
+
+  it('resolves when the cache gets the character, as an event would put it', async () => {
+    vi.useFakeTimers()
+    const queryClient = new QueryClient()
+    queryClient.setQueryData(['entityManifest', MANIFEST], roster([]))
+    const result = wait(queryClient, true)
+    queryClient.setQueryData(['entityManifest', MANIFEST], roster(['0xc1']))
+    await expect(result).resolves.toBe(true)
+  })
+
+  it('resolves at once when the cache already shows it', async () => {
+    const queryClient = new QueryClient()
+    queryClient.setQueryData(['entityManifest', MANIFEST], roster([]))
+    await expect(wait(queryClient, false)).resolves.toBe(true)
+  })
+
+  it('gives up with false when the cache never shows it', async () => {
+    vi.useFakeTimers()
+    const queryClient = new QueryClient()
+    queryClient.setQueryData(['entityManifest', MANIFEST], roster([]))
+    const result = wait(queryClient, true, 5_000)
+    await vi.advanceTimersByTimeAsync(5_000)
+    await expect(result).resolves.toBe(false)
+  })
+})
+
+describe('mergeManifests', () => {
+  const m = (id: string, controllers: number | null) => ({
+    id,
+    name: `name-${id}`,
+    controllers,
+  })
+
+  it('lists the chain manifests, then session ones the chain lacks', () => {
+    expect(
+      mergeManifests([m('0xa', 3), m('0xb', 1)], [m('0xc', 0), m('0xb', 0)]),
+    ).toEqual([m('0xa', 3), m('0xb', 1), m('0xc', 0)])
+  })
+
+  it('keeps the session ones when the chain read gave none', () => {
+    expect(mergeManifests([], [m('0xc', 0)])).toEqual([m('0xc', 0)])
+  })
+})

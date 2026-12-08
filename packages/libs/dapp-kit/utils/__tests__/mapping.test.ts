@@ -4,9 +4,9 @@ import { parseStatus } from '../mapping'
 
 // Dev deployment of world-contracts core, and its ObjectRegistry on testnet
 const DEV_CORE_PACKAGE_ID =
-  '0x211497dba39d5f9da5f727d42217d1a4a9410c4a7e1877bdb2d4341d32427801'
+  '0xc498c6fe65c06e0bdfc82f077716cbe76298861e5db9ae5f631a6f68449fe4b2'
 const DEV_REGISTRY_ADDRESS =
-  '0x100844bbe57bc5301b5d76bd27fe764bcf6d6e6df7232b405af15f41c66bc4a2'
+  '0xbb60cbf3318160f607f4828a6286fc0612f9a44cce02058701b507747d8ea60f'
 
 // Mock the GraphQL client (only for getObjectId/getRegistryAddress tests)
 vi.mock('../../graphql/client', () => ({
@@ -157,7 +157,7 @@ describe('mapping utilities', () => {
         `${DEV_CORE_PACKAGE_ID}::object_registry::ObjectRegistry`,
       )
       expect(objectId).toBe(
-        '0x8d13d4169dd148a03099ee560b0b44e1cb373717d04974b85a04fb155d67cc51',
+        '0xdbae9edf6ec65571b59458abab824964553429a212f8cea98886d295a561fdd9',
       )
     })
 

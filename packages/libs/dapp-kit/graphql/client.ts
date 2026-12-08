@@ -12,6 +12,7 @@ import {
   GET_OBJECTS_BY_TYPE,
   GET_OWNED_OBJECTS_BY_PACKAGE,
   GET_OWNED_OBJECTS_BY_TYPE,
+  GET_OWNED_OBJECTS_WITH_JSON_BY_TYPE,
   GET_SINGLETON_OBJECT_BY_TYPE,
   GET_TABLE_ENTRIES,
 } from './queries'
@@ -28,6 +29,7 @@ import type {
   GetObjectWithJsonResponse,
   GetOwnedObjectsByPackageResponse,
   GetOwnedObjectsByTypeResponse,
+  GetOwnedObjectsWithJsonByTypeResponse,
   GetSingletonObjectByTypeResponse,
   GetTableEntriesResponse,
   GraphQLResponse,
@@ -322,6 +324,29 @@ export async function getOwnedObjectsByType(
       owner,
       object_type: objectType,
     },
+  )
+}
+
+/**
+ * Get a page of the objects of a type owned by an address, with their JSON.
+ *
+ * Unlike {@link getOwnedObjectsByType} it pages: follow `pageInfo` to read
+ * every object.
+ *
+ * @category GraphQL Client
+ * @param owner - The owner's Sui address
+ * @param objectType - The Move type to filter by
+ * @param options.after - Cursor for the next page
+ * @returns Promise resolving to one page of owned objects
+ */
+export async function getOwnedObjectsWithJsonByType(
+  owner: string,
+  objectType: string,
+  options?: { after?: string },
+) {
+  return executeGraphQLQuery<GetOwnedObjectsWithJsonByTypeResponse>(
+    GET_OWNED_OBJECTS_WITH_JSON_BY_TYPE,
+    { owner, object_type: objectType, after: options?.after },
   )
 }
 

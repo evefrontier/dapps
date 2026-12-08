@@ -233,6 +233,19 @@ export interface GetOwnedObjectsByTypeResponse {
   address?: { objects: ObjectNodes<OwnedObjectAddressNode> }
 }
 
+/** @category GraphQL Types */
+export interface GetOwnedObjectsWithJsonByTypeResponse {
+  address?: {
+    objects: {
+      pageInfo: { hasNextPage: boolean; endCursor: string | null }
+      nodes: {
+        address: string
+        contents: { json: Record<string, unknown> } | null
+      }[]
+    }
+  } | null
+}
+
 // ============================================================================
 // GetOwnedObjectsByPackage Response Types
 // ============================================================================

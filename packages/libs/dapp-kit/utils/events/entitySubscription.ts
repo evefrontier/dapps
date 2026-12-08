@@ -4,6 +4,7 @@ import {
 } from '../constants'
 import { createLogger } from '../logger'
 import { entityEventMatcher, isEventForEntity } from './entityEvents'
+import type { StreamEvent } from './graphqlEventStream'
 import {
   createGraphqlEventStream,
   deriveEventFilters,
@@ -17,7 +18,8 @@ import {
 const log = createLogger()
 
 /**
- * Keep one entity up to date from a GraphQL event subscription: refetch when
+ * Keep one entity (or, with `isTargetEvent`, another object such as a
+ * manifest) up to date from a GraphQL event subscription: refetch when
  * an event about the entity arrives (a few times, for indexer lag), and once
  * after every reconnect to backfill what was missed.
  *
@@ -35,6 +37,7 @@ export function startEntitySubscription({
   client,
   eventTypes,
   entityId,
+  isTargetEvent = (event) => isEventForEntity(event, entityId),
   refetch,
   onStatus,
   connectTimeoutMs = SUBSCRIPTION_CONNECT_TIMEOUT_MS,
@@ -42,7 +45,10 @@ export function startEntitySubscription({
 }: {
   client: EventStreamClient
   eventTypes: readonly string[]
+  /** The id being kept up to date; the entity's by default */
   entityId: string
+  /** Whether an event is about `entityId`; by default, an entity event naming it */
+  isTargetEvent?: (event: StreamEvent) => boolean
   refetch: () => Promise<void>
   onStatus: (status: SubscriptionStatus) => void
   connectTimeoutMs?: number
@@ -106,7 +112,7 @@ export function startEntitySubscription({
       onStatus('live')
     },
     onEvents: (events) => {
-      if (events.some((event) => isEventForEntity(event, entityId))) {
+      if (events.some(isTargetEvent)) {
         scheduled()
       }
     },

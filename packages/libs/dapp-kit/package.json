@@ -1,6 +1,6 @@
 {
   "name": "@evefrontier/dapp-kit",
-  "version": "0.2.0-alpha.1",
+  "version": "0.2.0-alpha.2",
   "description": "React SDK for EVE Frontier dApps on Sui",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -46,7 +46,7 @@
     }
   },
   "dependencies": {
-    "@evefrontier/wallet-core": "0.2.1-alpha.0",
+    "@evefrontier/wallet-core": "0.2.1-alpha.2",
     "@evefrontier/world-sdk": "^1.1.23",
     "@mysten/dapp-kit-core": "^2.0.1",
     "@mysten/dapp-kit-react": "^3.0.1",

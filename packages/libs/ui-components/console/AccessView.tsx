@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { type ReactNode, useEffect, useRef } from 'react'
 
 /** One row of the Controllers list. Without `onRemove`, no Remove button. */
 export interface ControllerRowData {
@@ -46,6 +46,57 @@ export interface AddControllerForm {
   onSubmit: () => void
 }
 
+/** The rows of the Controllers list, or why there are none. */
+export const ControllerList = ({
+  rows,
+  loading,
+  locked,
+}: {
+  rows: ControllerRowData[] | null
+  loading: boolean
+  /** True while a transaction is being sent or is in flight. */
+  locked: boolean
+}) => (
+  <>
+    {!rows?.length ? (
+      <p className="none-note">
+        {loading
+          ? 'Loading controllers…'
+          : rows
+            ? 'No controllers.'
+            : "Couldn't load controllers."}
+      </p>
+    ) : (
+      <div className="plist">
+        {rows.map((row) => (
+          <div key={row.key} className="person">
+            <span className="pn">
+              <b>{row.name}</b>
+            </span>
+            <span className="pm" title={row.addressTitle}>
+              {row.address}
+            </span>
+            <span className="act">
+              {row.isYou && <span className="tag pend">You</span>}
+              {row.isShell && <span className="tag on">Shell</span>}
+              {row.onRemove && (
+                <button
+                  type="button"
+                  className="rm"
+                  disabled={locked}
+                  onClick={row.onRemove}
+                >
+                  Remove
+                </button>
+              )}
+            </span>
+          </div>
+        ))}
+      </div>
+    )}
+  </>
+)
+
 /**
  * The Controllers list (in Settings) in on-chain order, tagged Shell and
  * You, with Remove where the caller allows it, and the add form (none when
@@ -58,6 +109,7 @@ const AccessView = ({
   loading,
   locked,
   add,
+  header,
 }: {
   rows: ControllerRowData[] | null
   loading: boolean
@@ -65,6 +117,8 @@ const AccessView = ({
   locked: boolean
   /** Null hides the add form: the list is read-only. */
   add: AddControllerForm | null
+  /** Shown under the title, above the list: the attached manifest. */
+  header?: ReactNode
 }) => {
   const input = useRef<HTMLInputElement>(null)
   const addOpen = add?.open
@@ -77,43 +131,9 @@ const AccessView = ({
     <div className="acc" id="SmartObject-Controllers">
       <div className="stack">
         <h3 className="ov-h">Controllers</h3>
+        {header}
 
-        {!rows?.length ? (
-          <p className="none-note">
-            {loading
-              ? 'Loading controllers…'
-              : rows
-                ? 'No controllers.'
-                : "Couldn't load controllers."}
-          </p>
-        ) : (
-          <div className="plist">
-            {rows.map((row) => (
-              <div key={row.key} className="person">
-                <span className="pn">
-                  <b>{row.name}</b>
-                </span>
-                <span className="pm" title={row.addressTitle}>
-                  {row.address}
-                </span>
-                <span className="act">
-                  {row.isYou && <span className="tag pend">You</span>}
-                  {row.isShell && <span className="tag on">Shell</span>}
-                  {row.onRemove && (
-                    <button
-                      type="button"
-                      className="rm"
-                      disabled={locked}
-                      onClick={row.onRemove}
-                    >
-                      Remove
-                    </button>
-                  )}
-                </span>
-              </div>
-            ))}
-          </div>
-        )}
+        <ControllerList rows={rows} loading={loading} locked={locked} />
 
         {add && (
           <div className="add">

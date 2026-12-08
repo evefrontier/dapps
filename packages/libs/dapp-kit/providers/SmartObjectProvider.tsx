@@ -23,6 +23,7 @@ export const SmartObjectContext = createContext<SmartObjectContextType>({
   loading: true,
   error: null,
   refetch: async () => {},
+  updateTransport: DEFAULT_UPDATE_TRANSPORT,
 })
 
 /**
@@ -105,6 +106,7 @@ const SmartObjectProvider = ({
         loading,
         error,
         refetch,
+        updateTransport,
       }}
     >
       {children}

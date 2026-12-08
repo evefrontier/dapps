@@ -1,5 +1,13 @@
 # @eveworld/assembly
 
+## 0.4.3
+
+### Patch Changes
+
+- add manifest controller support
+- Updated dependencies
+  - @evefrontier/dapp-kit@0.2.0-alpha.2
+
 ## 0.4.2
 
 ### Patch Changes

@@ -5,6 +5,8 @@ import {
   ErrorNotice,
   IdentityView,
   MainBreakerView,
+  ManifestBar,
+  ManifestSetup,
   OverviewView,
   ToastView,
 } from '@eveworld/ui-components'
@@ -355,5 +357,105 @@ describe('ErrorNotice', () => {
     expect(html).toContain('role="alert"')
     expect(html).toContain('Something went wrong')
     expect(html).toContain('Anomaly detected')
+  })
+})
+
+describe('ManifestSetup', () => {
+  it('offers attach and create while nothing is attached', () => {
+    const html = renderToStaticMarkup(
+      <ManifestSetup
+        locked={false}
+        data={{ step: 'empty', onAttach: noop, onCreate: noop }}
+      />,
+    )
+    expect(html).toContain('No manifest attached')
+    expect(html).toContain('Attach manifest')
+    expect(html).toContain('Create manifest')
+  })
+
+  it('gives a controller a note and no buttons', () => {
+    const html = renderToStaticMarkup(
+      <ManifestSetup locked={false} data={{ step: 'empty' }} />,
+    )
+    expect(html).toContain('No manifest attached')
+    expect(html).not.toContain('Create manifest')
+  })
+
+  it('lists the shell’s manifests and where they are already attached', () => {
+    const html = renderToStaticMarkup(
+      <ManifestSetup
+        locked={false}
+        data={{
+          step: 'pick',
+          onBack: noop,
+          options: [
+            { id: '1', name: 'Dock staff', controllers: 2, onPick: noop },
+            {
+              id: '2',
+              name: 'Night watch',
+              controllers: 1,
+              alsoOn: 'Ember Relay',
+              onPick: noop,
+            },
+          ],
+        }}
+      />,
+    )
+    expect(html).toContain('Dock staff')
+    expect(html).toContain('2 controllers')
+    expect(html).toContain('1 controller · also on Ember Relay')
+  })
+
+  it('only creates together with attaching', () => {
+    const html = renderToStaticMarkup(
+      <ManifestSetup
+        locked={false}
+        data={{
+          step: 'create',
+          name: '',
+          onName: noop,
+          error: null,
+          canSubmit: false,
+          onSubmit: noop,
+          onBack: noop,
+        }}
+      />,
+    )
+    expect(html).toContain('Create and attach')
+    expect(html).not.toContain('Create only')
+  })
+})
+
+describe('ManifestBar', () => {
+  const bar = {
+    name: 'Kestrel crew',
+    count: 3,
+    assemblyName: 'Halcyon Anchor',
+    locked: false,
+    confirming: false,
+    onCancelDetach: noop,
+    onDetach: noop,
+  }
+
+  it('gives the shell Detach', () => {
+    const html = renderToStaticMarkup(
+      <ManifestBar {...bar} onAskDetach={noop} />,
+    )
+    expect(html).toContain('Kestrel crew')
+    expect(html).toContain('Detach')
+  })
+
+  it('gives a controller no Detach', () => {
+    expect(renderToStaticMarkup(<ManifestBar {...bar} />)).not.toContain(
+      'Detach',
+    )
+  })
+
+  it('asks before detaching, and says the manifest is kept', () => {
+    const html = renderToStaticMarkup(
+      <ManifestBar {...bar} confirming onAskDetach={noop} />,
+    )
+    expect(html).toContain('3 controllers lose access to Halcyon Anchor')
+    expect(html).toContain('manifest is kept')
   })
 })

@@ -39,6 +39,36 @@ export const ENTITY_EVENT_NAMES = {
 type EventPackage = keyof typeof ENTITY_EVENT_NAMES
 
 /**
+ * The core events that change a manifest: its characters, name or existence.
+ * Each carries the manifest's `manifest_id`. (`ManifestCreated` isn't here:
+ * a new manifest has no one watching it yet.)
+ *
+ * @category Utilities - Events
+ */
+export const MANIFEST_EVENT_NAMES = [
+  'manifest::CharactersAdded',
+  'manifest::CharactersRemoved',
+  'manifest::ManifestRenamed',
+  'manifest::ManifestDeleted',
+] as const
+
+/**
+ * The full manifest event types to subscribe to, under the core world
+ * package's id for the tenant's tier.
+ *
+ * @param tenant - Tenant whose tier to resolve against
+ * @param packageId - Resolves the core package's id; `getWorldPackageId` by default
+ * @category Utilities - Events
+ */
+export function manifestEventTypes(
+  tenant?: string,
+  packageId: (pkg: 'core', tenant?: string) => string = getWorldPackageId,
+): string[] {
+  const id = packageId('core', tenant)
+  return MANIFEST_EVENT_NAMES.map((name) => `${id}::${name}`)
+}
+
+/**
  * The full event types to subscribe to: each name under its world package's
  * id for the tenant's tier. The subscription opens one stream per package.
  *
@@ -109,4 +139,18 @@ export function isEventForEntity(
     sameId(fields['from_entity_id'], entityId) ||
     sameId(fields['to_entity_id'], entityId)
   )
+}
+
+/**
+ * Whether an event is about the manifest `manifestId`: its `manifest_id`.
+ *
+ * @category Utilities - Events
+ */
+export function isEventForManifest(
+  event: StreamEvent,
+  manifestId: string,
+): boolean {
+  const json = event.parsedJson
+  if (typeof json !== 'object' || json === null) return false
+  return sameId((json as Record<string, unknown>)['manifest_id'], manifestId)
 }

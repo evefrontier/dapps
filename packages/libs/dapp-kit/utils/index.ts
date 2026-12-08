@@ -22,6 +22,9 @@ export { getDatahubGameInfo, typeNamesFrom } from './datahub'
 export {
   fetchEntity,
   fetchEntityOwner,
+  fetchManifest,
+  fetchManifestsListing,
+  fetchOwnedManifests,
   isEntity,
   parseEntity,
   type RawEntity,
@@ -84,6 +87,7 @@ export {
   type EntityRoleInput,
   findCharacterByWallet,
   findCharactersByWallet,
+  findLatestCharacterByWallet,
   getEntityRole,
   isController,
   isFullAddress,

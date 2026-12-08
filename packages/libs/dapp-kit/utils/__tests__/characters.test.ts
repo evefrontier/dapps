@@ -208,7 +208,7 @@ describe('searchCharacters', () => {
     ).toEqual([characters[0]])
   })
 
-  it('returns every character bound to the same wallet', () => {
+  it('returns only the most recent character bound to the wallet', () => {
     const shared: CharacterSummary[] = [
       ...characters,
       {
@@ -219,10 +219,9 @@ describe('searchCharacters', () => {
       },
     ]
     expect(searchCharacters(shared, WALLET_A).map((c) => c.name)).toEqual([
-      'Nova Prime',
       'Alt',
     ])
-    expect(searchCharacters(shared, WALLET_A, 1)).toHaveLength(1)
+    expect(searchCharacters(shared, WALLET_A, 0)).toEqual([])
   })
 
   it('returns nothing for a wallet with no character', () => {

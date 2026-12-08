@@ -1,6 +1,7 @@
 export {
   type AddControllerForm,
   type CandidateData,
+  ControllerList,
   type ControllerRowData,
   default as AccessView,
 } from './AccessView'
@@ -19,6 +20,12 @@ export {
   type LampState,
 } from './IdentityView'
 export { default as MainBreakerView } from './MainBreakerView'
+export {
+  ManifestBar,
+  type ManifestOption,
+  ManifestSetup,
+  type ManifestSetupData,
+} from './ManifestView'
 export {
   default as OverviewView,
   type FuelData,

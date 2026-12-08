@@ -64,6 +64,7 @@ export default defineConfig({
       'react',
       'react-dom',
       '@evefrontier/dapp-kit',
+      '@evefrontier/wallet-core',
       '@eveworld/ui-components',
       '@mysten/dapp-kit-react',
     ],

@@ -243,7 +243,7 @@ export function airlockCards(
 
 /**
  * The Controllers list as the Access tab draws it. When the viewer is the
- * shell, every row but the shell's gets Remove, which calls `onRemove` with
+ * shell, every removable row but the shell's gets Remove, which calls `onRemove` with
  * its character id and label; for anyone else the list is read-only. "You"
  * marks the viewer's character, or the shell row when the viewer is the
  * shell.
@@ -254,10 +254,13 @@ export function accessRows(
     viewerId,
     role,
     onRemove,
+    canRemove = () => true,
   }: {
     viewerId: string | null
     role: EntityRole
     onRemove: (characterId: string, label: string) => void
+    /** Whether a row's character can be removed; defaults to every row */
+    canRemove?: (characterId: string) => boolean
   },
 ): ControllerRowData[] {
   return rows.map((row) => {
@@ -274,7 +277,10 @@ export function accessRows(
       ...(row.address && { addressTitle: row.address }),
       ...(role === 'shell' &&
         !row.isShell &&
-        characterId && { onRemove: () => onRemove(characterId, label) }),
+        characterId &&
+        canRemove(characterId) && {
+          onRemove: () => onRemove(characterId, label),
+        }),
     }
   })
 }
