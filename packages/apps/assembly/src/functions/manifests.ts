@@ -157,6 +157,11 @@ const OBJECT_ID = /^0x[0-9a-fA-F]{1,64}$/
 /** The indexer can lag the execution that just returned its digest. */
 const READ_ATTEMPTS = 6
 const READ_DELAY_MS = 1000
+/**
+ * Waits before each read of a new manifest's id, about 15s in all: giving
+ * up means the shell has to find the manifest in the Attach list instead.
+ */
+const CREATED_READ_DELAYS_MS = [0, 1000, 1000, 2000, 3000, 4000, 4000]
 
 interface EventsResponse {
   data?: {
@@ -172,15 +177,19 @@ interface EventsResponse {
   }
 }
 
-/** The manifest id in a `ManifestCreated` event's JSON. */
+/**
+ * The manifest id in a `ManifestCreated` event's JSON: its `manifest_id`
+ * (world-contracts `manifest.move`). Failing that, another field naming the
+ * manifest, but never one naming its cap, whose id is a different object.
+ */
 export function manifestIdFromEvent(json: unknown): string | null {
   if (!json || typeof json !== 'object') return null
-  const fields = Object.entries(json as Record<string, unknown>)
-  const named = fields.find(
-    ([key, value]) =>
-      /manifest/i.test(key) &&
-      typeof value === 'string' &&
-      OBJECT_ID.test(value),
+  const isId = (value: unknown): value is string =>
+    typeof value === 'string' && OBJECT_ID.test(value)
+  const fields = json as Record<string, unknown>
+  if (isId(fields['manifest_id'])) return fields['manifest_id']
+  const named = Object.entries(fields).find(
+    ([key, value]) => /manifest/i.test(key) && !/cap/i.test(key) && isId(value),
   )
   return (named?.[1] as string | undefined) ?? null
 }
@@ -189,13 +198,11 @@ export function manifestIdFromEvent(json: unknown): string | null {
  * Reads the new manifest's id from the `ManifestCreated` event of the create
  * transaction, which the gateway only returns by digest.
  *
- * @throws When the event isn't found, after a few tries
+ * @throws When the event isn't found, after about 15s of tries
  */
 export async function readCreatedManifestId(digest: string): Promise<string> {
-  for (let attempt = 0; attempt < READ_ATTEMPTS; attempt++) {
-    if (attempt) {
-      await new Promise((resolve) => setTimeout(resolve, READ_DELAY_MS))
-    }
+  for (const delay of CREATED_READ_DELAYS_MS) {
+    if (delay) await new Promise((resolve) => setTimeout(resolve, delay))
     const response = await executeGraphQLQuery<EventsResponse['data']>(
       EVENTS_BY_DIGEST,
       { digest },
@@ -222,10 +229,27 @@ interface ManifestTransaction {
 }
 
 /**
+ * The manifest was created, but its id couldn't be read from the create
+ * transaction. It is the signer's all the same, and shows in the Attach list
+ * once the indexer has its cap: creating it again would make a second one.
+ */
+export class ManifestIdUnreadError extends Error {
+  constructor(
+    readonly digest: string,
+    readonly cause: unknown,
+  ) {
+    super(cause instanceof Error ? cause.message : String(cause))
+    this.name = 'ManifestIdUnreadError'
+  }
+}
+
+/**
  * CREATE MANIFEST: an empty manifest whose cap goes to the signer, who
  * becomes its author. Not attached to anything.
  *
  * @returns The create transaction's output and the new manifest's id
+ * @throws {@link ManifestIdUnreadError} when it was created but its id
+ *   couldn't be read
  */
 export async function createManifest({
   name,
@@ -241,7 +265,12 @@ export async function createManifest({
     txAction: SponsoredTransactionActions.MANIFEST_CREATE,
     name: trimmed,
   })
-  const manifestId = await readCreatedManifestId(output.digest)
+  let manifestId: string
+  try {
+    manifestId = await readCreatedManifestId(output.digest)
+  } catch (error) {
+    throw new ManifestIdUnreadError(output.digest, error)
+  }
   manifests = [...manifests, { id: manifestId, name: trimmed, controllers: 0 }]
   publish()
   return { ...output, manifestId }
@@ -293,7 +322,8 @@ export class AttachAfterCreateError extends Error {
  * CREATE AND ATTACH: two transactions, since the new manifest's id is only
  * known from the create transaction's event. Resolves with the attach. If the
  * attach fails, the manifest still exists and shows in the Attach list, and
- * the error is an {@link AttachAfterCreateError}.
+ * the error is an {@link AttachAfterCreateError}; if its id can't be read, it
+ * exists too, and the error is a {@link ManifestIdUnreadError}.
  */
 export async function createAndAttachManifest({
   entity,

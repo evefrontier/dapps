@@ -30,6 +30,7 @@ import {
   attachManifest,
   createAndAttachManifest,
   detachManifest,
+  ManifestIdUnreadError,
   validateManifestName,
   waitForCachedRoster,
   waitForRoster,
@@ -252,16 +253,18 @@ const AccessTab = React.memo((): React.JSX.Element | null => {
       return
     }
     const name = manifestName.trim()
-    let created = false
+    let created: 'attachFailed' | 'idUnread' | null = null
     return run(
       {
         sending: `Creating ${name}`,
         done: `${name} created and attached`,
         // Once created, a retry must attach it, not create another
         get failed() {
-          return created
+          return created === 'attachFailed'
             ? `Created ${name} but couldn't attach it`
-            : `Couldn't create ${name}`
+            : created === 'idUnread'
+              ? `Created ${name}; pick it from the list to attach it`
+              : `Couldn't create ${name}`
         },
       },
       async (sendSponsoredTransaction) => {
@@ -272,9 +275,19 @@ const AccessTab = React.memo((): React.JSX.Element | null => {
             sendSponsoredTransaction,
           })
         } catch (error) {
-          if (error instanceof AttachAfterCreateError) {
-            created = true
+          if (
+            error instanceof AttachAfterCreateError ||
+            error instanceof ManifestIdUnreadError
+          ) {
+            created =
+              error instanceof AttachAfterCreateError
+                ? 'attachFailed'
+                : 'idUnread'
             setSetupStep('pick')
+            // A failed send skips the refresh: list the new manifest anyway
+            void queryClient.invalidateQueries({
+              queryKey: [ENTITY_MANIFEST_QUERY_KEY, 'owned'],
+            })
           }
           throw error
         }

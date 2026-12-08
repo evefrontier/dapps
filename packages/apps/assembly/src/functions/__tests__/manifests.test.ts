@@ -22,6 +22,7 @@ import {
   detachManifest,
   getManifestSnapshot,
   MAX_MANIFEST_NAME_BYTES,
+  ManifestIdUnreadError,
   manifestIdFromEvent,
   mergeManifests,
   readCreatedManifestId,
@@ -78,6 +79,21 @@ describe('manifestIdFromEvent', () => {
     )
   })
 
+  it('prefers manifest_id over another field naming the manifest', () => {
+    const cap = `0x${'cd'.repeat(32)}`
+    expect(
+      manifestIdFromEvent({ manifest_cap_id: cap, manifest_id: MANIFEST }),
+    ).toBe(MANIFEST)
+  })
+
+  it('never takes the cap’s id for the manifest’s', () => {
+    const cap = `0x${'cd'.repeat(32)}`
+    expect(manifestIdFromEvent({ manifest_cap: cap })).toBeNull()
+    expect(
+      manifestIdFromEvent({ manifest_cap: cap, new_manifest: MANIFEST }),
+    ).toBe(MANIFEST)
+  })
+
   it('finds nothing without a manifest id', () => {
     expect(manifestIdFromEvent({ author: MANIFEST })).toBeNull()
     expect(manifestIdFromEvent(null)).toBeNull()
@@ -99,7 +115,17 @@ describe('readCreatedManifestId', () => {
     )
     await vi.runAllTimersAsync()
     await result
-    expect(graphql.mock.calls.length).toBeGreaterThan(1)
+    expect(graphql).toHaveBeenCalledTimes(7)
+  })
+
+  it('backs off for about 15s before giving up', async () => {
+    vi.useFakeTimers()
+    graphql.mockResolvedValue({ data: { transaction: null } })
+    const result = readCreatedManifestId('D1').catch(() => 'gave up')
+    await vi.advanceTimersByTimeAsync(14_000)
+    expect(graphql).toHaveBeenCalledTimes(6)
+    await vi.advanceTimersByTimeAsync(1_000)
+    await expect(result).resolves.toBe('gave up')
   })
 })
 
@@ -119,6 +145,23 @@ describe('manifest transactions', () => {
     expect(getManifestSnapshot().manifests).toEqual([
       { id: MANIFEST, name: 'Ridge crew', controllers: 0 },
     ])
+  })
+
+  it('says it was created when its id cannot be read', async () => {
+    vi.useFakeTimers()
+    const send = vi.fn().mockResolvedValue({ digest: 'D1' })
+    graphql.mockResolvedValue({ data: { transaction: null } })
+    const result = createAndAttachManifest({
+      entity,
+      name: 'Ridge crew',
+      sendSponsoredTransaction: send,
+    }).catch((error: unknown) => error)
+    await vi.runAllTimersAsync()
+    const error = await result
+    expect(error).toBeInstanceOf(ManifestIdUnreadError)
+    expect((error as ManifestIdUnreadError).digest).toBe('D1')
+    // Never attached: there is no id to attach
+    expect(send).toHaveBeenCalledTimes(1)
   })
 
   it('does not send an unusable name', async () => {
