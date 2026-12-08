@@ -3,6 +3,7 @@ export {
   executeGraphQLQuery,
   getEntity,
   getEventsByType,
+  getEventsByTypeSince,
   getObjectByAddress,
   getObjectLatestVersion,
   getObjectOwner,
@@ -24,6 +25,7 @@ export {
   GET_ENTITY,
   // Event queries
   GET_EVENTS_BY_TYPE,
+  GET_EVENTS_BY_TYPE_SINCE,
   // Core object queries
   GET_OBJECT_BY_ADDRESS,
   GET_OBJECT_LATEST_VERSION,

@@ -9,6 +9,7 @@ import {
   isFullAddress,
   needsCharacterDirectory,
   resolveNewController,
+  resolveWalletRole,
   sameAddress,
 } from '../role'
 
@@ -313,5 +314,91 @@ describe('getEntityRole', () => {
       }),
     ).toBe('visitor')
     expect(getEntityRole({ ...base, walletAddress: null })).toBe('visitor')
+  })
+})
+
+describe('resolveWalletRole', () => {
+  const OLDER = `0x${'e5'.repeat(32)}`
+  const LATEST = `0x${'f6'.repeat(32)}`
+  const bound = (...ids: string[]): CharacterSummary[] =>
+    ids.map((characterId, i) => ({
+      characterId,
+      name: `char-${i}`,
+      keyId: String(i),
+      walletAddress: CONTROLLER_WALLET,
+    }))
+  const base = {
+    walletAddress: CONTROLLER_WALLET,
+    entityOwner: walletOwner,
+    knownCharacterId: null,
+    manifestFailed: false,
+  }
+
+  it('makes a wallet a controller through its latest character', () => {
+    expect(
+      resolveWalletRole({
+        ...base,
+        controllers: [LATEST],
+        characters: bound(OLDER, LATEST),
+      }),
+    ).toEqual({ role: 'controller', characterId: LATEST, error: false })
+  })
+
+  it('gives nothing for an older character on the list', () => {
+    expect(
+      resolveWalletRole({
+        ...base,
+        controllers: [OLDER],
+        characters: bound(OLDER, LATEST),
+      }),
+    ).toEqual({ role: 'visitor', characterId: LATEST, error: false })
+  })
+
+  it('keeps the shell whichever of its characters holds the cap', () => {
+    const parked: EntityOwner = {
+      kind: 'character',
+      holder: OLDER,
+      walletAddress: null,
+      character: null,
+    }
+    expect(
+      resolveWalletRole({
+        ...base,
+        entityOwner: parked,
+        controllers: null,
+        characters: bound(OLDER, LATEST),
+      }),
+    ).toEqual({ role: 'shell', characterId: OLDER, error: false })
+  })
+
+  it('flags a failed manifest for anyone but the shell', () => {
+    expect(
+      resolveWalletRole({
+        ...base,
+        controllers: null,
+        characters: bound(LATEST),
+        manifestFailed: true,
+      }).error,
+    ).toBe(true)
+    expect(
+      resolveWalletRole({
+        ...base,
+        walletAddress: SHELL_WALLET,
+        controllers: null,
+        characters: undefined,
+        manifestFailed: true,
+      }),
+    ).toEqual({ role: 'shell', characterId: null, error: false })
+  })
+
+  it('uses the character the caller knows', () => {
+    expect(
+      resolveWalletRole({
+        ...base,
+        knownCharacterId: OLDER,
+        controllers: [OLDER],
+        characters: undefined,
+      }).role,
+    ).toBe('controller')
   })
 })

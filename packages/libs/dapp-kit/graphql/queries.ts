@@ -411,6 +411,43 @@ export const GET_EVENTS_BY_TYPE = `
   }
 `
 
+/**
+ * Query to get events of a Move event type after a checkpoint, oldest first,
+ * with the checkpoint of each, so a caller can resume a scan where it left
+ * off. A null `$after_checkpoint` reads from the start.
+ *
+ * @category GraphQL Queries
+ */
+export const GET_EVENTS_BY_TYPE_SINCE = `
+  query GetEventsByTypeSince($event_type: String, $after_checkpoint: UInt53, $first: Int, $after: String) {
+    events(
+      filter: {
+        type: $event_type
+        afterCheckpoint: $after_checkpoint
+      }
+      first: $first
+      after: $after
+    ) {
+      nodes {
+        contents {
+          json
+        }
+        transaction {
+          effects {
+            checkpoint {
+              sequenceNumber
+            }
+          }
+        }
+      }
+      pageInfo {
+        hasNextPage
+        endCursor
+      }
+    }
+  }
+`
+
 // ============================================================================
 // Singleton & Type-based Queries
 // ============================================================================

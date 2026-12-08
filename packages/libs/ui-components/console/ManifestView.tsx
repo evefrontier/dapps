@@ -10,6 +10,8 @@ export interface ManifestOption {
   controllers: number | null
   /** Another Assembly it is already attached to. */
   alsoOn?: string
+  /** The shell is only listed on it: it can attach it but not edit it. */
+  listedOnly?: boolean
   onPick: () => void
 }
 
@@ -144,6 +146,7 @@ export const ManifestSetup = ({
                           {[
                             countNote(option.controllers),
                             option.alsoOn && `also on ${option.alsoOn}`,
+                            option.listedOnly && 'listed · read-only',
                             shortId(option.id),
                           ]
                             .filter(Boolean)
@@ -242,6 +245,7 @@ export const ManifestBar = ({
   assemblyName,
   locked,
   confirming,
+  note,
   onAskDetach,
   onCancelDetach,
   onDetach,
@@ -250,6 +254,8 @@ export const ManifestBar = ({
   assemblyName: string
   locked: boolean
   confirming: boolean
+  /** A line under the bar, e.g. that only the manifest's author edits it. */
+  note?: string
   /** Absent for a controller: no Detach. */
   onAskDetach?: () => void
   onCancelDetach: () => void
@@ -286,6 +292,7 @@ export const ManifestBar = ({
           </button>
         )}
       </div>
+      {note && !confirming && <p className="none-note">{note}</p>}
       {confirming && (
         <div
           className="mf-confirm"

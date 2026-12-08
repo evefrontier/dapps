@@ -21,7 +21,7 @@ import {
   type ManifestSetupData,
 } from '@eveworld/ui-components'
 import { useQueryClient } from '@tanstack/react-query'
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 
 import { useFlagVariant, useViewRole } from '../../flags'
 import { addController, removeController } from '../../functions/controllers'
@@ -30,6 +30,7 @@ import {
   attachManifest,
   createAndAttachManifest,
   detachManifest,
+  ManifestIdUnreadError,
   validateManifestName,
   waitForCachedRoster,
   waitForRoster,
@@ -47,6 +48,9 @@ const ADD_ERRORS = {
 } as const
 
 const MAX_RESULTS = 8
+/** How often, and how many times, the owned list is refetched for a created manifest whose id couldn't be read */
+const CREATED_REFRESH_MS = 3000
+const CREATED_REFRESH_TRIES = 20
 
 /** How long to wait for the manifest subscription's event after an edit, in ms. */
 const SUBSCRIPTION_WAIT_MS = 6_000
@@ -57,7 +61,8 @@ const SUBSCRIPTION_WAIT_MS = 6_000
  * The shell and controllers both see the list, but only the shell edits it:
  * it adds a controller by pasting the wallet address bound to its character,
  * and removes any controller (the shell's own entry has no Remove).
- * Controllers get no Add or Remove. Visitors see nothing.
+ * Controllers get no Add or Remove. Neither does a shell that is only listed
+ * on the attached manifest: only its author edits it. Visitors see nothing.
  *
  * A full wallet address typed or pasted shows the most recent character bound
  * to it, with its in-game id. With `assembly-controller-search` on, the field
@@ -81,6 +86,7 @@ const AccessTab = React.memo((): React.JSX.Element | null => {
     characters,
     isLoading,
     error: directoryError,
+    retryDirectory,
   } = useControllerRows(canManage)
 
   const [addOpen, setAddOpen] = useState(false)
@@ -88,11 +94,46 @@ const AccessTab = React.memo((): React.JSX.Element | null => {
   const [addError, setAddError] = useState<string | null>(null)
   const [picked, setPicked] = useState<CharacterSummary | null>(null)
 
-  const { owned, ownedError, retryOwned, attached } = useManifests(
-    isShell,
-    characters,
-    shellId,
+  const { owned, ownedError, retryOwned, attached, attachedEditable } =
+    useManifests(
+      isShell,
+      characters,
+      { failed: !!directoryError, retry: retryDirectory },
+      shellId,
+    )
+  // Only the manifest's author (its cap holder) edits the list; a shell only
+  // listed on it can follow it, not change it (world-contracts `manifest.move`)
+  // Read-only only once the cap list has loaded without the cap (`false`);
+  // while unknown (`null`: loading or failed) stay optimistic, since the chain
+  // rejects an edit from a wallet without the cap.
+  const canEdit = isShell && attachedEditable !== false
+  // Set when a created manifest's id couldn't be read: the owned list is then
+  // refetched until it grows past this many manifests, because the indexer
+  // may answer with the old, empty list for a while and nothing else polls
+  const [awaitingCreatedFrom, setAwaitingCreatedFrom] = useState<number | null>(
+    null,
   )
+  const ownedCount = owned?.length ?? null
+  useEffect(() => {
+    if (awaitingCreatedFrom === null) return
+    if (ownedCount !== null && ownedCount > awaitingCreatedFrom) {
+      setAwaitingCreatedFrom(null)
+      return
+    }
+    let tries = 0
+    const timer = setInterval(() => {
+      tries += 1
+      if (tries > CREATED_REFRESH_TRIES) {
+        clearInterval(timer)
+        setAwaitingCreatedFrom(null)
+        return
+      }
+      void queryClient.invalidateQueries({
+        queryKey: [ENTITY_MANIFEST_QUERY_KEY, 'owned'],
+      })
+    }, CREATED_REFRESH_MS)
+    return () => clearInterval(timer)
+  }, [awaitingCreatedFrom, ownedCount, queryClient])
   const { controllers } = useEntityControllers()
   const manifestCharacters = useEntityManifest().data?.characters
   const [setupStep, setSetupStep] = useState<'empty' | 'pick' | 'create'>(
@@ -152,10 +193,13 @@ const AccessTab = React.memo((): React.JSX.Element | null => {
         )
       } else {
         await queryClient.invalidateQueries({
-          queryKey: [ENTITY_MANIFEST_QUERY_KEY],
+          queryKey: [ENTITY_MANIFEST_QUERY_KEY, manifestId],
         })
       }
     }
+
+  /** Create, attach and detach change which manifests the wallet can pick. */
+  const manifestsChanged = { manifestsChanged: true }
 
   function closeAdd() {
     setAddOpen(false)
@@ -190,6 +234,7 @@ const AccessTab = React.memo((): React.JSX.Element | null => {
   // Only characters on the attached manifest can be removed from it; a
   // controller from the legacy access list has nothing to remove
   const canRemove = (characterId: string) =>
+    canEdit &&
     !!attached &&
     !!keyIdOf(characterId) &&
     // Also on the access list: removing it here would leave its access
@@ -232,6 +277,8 @@ const AccessTab = React.memo((): React.JSX.Element | null => {
       (sendSponsoredTransaction) =>
         attachManifest({ entity, manifestId, sendSponsoredTransaction }),
       backToEmpty,
+      undefined,
+      manifestsChanged,
     )
 
   const createAndAttach = () => {
@@ -241,16 +288,18 @@ const AccessTab = React.memo((): React.JSX.Element | null => {
       return
     }
     const name = manifestName.trim()
-    let created = false
+    let created: 'attachFailed' | 'idUnread' | null = null
     return run(
       {
         sending: `Creating ${name}`,
         done: `${name} created and attached`,
         // Once created, a retry must attach it, not create another
         get failed() {
-          return created
+          return created === 'attachFailed'
             ? `Created ${name} but couldn't attach it`
-            : `Couldn't create ${name}`
+            : created === 'idUnread'
+              ? `Created ${name}; pick it from the list to attach it`
+              : `Couldn't create ${name}`
         },
       },
       async (sendSponsoredTransaction) => {
@@ -261,14 +310,29 @@ const AccessTab = React.memo((): React.JSX.Element | null => {
             sendSponsoredTransaction,
           })
         } catch (error) {
-          if (error instanceof AttachAfterCreateError) {
-            created = true
+          if (
+            error instanceof AttachAfterCreateError ||
+            error instanceof ManifestIdUnreadError
+          ) {
+            created =
+              error instanceof AttachAfterCreateError
+                ? 'attachFailed'
+                : 'idUnread'
             setSetupStep('pick')
+            if (error instanceof ManifestIdUnreadError) {
+              setAwaitingCreatedFrom(owned?.length ?? 0)
+            }
+            // A failed send skips the refresh: list the new manifest anyway
+            void queryClient.invalidateQueries({
+              queryKey: [ENTITY_MANIFEST_QUERY_KEY, 'owned'],
+            })
           }
           throw error
         }
       },
       backToEmpty,
+      undefined,
+      manifestsChanged,
     )
   }
 
@@ -282,6 +346,8 @@ const AccessTab = React.memo((): React.JSX.Element | null => {
       (sendSponsoredTransaction) =>
         detachManifest({ entity, sendSponsoredTransaction }),
       () => setConfirmingDetach(false),
+      undefined,
+      manifestsChanged,
     )
 
   const pick = (character: CharacterSummary) => {
@@ -291,7 +357,7 @@ const AccessTab = React.memo((): React.JSX.Element | null => {
   }
 
   const submit = () => {
-    if (!isShell || locked || !characters) return
+    if (!canEdit || locked || !characters) return
     // A picked search result is added exactly: a name search can find an
     // older character of a wallet, and resolving the wallet again would swap
     // it for the wallet's most recent one
@@ -330,6 +396,7 @@ const AccessTab = React.memo((): React.JSX.Element | null => {
                 id: manifest.id,
                 name: manifest.name,
                 controllers: manifest.controllers,
+                listedOnly: manifest.listedOnly,
                 onPick: () => attach(manifest.id, manifest.name),
               })) ?? null,
           }
@@ -383,6 +450,11 @@ const AccessTab = React.memo((): React.JSX.Element | null => {
             assemblyName={entity.metadata?.name || 'this assembly'}
             locked={locked}
             confirming={confirmingDetach}
+            note={
+              isShell && attachedEditable === false
+                ? 'Edited by its author: you can follow it, not change it.'
+                : undefined
+            }
             onAskDetach={isShell ? () => setConfirmingDetach(true) : undefined}
             onCancelDetach={() => setConfirmingDetach(false)}
             onDetach={() => detach(attached.name)}
@@ -396,7 +468,7 @@ const AccessTab = React.memo((): React.JSX.Element | null => {
       loading={isLoading}
       locked={locked}
       add={
-        isShell
+        canEdit
           ? {
               open: addOpen,
               onOpen: () => setAddOpen(true),

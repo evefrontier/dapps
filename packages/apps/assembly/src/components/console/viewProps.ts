@@ -328,15 +328,19 @@ export function roleChip({
   role,
   preview,
   loading = false,
+  failed = false,
   connected,
 }: {
   role: EntityRole
   preview: boolean
   loading?: boolean
+  /** The access check failed, so the role may be lower than it is */
+  failed?: boolean
   connected: boolean
 }): { role: string; label: string } | null {
   if (!connected && !preview) return null
   if (loading && !preview) return { role: '', label: 'Checking access…' }
+  if (failed && !preview) return { role, label: "Couldn't check access" }
   const label = preview
     ? `${role} · preview`
     : role === 'visitor'

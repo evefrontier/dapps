@@ -1,9 +1,8 @@
 import { useMemo } from 'react'
 import {
   type EntityRole,
-  findCharactersByWallet,
-  getEntityRole,
   needsCharacterDirectory,
+  resolveWalletRole,
 } from '../utils/role'
 import { useCharacterDirectory } from './useCharacterDirectory'
 import { useConnection } from './useConnection'
@@ -12,26 +11,33 @@ import { useSmartObject } from './useSmartObject'
 
 /**
  * Hook for the connected wallet's role on the selected entity: `shell`,
- * `controller` or `visitor`. See {@link getEntityRole}.
+ * `controller` or `visitor`. See {@link resolveWalletRole}: a wallet's most
+ * recent character is the one that counts, as in search and when adding a
+ * controller.
  *
  * Without `options.characterId`, the wallet's character is looked up in the
  * character directory, which is only fetched when it can change the answer: a
  * wallet is connected, it is not the shell's, and the entity has controllers
  * or its cap is parked on a character. Controllers are the access list and
  * the attached manifest's characters. Until they load, the role reads
- * `visitor` with `isLoading` true.
+ * `visitor` with `isLoading` true. If the manifest fails to load, loading
+ * ends and `error` is set instead, unless the wallet is the shell, whose role
+ * doesn't depend on it.
  *
  * @category Hooks - Access
  * @param options.characterId - The wallet's character id, when the caller knows it
  * @returns
  *   - `role` - The wallet's role
  *   - `characterId` - The wallet's character id, when known
- *   - `isLoading` - True while the directory is loading for this answer
+ *   - `isLoading` - True while the manifest or directory is loading for this answer
+ *   - `error` - The manifest's load error, when the role may be missing a
+ *     controller because of it
  */
 export function useEntityRole(options: { characterId?: string | null } = {}): {
   role: EntityRole
   characterId: string | null
   isLoading: boolean
+  error: Error | null
 } {
   const { entityOwner } = useSmartObject()
   const { currentAccount } = useConnection()
@@ -52,59 +58,19 @@ export function useEntityRole(options: { characterId?: string | null } = {}): {
   const directory = useCharacterDirectory({ enabled: needsDirectory })
 
   return useMemo(() => {
-    const isLoading =
-      controllersLoading ||
-      !!controllersError ||
-      (needsDirectory && directory.isLoading)
-
-    if (knownCharacterId) {
-      return {
-        role: getEntityRole({
-          walletAddress,
-          entityOwner,
-          controllers,
-          characterId: knownCharacterId,
-        }),
-        characterId: knownCharacterId,
-        isLoading,
-      }
-    }
-
-    const candidates = needsDirectory
-      ? findCharactersByWallet(directory.data ?? [], walletAddress)
-      : []
-
-    if (candidates.length === 0) {
-      return {
-        role: getEntityRole({
-          walletAddress,
-          entityOwner,
-          controllers,
-          characterId: null,
-        }),
-        characterId: null,
-        isLoading,
-      }
-    }
-
-    // A wallet can be bound to multiple characters. Resolve the
-    // highest-privilege role across all of them (shell > controller > visitor).
-    const ROLE_ORDER: EntityRole[] = ['shell', 'controller', 'visitor']
-    let bestIdx = ROLE_ORDER.length - 1
-    let bestCharacterId: string | null = null
-    for (const { characterId } of candidates) {
-      const idx = ROLE_ORDER.indexOf(
-        getEntityRole({ walletAddress, entityOwner, controllers, characterId }),
-      )
-      if (idx < bestIdx) {
-        bestIdx = idx
-        bestCharacterId = characterId
-      }
-    }
+    const { role, characterId, error } = resolveWalletRole({
+      walletAddress,
+      entityOwner,
+      controllers,
+      knownCharacterId,
+      characters: needsDirectory ? directory.data : undefined,
+      manifestFailed: !!controllersError,
+    })
     return {
-      role: ROLE_ORDER[bestIdx] ?? 'visitor',
-      characterId: bestCharacterId,
-      isLoading,
+      role,
+      characterId,
+      isLoading: controllersLoading || (needsDirectory && directory.isLoading),
+      error: error ? controllersError : null,
     }
   }, [
     knownCharacterId,

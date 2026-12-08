@@ -94,7 +94,9 @@ export {
   type NewControllerResult,
   needsCharacterDirectory,
   resolveNewController,
+  resolveWalletRole,
   sameAddress,
+  type WalletRoleInput,
 } from './role'
 // General utilities
 export * from './utils'

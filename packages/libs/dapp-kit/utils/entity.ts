@@ -1,6 +1,7 @@
+import { normalizeSuiAddress } from '@mysten/sui/utils'
 import {
   getEntity,
-  getEventsByType,
+  getEventsByTypeSince,
   getObjectOwner,
   getObjectWithJson,
   getOwnedObjectsWithJsonByType,
@@ -726,10 +727,96 @@ async function fetchManifests(ids: string[]): Promise<EntityManifest[]> {
 }
 
 /**
+ * Every character each manifest has ever had added, from `CharactersAdded`
+ * events, and the last checkpoint those events were read up to. One per
+ * event type (so per tenant), kept for the page's lifetime.
+ */
+interface ListingIndex {
+  /** Manifest id → character ids ever added to it (normalized) */
+  added: Map<string, Set<string>>
+  /** The latest checkpoint an event was read from, if any */
+  checkpoint: number | undefined
+}
+
+const listingIndexes = new Map<string, ListingIndex>()
+const listingScans = new Map<string, Promise<ListingIndex>>()
+
+/** As {@link sameAddress} compares them. */
+const normalizeId = (id: string) => normalizeSuiAddress(id)
+
+/** Test hook: forgets every scanned `CharactersAdded` event. */
+export function resetManifestListingIndex(): void {
+  listingIndexes.clear()
+  listingScans.clear()
+}
+
+/**
+ * Brings the index for `eventType` up to date: the first call pages every
+ * event; later ones only those since the last checkpoint seen. Resuming re-reads
+ * that checkpoint, in case its events were not all read, which is harmless
+ * since adding a character twice changes nothing. Concurrent calls share one
+ * scan. A failed scan keeps what it read and resumes from there next time.
+ */
+function scanListings(eventType: string): Promise<ListingIndex> {
+  const running = listingScans.get(eventType)
+  if (running) return running
+  const scan = (async () => {
+    let index = listingIndexes.get(eventType)
+    if (!index) {
+      index = { added: new Map(), checkpoint: undefined }
+      listingIndexes.set(eventType, index)
+    }
+    const since = index.checkpoint
+    const afterCheckpoint = since === undefined ? undefined : since - 1
+    let after: string | undefined
+    do {
+      const response = await getEventsByTypeSince(eventType, {
+        ...(afterCheckpoint !== undefined && { afterCheckpoint }),
+        ...(after && { after }),
+      })
+      throwOnErrors(response)
+      const events = response.data?.events
+      for (const node of events?.nodes ?? []) {
+        const json = node.contents?.json as
+          | { manifest_id?: unknown; characters?: unknown }
+          | undefined
+        if (typeof json?.manifest_id !== 'string') continue
+        const listed = Array.isArray(json.characters) ? json.characters : []
+        let added = index.added.get(json.manifest_id)
+        if (!added) {
+          added = new Set()
+          index.added.set(json.manifest_id, added)
+        }
+        for (const id of listed) added.add(normalizeId(String(id)))
+        const checkpoint = node.transaction?.effects?.checkpoint?.sequenceNumber
+        if (
+          typeof checkpoint === 'number' &&
+          (index.checkpoint === undefined || checkpoint > index.checkpoint)
+        ) {
+          index.checkpoint = checkpoint
+        }
+      }
+      after = events?.pageInfo.hasNextPage
+        ? (events.pageInfo.endCursor ?? undefined)
+        : undefined
+    } while (after)
+    return index
+  })()
+  listingScans.set(eventType, scan)
+  return scan.finally(() => listingScans.delete(eventType))
+}
+
+/**
  * Reads the manifests any of the given characters is listed on. There is no
- * on-chain index from a character to its manifests, so this pages every
- * `CharactersAdded` event for the manifests that ever listed one of them,
+ * on-chain index from a character to its manifests, so this scans the
+ * `CharactersAdded` events for the manifests that ever listed one of them,
  * then reads each to see whether it still does (a removal drops it).
+ *
+ * The events seen are kept, so only the first call pages the whole history;
+ * later ones read only the events since. That first scan still grows with
+ * all manifest activity on the tenant: an indexer route from a character to
+ * its manifests (the creation service already indexes manifest caps) would
+ * replace it.
  *
  * @category Utilities - Entity
  * @param characterIds - Character entity ids, e.g. every character of a wallet
@@ -744,32 +831,13 @@ export async function fetchManifestsListing(
   if (characterIds.length === 0) return []
   const eventType = `${getWorldPackageId('core', tenant)}::manifest::CharactersAdded`
 
-  const candidates = new Set<string>()
-  let after: string | undefined
-  do {
-    const response = await getEventsByType(eventType, after ? { after } : {})
-    throwOnErrors(response)
-    const events = response.data?.events
-    for (const node of events?.nodes ?? []) {
-      const json = node.contents?.json as
-        | { manifest_id?: unknown; characters?: unknown }
-        | undefined
-      if (typeof json?.manifest_id !== 'string') continue
-      const listed = Array.isArray(json.characters) ? json.characters : []
-      if (
-        listed.some((id) =>
-          characterIds.some((mine) => sameAddress(mine, String(id))),
-        )
-      ) {
-        candidates.add(json.manifest_id)
-      }
-    }
-    after = events?.pageInfo.hasNextPage
-      ? (events.pageInfo.endCursor ?? undefined)
-      : undefined
-  } while (after)
+  const index = await scanListings(eventType)
+  const mine = characterIds.map(normalizeId)
+  const candidates = [...index.added]
+    .filter(([, added]) => mine.some((id) => added.has(id)))
+    .map(([manifestId]) => manifestId)
 
-  const manifests = await fetchManifests([...candidates])
+  const manifests = await fetchManifests(candidates)
   return manifests.filter((m) =>
     m.characters.some((id) =>
       characterIds.some((mine) => sameAddress(mine, id)),

@@ -17,7 +17,8 @@ import { sendEntityAction } from './sponsoredAssembly'
  * service's `manifests/create|attach|detach` routes,
  * eve-frontier-go-services#1691). The gateway answers 403 when the signer
  * doesn't own the Assembly, or is neither the manifest's author nor on it,
- * and 409 when the manifest is already attached.
+ * and 409 when the manifest is already attached. Attaching needs only one of
+ * those; editing the list needs the author's cap.
  *
  * Which manifest is attached is read from the Assembly's Policy on-chain
  * (`EntityData.manifestId`). What the console knows about the rest is kept
@@ -36,6 +37,11 @@ export interface Manifest {
    * shell, counted once. Unknown (null) until the shell is.
    */
   controllers: number | null
+  /**
+   * True when the wallet is only listed on it: it can attach it, but only the
+   * cap holder (its author) edits the list (world-contracts `manifest.move`)
+   */
+  listedOnly?: boolean
 }
 
 /**
@@ -83,19 +89,37 @@ export function subscribeManifests(listener: () => void): () => void {
 }
 
 export interface ManifestSnapshot {
+  /** The wallet and tenant the manifests belong to (see {@link scopeManifests}) */
+  scope: string | null
   manifests: Manifest[]
 }
 
-let snapshot: ManifestSnapshot = { manifests }
+let scope: string | null = null
+let snapshot: ManifestSnapshot = { scope, manifests }
 const publish = () => {
-  snapshot = { manifests }
+  snapshot = { scope, manifests }
   for (const listener of listeners) listener()
 }
 
 /** The current store; a new object whenever anything changes. */
 export const getManifestSnapshot = (): ManifestSnapshot => snapshot
 
-let scope: string | null = null
+/** The store key for a wallet on a tenant; null without a wallet. */
+export const manifestScope = (
+  address: string | null,
+  tenant: string | null | undefined,
+): string | null => (address ? `${address}:${tenant ?? ''}` : null)
+
+/**
+ * The session's manifests for `key`. Readers use this rather than
+ * `snapshot.manifests`: the store is rescoped in an effect, after the render
+ * that first sees a new wallet or tenant, and that render must not show the
+ * previous one's manifests.
+ */
+export const manifestsFor = (
+  current: ManifestSnapshot,
+  key: string | null,
+): Manifest[] => (current.scope === key ? current.manifests : [])
 
 /**
  * Keys the store to the connected wallet and tenant: the manifests of one
@@ -104,10 +128,19 @@ let scope: string | null = null
 export function scopeManifests(key: string | null): void {
   if (key === scope) return
   scope = key
-  if (manifests.length) {
-    manifests = []
-    publish()
-  }
+  manifests = []
+  publish()
+}
+
+/**
+ * Drops session manifests the chain now shows the wallet's cap for. A session
+ * entry only stands in until the indexer catches up: once the chain confirms
+ * it, later reads decide, so a cap transferred away stops counting as held.
+ */
+export function confirmManifests(ids: ReadonlySet<string>): void {
+  if (!manifests.some((m) => ids.has(m.id))) return
+  manifests = manifests.filter((m) => !ids.has(m.id))
+  publish()
 }
 
 /** Test hook: empties the store. */
@@ -138,6 +171,11 @@ const OBJECT_ID = /^0x[0-9a-fA-F]{1,64}$/
 /** The indexer can lag the execution that just returned its digest. */
 const READ_ATTEMPTS = 6
 const READ_DELAY_MS = 1000
+/**
+ * Waits before each read of a new manifest's id, about 15s in all: giving
+ * up means the shell has to find the manifest in the Attach list instead.
+ */
+const CREATED_READ_DELAYS_MS = [0, 1000, 1000, 2000, 3000, 4000, 4000]
 
 interface EventsResponse {
   data?: {
@@ -153,15 +191,19 @@ interface EventsResponse {
   }
 }
 
-/** The manifest id in a `ManifestCreated` event's JSON. */
+/**
+ * The manifest id in a `ManifestCreated` event's JSON: its `manifest_id`
+ * (world-contracts `manifest.move`). Failing that, another field naming the
+ * manifest, but never one naming its cap, whose id is a different object.
+ */
 export function manifestIdFromEvent(json: unknown): string | null {
   if (!json || typeof json !== 'object') return null
-  const fields = Object.entries(json as Record<string, unknown>)
-  const named = fields.find(
-    ([key, value]) =>
-      /manifest/i.test(key) &&
-      typeof value === 'string' &&
-      OBJECT_ID.test(value),
+  const isId = (value: unknown): value is string =>
+    typeof value === 'string' && OBJECT_ID.test(value)
+  const fields = json as Record<string, unknown>
+  if (isId(fields['manifest_id'])) return fields['manifest_id']
+  const named = Object.entries(fields).find(
+    ([key, value]) => /manifest/i.test(key) && !/cap/i.test(key) && isId(value),
   )
   return (named?.[1] as string | undefined) ?? null
 }
@@ -170,13 +212,11 @@ export function manifestIdFromEvent(json: unknown): string | null {
  * Reads the new manifest's id from the `ManifestCreated` event of the create
  * transaction, which the gateway only returns by digest.
  *
- * @throws When the event isn't found, after a few tries
+ * @throws When the event isn't found, after about 15s of tries
  */
 export async function readCreatedManifestId(digest: string): Promise<string> {
-  for (let attempt = 0; attempt < READ_ATTEMPTS; attempt++) {
-    if (attempt) {
-      await new Promise((resolve) => setTimeout(resolve, READ_DELAY_MS))
-    }
+  for (const delay of CREATED_READ_DELAYS_MS) {
+    if (delay) await new Promise((resolve) => setTimeout(resolve, delay))
     const response = await executeGraphQLQuery<EventsResponse['data']>(
       EVENTS_BY_DIGEST,
       { digest },
@@ -203,10 +243,27 @@ interface ManifestTransaction {
 }
 
 /**
+ * The manifest was created, but its id couldn't be read from the create
+ * transaction. It is the signer's all the same, and shows in the Attach list
+ * once the indexer has its cap: creating it again would make a second one.
+ */
+export class ManifestIdUnreadError extends Error {
+  constructor(
+    readonly digest: string,
+    readonly cause: unknown,
+  ) {
+    super(cause instanceof Error ? cause.message : String(cause))
+    this.name = 'ManifestIdUnreadError'
+  }
+}
+
+/**
  * CREATE MANIFEST: an empty manifest whose cap goes to the signer, who
  * becomes its author. Not attached to anything.
  *
  * @returns The create transaction's output and the new manifest's id
+ * @throws {@link ManifestIdUnreadError} when it was created but its id
+ *   couldn't be read
  */
 export async function createManifest({
   name,
@@ -218,14 +275,34 @@ export async function createManifest({
   const trimmed = name.trim()
   const problem = validateManifestName(trimmed)
   if (problem) throw new Error(problem)
+  // The wallet may change while the create is in flight: its result belongs
+  // to the scope it started in, not to whichever one is current after
+  const startedIn = scope
   const output = await sendSponsoredTransaction({
     txAction: SponsoredTransactionActions.MANIFEST_CREATE,
     name: trimmed,
   })
-  const manifestId = await readCreatedManifestId(output.digest)
-  // Nothing on it yet but the shell
-  manifests = [...manifests, { id: manifestId, name: trimmed, controllers: 1 }]
-  publish()
+  // A digest alone doesn't mean it ran: a failed execution emits no event
+  if (output.executionStatus !== 'success') {
+    throw new Error(
+      output.executionErrorMessage ??
+        `The transaction failed (${output.executionStatus}).`,
+    )
+  }
+  let manifestId: string
+  try {
+    manifestId = await readCreatedManifestId(output.digest)
+  } catch (error) {
+    throw new ManifestIdUnreadError(output.digest, error)
+  }
+  // Nothing on it yet but the shell. Not for a wallet it wasn't created by
+  if (scope === startedIn) {
+    manifests = [
+      ...manifests,
+      { id: manifestId, name: trimmed, controllers: 1 },
+    ]
+    publish()
+  }
   return { ...output, manifestId }
 }
 
@@ -275,7 +352,8 @@ export class AttachAfterCreateError extends Error {
  * CREATE AND ATTACH: two transactions, since the new manifest's id is only
  * known from the create transaction's event. Resolves with the attach. If the
  * attach fails, the manifest still exists and shows in the Attach list, and
- * the error is an {@link AttachAfterCreateError}.
+ * the error is an {@link AttachAfterCreateError}; if its id can't be read, it
+ * exists too, and the error is a {@link ManifestIdUnreadError}.
  */
 export async function createAndAttachManifest({
   entity,

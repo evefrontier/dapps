@@ -406,6 +406,28 @@ describe('ManifestSetup', () => {
     expect(html).toContain('1 controller · also on Ember Relay')
   })
 
+  it('marks a manifest the shell is only listed on as read-only', () => {
+    const html = renderToStaticMarkup(
+      <ManifestSetup
+        locked={false}
+        data={{
+          step: 'pick',
+          onBack: noop,
+          options: [
+            {
+              id: '0xfeed',
+              name: 'Tribe members',
+              controllers: 4,
+              listedOnly: true,
+              onPick: noop,
+            },
+          ],
+        }}
+      />,
+    )
+    expect(html).toContain('4 controllers · listed · read-only')
+  })
+
   it('only creates together with attaching', () => {
     const html = renderToStaticMarkup(
       <ManifestSetup
@@ -445,6 +467,20 @@ describe('ManifestBar', () => {
     )
     expect(html).toContain('Kestrel crew')
     expect(html).toContain('Detach')
+  })
+
+  it('shows a note under the bar, hidden while confirming', () => {
+    const note = 'Edited by its author'
+    expect(
+      renderToStaticMarkup(
+        <ManifestBar {...bar} note={note} onAskDetach={noop} />,
+      ),
+    ).toContain(note)
+    expect(
+      renderToStaticMarkup(
+        <ManifestBar {...bar} note={note} confirming onAskDetach={noop} />,
+      ),
+    ).not.toContain(note)
   })
 
   it('gives a controller no Detach', () => {
