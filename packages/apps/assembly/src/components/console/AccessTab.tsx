@@ -157,10 +157,13 @@ const AccessTab = React.memo((): React.JSX.Element | null => {
         )
       } else {
         await queryClient.invalidateQueries({
-          queryKey: [ENTITY_MANIFEST_QUERY_KEY],
+          queryKey: [ENTITY_MANIFEST_QUERY_KEY, manifestId],
         })
       }
     }
+
+  /** Create, attach and detach change which manifests the wallet can pick. */
+  const manifestsChanged = { manifestsChanged: true }
 
   function closeAdd() {
     setAddOpen(false)
@@ -238,6 +241,8 @@ const AccessTab = React.memo((): React.JSX.Element | null => {
       (sendSponsoredTransaction) =>
         attachManifest({ entity, manifestId, sendSponsoredTransaction }),
       backToEmpty,
+      undefined,
+      manifestsChanged,
     )
 
   const createAndAttach = () => {
@@ -275,6 +280,8 @@ const AccessTab = React.memo((): React.JSX.Element | null => {
         }
       },
       backToEmpty,
+      undefined,
+      manifestsChanged,
     )
   }
 
@@ -288,6 +295,8 @@ const AccessTab = React.memo((): React.JSX.Element | null => {
       (sendSponsoredTransaction) =>
         detachManifest({ entity, sendSponsoredTransaction }),
       () => setConfirmingDetach(false),
+      undefined,
+      manifestsChanged,
     )
 
   const pick = (character: CharacterSummary) => {

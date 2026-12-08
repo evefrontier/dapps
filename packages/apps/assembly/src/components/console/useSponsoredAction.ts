@@ -5,9 +5,43 @@ import {
   useSmartObject,
   useSponsoredTransaction,
 } from '@evefrontier/dapp-kit'
-import { useQueryClient } from '@tanstack/react-query'
+import { type QueryClient, useQueryClient } from '@tanstack/react-query'
 import { useToast } from './ToastContext'
 import { type ActionLabels, performAction } from './toastModel'
+
+/**
+ * The manifest reads to refresh after a console action. A manifest is
+ * shared, so an edit to its list doesn't change the entity's version: the
+ * attached one is read again (or `settle` waits for the edit to show), and
+ * the returned promise waits for that. The wallet's own manifests are slow
+ * to read (the listed ones page every `CharactersAdded` event) and nothing
+ * in the console waits on them, so with `manifestsChanged` they refresh in
+ * the background; without it they are left alone.
+ */
+export function refreshManifests({
+  queryClient,
+  manifestId,
+  settle,
+  manifestsChanged = false,
+}: {
+  queryClient: QueryClient
+  manifestId: string | null
+  settle?: () => Promise<void>
+  manifestsChanged?: boolean
+}): Promise<unknown> {
+  if (manifestsChanged) {
+    for (const kind of ['owned', 'member']) {
+      void queryClient.invalidateQueries({
+        queryKey: [ENTITY_MANIFEST_QUERY_KEY, kind],
+      })
+    }
+  }
+  if (settle) return settle()
+  if (!manifestId) return Promise.resolve()
+  return queryClient.invalidateQueries({
+    queryKey: [ENTITY_MANIFEST_QUERY_KEY, manifestId],
+  })
+}
 
 /**
  * Runs one sponsored action from the console: marks it pending and reports
@@ -17,11 +51,14 @@ import { type ActionLabels, performAction } from './toastModel'
  * lands, so nothing in the console shows or unlocks on the old state.
  *
  * @returns
- *   - `run(labels, send, onSent?, settle?)` - `labels` are the toast's Sending, Done
- *     and Failed titles; `send` gets the wallet's sponsored-transaction
- *     function; `onSent` runs after a successful send, once the entity is
- *     refetched; `settle` replaces the plain manifest refetch, for an edit
- *     that has to be seen in the manifest before the console unlocks
+ *   - `run(labels, send, onSent?, settle?, options?)` - `labels` are the toast's
+ *     Sending, Done and Failed titles; `send` gets the wallet's
+ *     sponsored-transaction function; `onSent` runs after a successful send,
+ *     once the entity is refetched; `settle` replaces the plain refetch of the
+ *     attached manifest, for an edit that has to be seen in the manifest
+ *     before the console unlocks; `options.manifestsChanged` also refreshes
+ *     the wallet's manifests (after a create, attach or detach), without
+ *     waiting for them
  *   - `pending` - True while any console action is being sent or refetched
  */
 export function useSponsoredAction(): {
@@ -32,13 +69,15 @@ export function useSponsoredAction(): {
     ) => Promise<SponsoredTransactionOutput>,
     onSent?: () => void,
     settle?: () => Promise<void>,
+    options?: { manifestsChanged?: boolean },
   ) => Promise<void>
   pending: boolean
 } {
-  const { refetch } = useSmartObject()
+  const { entity, refetch } = useSmartObject()
   const queryClient = useQueryClient()
   const { show, pending, lock, unlock } = useToast()
   const { mutateAsync: sendSponsoredTransaction } = useSponsoredTransaction()
+  const manifestId = entity?.manifestId ?? null
 
   const run = async (
     labels: ActionLabels,
@@ -47,6 +86,7 @@ export function useSponsoredAction(): {
     ) => Promise<SponsoredTransactionOutput>,
     onSent?: () => void,
     settle?: () => Promise<void>,
+    options: { manifestsChanged?: boolean } = {},
   ) => {
     if (!lock()) return
     try {
@@ -54,15 +94,15 @@ export function useSponsoredAction(): {
         labels,
         send: () => send(sendSponsoredTransaction),
         show,
-        // A manifest is shared, so an edit to its list doesn't change the
-        // entity's version: read it again as well, or let `settle` do it
         refetch: async () => {
           await Promise.all([
             refetch(),
-            settle?.() ??
-              queryClient.invalidateQueries({
-                queryKey: [ENTITY_MANIFEST_QUERY_KEY],
-              }),
+            refreshManifests({
+              queryClient,
+              manifestId,
+              settle,
+              manifestsChanged: options.manifestsChanged,
+            }),
           ])
         },
       })
