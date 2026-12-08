@@ -23,6 +23,8 @@ export {
   fetchEntity,
   fetchEntityOwner,
   fetchManifest,
+  fetchManifestsListing,
+  fetchOwnedManifests,
   isEntity,
   parseEntity,
   type RawEntity,

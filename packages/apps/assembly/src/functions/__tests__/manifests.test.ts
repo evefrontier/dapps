@@ -23,6 +23,7 @@ import {
   getManifestSnapshot,
   MAX_MANIFEST_NAME_BYTES,
   manifestIdFromEvent,
+  mergeManifests,
   readCreatedManifestId,
   resetManifests,
   validateManifestName,
@@ -304,5 +305,23 @@ describe('waitForCachedRoster', () => {
     const result = wait(queryClient, true, 5_000)
     await vi.advanceTimersByTimeAsync(5_000)
     await expect(result).resolves.toBe(false)
+  })
+})
+
+describe('mergeManifests', () => {
+  const m = (id: string, controllers: number | null) => ({
+    id,
+    name: `name-${id}`,
+    controllers,
+  })
+
+  it('lists the chain manifests, then session ones the chain lacks', () => {
+    expect(
+      mergeManifests([m('0xa', 3), m('0xb', 1)], [m('0xc', 0), m('0xb', 0)]),
+    ).toEqual([m('0xa', 3), m('0xb', 1), m('0xc', 0)])
+  })
+
+  it('keeps the session ones when the chain read gave none', () => {
+    expect(mergeManifests([], [m('0xc', 0)])).toEqual([m('0xc', 0)])
   })
 })

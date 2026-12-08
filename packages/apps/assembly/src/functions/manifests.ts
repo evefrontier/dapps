@@ -35,6 +35,20 @@ export interface Manifest {
   controllers: number | null
 }
 
+/**
+ * The manifests the shell can attach: what the chain says it authors, plus
+ * those created this session, which the indexer may not show yet. The chain's
+ * entry wins when both have one; the rest keep the chain's order, then
+ * creation order.
+ */
+export function mergeManifests(
+  fromChain: Manifest[],
+  fromSession: Manifest[],
+): Manifest[] {
+  const seen = new Set(fromChain.map((m) => m.id))
+  return [...fromChain, ...fromSession.filter((m) => !seen.has(m.id))]
+}
+
 /** Manifest names are capped because the sponsor pays to store them. */
 export const MAX_MANIFEST_NAME_BYTES = 64
 

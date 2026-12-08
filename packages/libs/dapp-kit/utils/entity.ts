@@ -1,7 +1,9 @@
 import {
   getEntity,
+  getEventsByType,
   getObjectOwner,
   getObjectWithJson,
+  getOwnedObjectsWithJsonByType,
   getTableEntries,
 } from '../graphql/client'
 import type {
@@ -26,6 +28,8 @@ import type {
 } from '../types'
 import { POOLS_FUEL_SCALE, projectGrid } from './fuel'
 import { createLogger } from './logger'
+import { getWorldPackageId } from './mvr/worldTypes'
+import { sameAddress } from './role'
 
 /**
  * An entity as fetched: contents plus every dynamic field, with nested
@@ -652,4 +656,123 @@ export async function fetchManifest(
     characters,
     rosterVersion: Number(json.roster_version),
   }
+}
+
+/** Manifests resolved at once; each read pages the `characters` table. */
+const OWNED_MANIFEST_CONCURRENCY = 4
+
+/**
+ * Reads the manifests an address authors: those whose `ManifestCap` it holds.
+ * The sponsor gateway only lets the author (or a character on the manifest)
+ * attach a manifest, so these are the ones the address can attach.
+ *
+ * Manifests whose cap is held elsewhere, or that the address's character is
+ * merely listed on, are not found. A cap whose manifest has since been
+ * deleted is skipped.
+ *
+ * @category Utilities - Entity
+ * @param owner - The wallet address holding the caps
+ * @param tenant - Tenant whose world package the cap type is under
+ * @returns The manifests, in the order their caps were listed
+ * @throws If a GraphQL response has errors
+ */
+export async function fetchOwnedManifests(
+  owner: string,
+  tenant?: string,
+): Promise<EntityManifest[]> {
+  const capType = `${getWorldPackageId('core', tenant)}::manifest::ManifestCap`
+
+  const manifestIds = new Set<string>()
+  let after: string | undefined
+  do {
+    const response = await getOwnedObjectsWithJsonByType(
+      owner,
+      capType,
+      after ? { after } : {},
+    )
+    throwOnErrors(response)
+    const objects = response.data?.address?.objects
+    for (const node of objects?.nodes ?? []) {
+      const id = node.contents?.json['manifest_id']
+      if (typeof id === 'string') manifestIds.add(id)
+    }
+    after = objects?.pageInfo.hasNextPage
+      ? (objects.pageInfo.endCursor ?? undefined)
+      : undefined
+  } while (after)
+
+  return fetchManifests([...manifestIds])
+}
+
+/**
+ * Reads manifests by id, a few at a time since each read pages the
+ * `characters` table. A manifest that no longer exists is skipped.
+ */
+async function fetchManifests(ids: string[]): Promise<EntityManifest[]> {
+  const manifests: (EntityManifest | null)[] = new Array(ids.length).fill(null)
+  let next = 0
+  await Promise.all(
+    Array.from(
+      { length: Math.min(OWNED_MANIFEST_CONCURRENCY, ids.length) },
+      async () => {
+        while (next < ids.length) {
+          const index = next++
+          manifests[index] = await fetchManifest(ids[index] as string)
+        }
+      },
+    ),
+  )
+  return manifests.filter((m): m is EntityManifest => m !== null)
+}
+
+/**
+ * Reads the manifests any of the given characters is listed on. There is no
+ * on-chain index from a character to its manifests, so this pages every
+ * `CharactersAdded` event for the manifests that ever listed one of them,
+ * then reads each to see whether it still does (a removal drops it).
+ *
+ * @category Utilities - Entity
+ * @param characterIds - Character entity ids, e.g. every character of a wallet
+ * @param tenant - Tenant whose world package the event type is under
+ * @returns The manifests that currently list at least one of them
+ * @throws If a GraphQL response has errors
+ */
+export async function fetchManifestsListing(
+  characterIds: string[],
+  tenant?: string,
+): Promise<EntityManifest[]> {
+  if (characterIds.length === 0) return []
+  const eventType = `${getWorldPackageId('core', tenant)}::manifest::CharactersAdded`
+
+  const candidates = new Set<string>()
+  let after: string | undefined
+  do {
+    const response = await getEventsByType(eventType, after ? { after } : {})
+    throwOnErrors(response)
+    const events = response.data?.events
+    for (const node of events?.nodes ?? []) {
+      const json = node.contents?.json as
+        | { manifest_id?: unknown; characters?: unknown }
+        | undefined
+      if (typeof json?.manifest_id !== 'string') continue
+      const listed = Array.isArray(json.characters) ? json.characters : []
+      if (
+        listed.some((id) =>
+          characterIds.some((mine) => sameAddress(mine, String(id))),
+        )
+      ) {
+        candidates.add(json.manifest_id)
+      }
+    }
+    after = events?.pageInfo.hasNextPage
+      ? (events.pageInfo.endCursor ?? undefined)
+      : undefined
+  } while (after)
+
+  const manifests = await fetchManifests([...candidates])
+  return manifests.filter((m) =>
+    m.characters.some((id) =>
+      characterIds.some((mine) => sameAddress(mine, id)),
+    ),
+  )
 }

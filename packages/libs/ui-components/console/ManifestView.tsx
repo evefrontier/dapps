@@ -23,6 +23,8 @@ export type ManifestSetupData =
       step: 'pick'
       /** Null while the shell's manifests load. */
       options: ManifestOption[] | null
+      /** Set when reading the shell's manifests failed; they may be missing. */
+      error?: { retry: () => void } | null
       onBack: () => void
     }
   | {
@@ -103,6 +105,18 @@ export const ManifestSetup = ({
         {data.step === 'pick' && (
           <div className="mf-pick">
             <p className="none-note">Choose one of your manifests to attach.</p>
+            {data.error && (
+              <p className="none-note" role="alert">
+                Couldn't load all your manifests.{' '}
+                <button
+                  type="button"
+                  className="gbtn plain"
+                  onClick={data.error.retry}
+                >
+                  Retry
+                </button>
+              </p>
+            )}
             {!data.options ? (
               <p className="none-note">Loading manifests…</p>
             ) : data.options.length === 0 ? (

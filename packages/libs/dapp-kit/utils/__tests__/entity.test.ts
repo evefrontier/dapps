@@ -4,6 +4,8 @@ import {
   fetchEntity,
   fetchEntityOwner,
   fetchManifest,
+  fetchManifestsListing,
+  fetchOwnedManifests,
   isEntity,
   parseEntity,
 } from '../entity'
@@ -928,5 +930,187 @@ describe('fetchManifest', () => {
     })
 
     await expect(fetchManifest('0xman')).rejects.toThrow('boom')
+  })
+})
+
+// ============================================================================
+// fetchOwnedManifests
+// ============================================================================
+
+describe('fetchOwnedManifests', () => {
+  const cap = (manifestId: string) => ({
+    address: `0xcap-${manifestId}`,
+    contents: { json: { manifest_id: manifestId } },
+  })
+  const capsPage = (nodes: unknown[], endCursor: string | null = null) => ({
+    data: { address: { objects: page(nodes, endCursor) } },
+  })
+  const manifestObject = (id: string, name: string) => ({
+    data: {
+      object: {
+        address: id,
+        version: 1,
+        digest: 'd',
+        asMoveObject: {
+          contents: {
+            type: { repr: `${PKG}::manifest::Manifest` },
+            json: {
+              name,
+              characters: { id: `${id}-roster`, size: '1' },
+              roster_version: '0',
+            },
+          },
+        },
+      },
+    },
+  })
+  const emptyRoster = { data: { address: { dynamicFields: page([]) } } }
+
+  it('pages the wallet caps and reads each distinct manifest', async () => {
+    const fetchMock = mockGraphql({
+      GetOwnedObjectsWithJsonByType: ({ owner, object_type, after }) => {
+        expect(owner).toBe('0xwallet')
+        expect(object_type).toMatch(/::manifest::ManifestCap$/)
+        return after === null || after === undefined
+          ? capsPage([cap('0xm1'), cap('0xm2')], 'p1')
+          : capsPage([cap('0xm2'), cap('0xm3')])
+      },
+      GetObjectWithJson: ({ address }) =>
+        manifestObject(String(address), `name-${String(address)}`),
+      GetTableEntries: () => emptyRoster,
+    })
+
+    const manifests = await fetchOwnedManifests('0xwallet', 'tauceti')
+
+    expect(manifests.map((m) => m.id)).toEqual(['0xm1', '0xm2', '0xm3'])
+    expect(manifests[0]?.name).toBe('name-0xm1')
+    // 2 cap pages + 3 distinct manifests, each read and its roster paged
+    expect(fetchMock).toHaveBeenCalledTimes(2 + 3 * 2)
+  })
+
+  it('skips a cap whose manifest no longer exists', async () => {
+    mockGraphql({
+      GetOwnedObjectsWithJsonByType: () =>
+        capsPage([cap('0xgone'), cap('0xm1')]),
+      GetObjectWithJson: ({ address }) =>
+        address === '0xgone'
+          ? { data: { object: null } }
+          : manifestObject('0xm1', 'Kestrel'),
+      GetTableEntries: () => emptyRoster,
+    })
+
+    const manifests = await fetchOwnedManifests('0xwallet', 'tauceti')
+
+    expect(manifests.map((m) => m.id)).toEqual(['0xm1'])
+  })
+
+  it('returns nothing for a wallet without caps', async () => {
+    mockGraphql({
+      GetOwnedObjectsWithJsonByType: () => ({ data: { address: null } }),
+    })
+
+    expect(await fetchOwnedManifests('0xwallet', 'tauceti')).toEqual([])
+  })
+
+  it('throws on GraphQL errors', async () => {
+    mockGraphql({
+      GetOwnedObjectsWithJsonByType: () => ({ errors: [{ message: 'boom' }] }),
+    })
+
+    await expect(fetchOwnedManifests('0xwallet', 'tauceti')).rejects.toThrow(
+      'boom',
+    )
+  })
+})
+
+// ============================================================================
+// fetchManifestsListing
+// ============================================================================
+
+describe('fetchManifestsListing', () => {
+  const MINE = `0x${'a'.repeat(64)}`
+  const OTHER = `0x${'b'.repeat(64)}`
+  const added = (manifestId: string, characters: string[]) => ({
+    sequenceNumber: 1,
+    timestamp: null,
+    contents: { json: { manifest_id: manifestId, characters } },
+  })
+  const eventsPage = (nodes: unknown[], endCursor: string | null = null) => ({
+    data: { events: page(nodes, endCursor) },
+  })
+  const manifestObject = (id: string) => ({
+    data: {
+      object: {
+        address: id,
+        version: 1,
+        digest: 'd',
+        asMoveObject: {
+          contents: {
+            type: { repr: `${PKG}::manifest::Manifest` },
+            json: {
+              name: `name-${id}`,
+              characters: { id: `${id}-roster`, size: '1' },
+              roster_version: '0',
+            },
+          },
+        },
+      },
+    },
+  })
+  const roster = (members: Record<string, string[]>) => ({
+    GetTableEntries: ({ address }: Record<string, unknown>) => ({
+      data: {
+        address: {
+          dynamicFields: page(
+            (members[String(address).replace('-roster', '')] ?? []).map(
+              (id) => ({
+                name: { type: { repr: '0x2::object::ID' }, json: id },
+                value: { type: { repr: 'bool' }, json: true },
+              }),
+            ),
+          ),
+        },
+      },
+    }),
+  })
+
+  it('finds the manifests that listed the characters and still do', async () => {
+    mockGraphql({
+      GetEventsByType: ({ after }) =>
+        after === null || after === undefined
+          ? eventsPage([added('0xm1', [MINE]), added('0xm2', [OTHER])], 'p1')
+          : eventsPage([added('0xm3', [OTHER, MINE]), added('0xm1', [MINE])]),
+      GetObjectWithJson: ({ address }) => manifestObject(String(address)),
+      ...roster({ '0xm1': [MINE], '0xm3': [OTHER, MINE] }),
+    })
+
+    const manifests = await fetchManifestsListing([MINE], 'tauceti')
+
+    expect(manifests.map((m) => m.id)).toEqual(['0xm1', '0xm3'])
+  })
+
+  it('drops a manifest the character has since been removed from', async () => {
+    mockGraphql({
+      GetEventsByType: () => eventsPage([added('0xm1', [MINE])]),
+      GetObjectWithJson: ({ address }) => manifestObject(String(address)),
+      ...roster({ '0xm1': [OTHER] }),
+    })
+
+    expect(await fetchManifestsListing([MINE], 'tauceti')).toEqual([])
+  })
+
+  it('reads nothing without characters', async () => {
+    const fetchMock = mockGraphql({})
+
+    expect(await fetchManifestsListing([], 'tauceti')).toEqual([])
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('throws on GraphQL errors', async () => {
+    mockGraphql({ GetEventsByType: () => ({ errors: [{ message: 'boom' }] }) })
+
+    await expect(fetchManifestsListing([MINE], 'tauceti')).rejects.toThrow(
+      'boom',
+    )
   })
 })

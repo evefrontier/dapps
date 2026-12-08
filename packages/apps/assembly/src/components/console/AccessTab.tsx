@@ -88,7 +88,10 @@ const AccessTab = React.memo((): React.JSX.Element | null => {
   const [addError, setAddError] = useState<string | null>(null)
   const [picked, setPicked] = useState<CharacterSummary | null>(null)
 
-  const { owned, attached } = useManifests()
+  const { owned, ownedError, retryOwned, attached } = useManifests(
+    isShell,
+    characters,
+  )
   const { controllers } = useEntityControllers()
   const manifestCharacters = useEntityManifest().data?.characters
   const [setupStep, setSetupStep] = useState<'empty' | 'pick' | 'create'>(
@@ -320,12 +323,14 @@ const AccessTab = React.memo((): React.JSX.Element | null => {
         ? {
             step: 'pick',
             onBack: backToEmpty,
-            options: owned.map((manifest) => ({
-              id: manifest.id,
-              name: manifest.name,
-              controllers: manifest.controllers,
-              onPick: () => attach(manifest.id, manifest.name),
-            })),
+            error: ownedError ? { retry: retryOwned } : null,
+            options:
+              owned?.map((manifest) => ({
+                id: manifest.id,
+                name: manifest.name,
+                controllers: manifest.controllers,
+                onPick: () => attach(manifest.id, manifest.name),
+              })) ?? null,
           }
         : setupStep === 'create'
           ? {

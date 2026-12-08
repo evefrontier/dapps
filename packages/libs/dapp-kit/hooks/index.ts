@@ -7,7 +7,9 @@ export {
   useEntityManifest,
 } from './useEntityManifest'
 export { useEntityRole } from './useEntityRole'
+export { useMemberManifests } from './useMemberManifests'
 export { useNotification } from './useNotification'
+export { useOwnedManifests } from './useOwnedManifests'
 export { useSmartObject } from './useSmartObject'
 export type {
   UseSponsoredTransactionArgs,

@@ -304,6 +304,37 @@ export const GET_OWNED_OBJECTS_BY_TYPE = `
 `
 
 /**
+ * Query to get the objects of a type owned by an address, with their JSON,
+ * a page at a time
+ *
+ * @category GraphQL Queries
+ */
+export const GET_OWNED_OBJECTS_WITH_JSON_BY_TYPE = `
+  query GetOwnedObjectsWithJsonByType($owner: SuiAddress!, $object_type: String, $after: String) {
+    address(address: $owner) {
+      objects(
+        first: 50
+        after: $after
+        filter: {
+          type: $object_type
+        }
+      ) {
+        pageInfo {
+          hasNextPage
+          endCursor
+        }
+        nodes {
+          address
+          contents {
+            json
+          }
+        }
+      }
+    }
+  }
+`
+
+/**
  * Query for fetching objects owned by an address filtered by package
  * Returns full object data with dynamic fields
  *

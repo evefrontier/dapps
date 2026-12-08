@@ -13,6 +13,7 @@ export {
   getObjectWithJson,
   getOwnedObjectsByPackage,
   getOwnedObjectsByType,
+  getOwnedObjectsWithJsonByType,
   getSingletonObjectByType,
   getTableEntries,
 } from './client'
@@ -35,6 +36,7 @@ export {
   GET_OBJECTS_BY_TYPE,
   GET_OWNED_OBJECTS_BY_PACKAGE,
   GET_OWNED_OBJECTS_BY_TYPE,
+  GET_OWNED_OBJECTS_WITH_JSON_BY_TYPE,
   // Singleton & type-based queries
   GET_SINGLETON_OBJECT_BY_TYPE,
   GET_TABLE_ENTRIES,
