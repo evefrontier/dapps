@@ -12,6 +12,7 @@ import {
 import { useEffect, useMemo, useSyncExternalStore } from 'react'
 
 import {
+  confirmManifests,
   getManifestSnapshot,
   type Manifest,
   manifestScope,
@@ -196,6 +197,10 @@ export function useManifests(
   const manifestId = entity?.manifestId ?? null
   const charactersFailed = !characters && !!directory.failed
   const retryDirectory = directory.retry
+  const authoredData = ownedOnChain.data
+  useEffect(() => {
+    if (authoredData) confirmManifests(new Set(authoredData.map((m) => m.id)))
+  }, [authoredData])
   const refetchOwned = ownedOnChain.refetch
   const refetchListing = listing.refetch
   return useMemo(() => {

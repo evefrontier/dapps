@@ -21,7 +21,7 @@ import {
   type ManifestSetupData,
 } from '@eveworld/ui-components'
 import { useQueryClient } from '@tanstack/react-query'
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 
 import { useFlagVariant, useViewRole } from '../../flags'
 import { addController, removeController } from '../../functions/controllers'
@@ -48,6 +48,9 @@ const ADD_ERRORS = {
 } as const
 
 const MAX_RESULTS = 8
+/** How often, and how many times, the owned list is refetched for a created manifest whose id couldn't be read */
+const CREATED_REFRESH_MS = 3000
+const CREATED_REFRESH_TRIES = 20
 
 /** How long to wait for the manifest subscription's event after an edit, in ms. */
 const SUBSCRIPTION_WAIT_MS = 6_000
@@ -100,7 +103,37 @@ const AccessTab = React.memo((): React.JSX.Element | null => {
     )
   // Only the manifest's author (its cap holder) edits the list; a shell only
   // listed on it can follow it, not change it (world-contracts `manifest.move`)
-  const canEdit = isShell && attachedEditable === true
+  // Read-only only once the cap list has loaded without the cap (`false`);
+  // while unknown (`null`: loading or failed) stay optimistic, since the chain
+  // rejects an edit from a wallet without the cap.
+  const canEdit = isShell && attachedEditable !== false
+  // Set when a created manifest's id couldn't be read: the owned list is then
+  // refetched until it grows past this many manifests, because the indexer
+  // may answer with the old, empty list for a while and nothing else polls
+  const [awaitingCreatedFrom, setAwaitingCreatedFrom] = useState<number | null>(
+    null,
+  )
+  const ownedCount = owned?.length ?? null
+  useEffect(() => {
+    if (awaitingCreatedFrom === null) return
+    if (ownedCount !== null && ownedCount > awaitingCreatedFrom) {
+      setAwaitingCreatedFrom(null)
+      return
+    }
+    let tries = 0
+    const timer = setInterval(() => {
+      tries += 1
+      if (tries > CREATED_REFRESH_TRIES) {
+        clearInterval(timer)
+        setAwaitingCreatedFrom(null)
+        return
+      }
+      void queryClient.invalidateQueries({
+        queryKey: [ENTITY_MANIFEST_QUERY_KEY, 'owned'],
+      })
+    }, CREATED_REFRESH_MS)
+    return () => clearInterval(timer)
+  }, [awaitingCreatedFrom, ownedCount, queryClient])
   const { controllers } = useEntityControllers()
   const manifestCharacters = useEntityManifest().data?.characters
   const [setupStep, setSetupStep] = useState<'empty' | 'pick' | 'create'>(
@@ -286,6 +319,9 @@ const AccessTab = React.memo((): React.JSX.Element | null => {
                 ? 'attachFailed'
                 : 'idUnread'
             setSetupStep('pick')
+            if (error instanceof ManifestIdUnreadError) {
+              setAwaitingCreatedFrom(owned?.length ?? 0)
+            }
             // A failed send skips the refresh: list the new manifest anyway
             void queryClient.invalidateQueries({
               queryKey: [ENTITY_MANIFEST_QUERY_KEY, 'owned'],

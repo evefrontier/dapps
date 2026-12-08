@@ -132,6 +132,17 @@ export function scopeManifests(key: string | null): void {
   publish()
 }
 
+/**
+ * Drops session manifests the chain now shows the wallet's cap for. A session
+ * entry only stands in until the indexer catches up: once the chain confirms
+ * it, later reads decide, so a cap transferred away stops counting as held.
+ */
+export function confirmManifests(ids: ReadonlySet<string>): void {
+  if (!manifests.some((m) => ids.has(m.id))) return
+  manifests = manifests.filter((m) => !ids.has(m.id))
+  publish()
+}
+
 /** Test hook: empties the store. */
 export function resetManifests(): void {
   manifests = []
@@ -264,19 +275,34 @@ export async function createManifest({
   const trimmed = name.trim()
   const problem = validateManifestName(trimmed)
   if (problem) throw new Error(problem)
+  // The wallet may change while the create is in flight: its result belongs
+  // to the scope it started in, not to whichever one is current after
+  const startedIn = scope
   const output = await sendSponsoredTransaction({
     txAction: SponsoredTransactionActions.MANIFEST_CREATE,
     name: trimmed,
   })
+  // A digest alone doesn't mean it ran: a failed execution emits no event
+  if (output.executionStatus !== 'success') {
+    throw new Error(
+      output.executionErrorMessage ??
+        `The transaction failed (${output.executionStatus}).`,
+    )
+  }
   let manifestId: string
   try {
     manifestId = await readCreatedManifestId(output.digest)
   } catch (error) {
     throw new ManifestIdUnreadError(output.digest, error)
   }
-  // Nothing on it yet but the shell
-  manifests = [...manifests, { id: manifestId, name: trimmed, controllers: 1 }]
-  publish()
+  // Nothing on it yet but the shell. Not for a wallet it wasn't created by
+  if (scope === startedIn) {
+    manifests = [
+      ...manifests,
+      { id: manifestId, name: trimmed, controllers: 1 },
+    ]
+    publish()
+  }
   return { ...output, manifestId }
 }
 
