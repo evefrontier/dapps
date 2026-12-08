@@ -178,7 +178,11 @@ function buildSponsoredPayload(
   args: UseSponsoredTransactionArgs,
 ): SponsoredTransactionInput {
   const { account: _account, tenant: _tenant, ...payload } = args
-  if (typeof payload.entityId !== 'string' || !/^\d+$/.test(payload.entityId)) {
+  // Create and the character changes on a manifest have no entity
+  if (
+    'entityId' in payload &&
+    (typeof payload.entityId !== 'string' || !/^\d+$/.test(payload.entityId))
+  ) {
     throw new Error(
       `entityId must be a uint64 decimal string; got "${String(payload.entityId)}"`,
     )

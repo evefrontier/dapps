@@ -8,6 +8,12 @@ import {
 
 const log = createLogger()
 
+/** The actions that act on one entity (the manifest ones that don't take an entity id are sent directly). */
+type EntityActionInput = Extract<
+  SponsoredTransactionInput,
+  { entityId: string }
+>
+
 type DistributiveOmit<T, K extends PropertyKey> = T extends unknown
   ? Omit<T, K>
   : never
@@ -24,14 +30,14 @@ export const sendEntityAction = async ({
   entity,
   sendSponsoredTransaction,
   ...action
-}: DistributiveOmit<SponsoredTransactionInput, 'entityId'> & {
+}: DistributiveOmit<EntityActionInput, 'entityId'> & {
   entity: EntityData
   sendSponsoredTransaction: SendSponsoredTransactionFn
 }): Promise<SponsoredTransactionOutput> => {
-  const payload: SponsoredTransactionInput = {
+  const payload = {
     ...action,
     entityId: entity.key.id,
-  }
+  } as SponsoredTransactionInput
   log.info(`${payload.txAction}: sending sponsored transaction`, payload)
   try {
     const result = await sendSponsoredTransaction(payload)
