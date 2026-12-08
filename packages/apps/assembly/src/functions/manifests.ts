@@ -17,7 +17,8 @@ import { sendEntityAction } from './sponsoredAssembly'
  * service's `manifests/create|attach|detach` routes,
  * eve-frontier-go-services#1691). The gateway answers 403 when the signer
  * doesn't own the Assembly, or is neither the manifest's author nor on it,
- * and 409 when the manifest is already attached.
+ * and 409 when the manifest is already attached. Attaching needs only one of
+ * those; editing the list needs the author's cap.
  *
  * Which manifest is attached is read from the Assembly's Policy on-chain
  * (`EntityData.manifestId`). What the console knows about the rest is kept
@@ -33,6 +34,11 @@ export interface Manifest {
   name: string
   /** Characters on it; unknown (null) for one not created in this session */
   controllers: number | null
+  /**
+   * True when the wallet is only listed on it: it can attach it, but only the
+   * cap holder (its author) edits the list (world-contracts `manifest.move`)
+   */
+  listedOnly?: boolean
 }
 
 /**
@@ -80,19 +86,37 @@ export function subscribeManifests(listener: () => void): () => void {
 }
 
 export interface ManifestSnapshot {
+  /** The wallet and tenant the manifests belong to (see {@link scopeManifests}) */
+  scope: string | null
   manifests: Manifest[]
 }
 
-let snapshot: ManifestSnapshot = { manifests }
+let scope: string | null = null
+let snapshot: ManifestSnapshot = { scope, manifests }
 const publish = () => {
-  snapshot = { manifests }
+  snapshot = { scope, manifests }
   for (const listener of listeners) listener()
 }
 
 /** The current store; a new object whenever anything changes. */
 export const getManifestSnapshot = (): ManifestSnapshot => snapshot
 
-let scope: string | null = null
+/** The store key for a wallet on a tenant; null without a wallet. */
+export const manifestScope = (
+  address: string | null,
+  tenant: string | null | undefined,
+): string | null => (address ? `${address}:${tenant ?? ''}` : null)
+
+/**
+ * The session's manifests for `key`. Readers use this rather than
+ * `snapshot.manifests`: the store is rescoped in an effect, after the render
+ * that first sees a new wallet or tenant, and that render must not show the
+ * previous one's manifests.
+ */
+export const manifestsFor = (
+  current: ManifestSnapshot,
+  key: string | null,
+): Manifest[] => (current.scope === key ? current.manifests : [])
 
 /**
  * Keys the store to the connected wallet and tenant: the manifests of one
@@ -101,10 +125,8 @@ let scope: string | null = null
 export function scopeManifests(key: string | null): void {
   if (key === scope) return
   scope = key
-  if (manifests.length) {
-    manifests = []
-    publish()
-  }
+  manifests = []
+  publish()
 }
 
 /** Test hook: empties the store. */

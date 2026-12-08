@@ -57,7 +57,8 @@ const SUBSCRIPTION_WAIT_MS = 6_000
  * The shell and controllers both see the list, but only the shell edits it:
  * it adds a controller by pasting the wallet address bound to its character,
  * and removes any controller (the shell's own entry has no Remove).
- * Controllers get no Add or Remove. Visitors see nothing.
+ * Controllers get no Add or Remove. Neither does a shell that is only listed
+ * on the attached manifest: only its author edits it. Visitors see nothing.
  *
  * A full wallet address typed or pasted shows the most recent character bound
  * to it, with its in-game id. With `assembly-controller-search` on, the field
@@ -81,6 +82,7 @@ const AccessTab = React.memo((): React.JSX.Element | null => {
     characters,
     isLoading,
     error: directoryError,
+    retryDirectory,
   } = useControllerRows(canManage)
 
   const [addOpen, setAddOpen] = useState(false)
@@ -88,10 +90,14 @@ const AccessTab = React.memo((): React.JSX.Element | null => {
   const [addError, setAddError] = useState<string | null>(null)
   const [picked, setPicked] = useState<CharacterSummary | null>(null)
 
-  const { owned, ownedError, retryOwned, attached } = useManifests(
-    isShell,
-    characters,
-  )
+  const { owned, ownedError, retryOwned, attached, attachedEditable } =
+    useManifests(isShell, characters, {
+      failed: !!directoryError,
+      retry: retryDirectory,
+    })
+  // Only the manifest's author (its cap holder) edits the list; a shell only
+  // listed on it can follow it, not change it (world-contracts `manifest.move`)
+  const canEdit = isShell && attachedEditable === true
   const { controllers } = useEntityControllers()
   const manifestCharacters = useEntityManifest().data?.characters
   const [setupStep, setSetupStep] = useState<'empty' | 'pick' | 'create'>(
@@ -189,6 +195,7 @@ const AccessTab = React.memo((): React.JSX.Element | null => {
   // Only characters on the attached manifest can be removed from it; a
   // controller from the legacy access list has nothing to remove
   const canRemove = (characterId: string) =>
+    canEdit &&
     !!attached &&
     !!keyIdOf(characterId) &&
     // Also on the access list: removing it here would leave its access
@@ -290,7 +297,7 @@ const AccessTab = React.memo((): React.JSX.Element | null => {
   }
 
   const submit = () => {
-    if (!isShell || locked || !characters) return
+    if (!canEdit || locked || !characters) return
     // A picked search result is added exactly: a name search can find an
     // older character of a wallet, and resolving the wallet again would swap
     // it for the wallet's most recent one
@@ -329,6 +336,7 @@ const AccessTab = React.memo((): React.JSX.Element | null => {
                 id: manifest.id,
                 name: manifest.name,
                 controllers: manifest.controllers,
+                listedOnly: manifest.listedOnly,
                 onPick: () => attach(manifest.id, manifest.name),
               })) ?? null,
           }
@@ -382,6 +390,11 @@ const AccessTab = React.memo((): React.JSX.Element | null => {
             assemblyName={entity.metadata?.name || 'this Assembly'}
             locked={locked}
             confirming={confirmingDetach}
+            note={
+              isShell && attachedEditable === false
+                ? 'Edited by its author: you can follow it, not change it.'
+                : undefined
+            }
             onAskDetach={isShell ? () => setConfirmingDetach(true) : undefined}
             onCancelDetach={() => setConfirmingDetach(false)}
             onDetach={() => detach(attached.name)}
@@ -395,7 +408,7 @@ const AccessTab = React.memo((): React.JSX.Element | null => {
       loading={isLoading}
       locked={locked}
       add={
-        isShell
+        canEdit
           ? {
               open: addOpen,
               onOpen: () => setAddOpen(true),

@@ -101,6 +101,8 @@ export function useControllerRows(enabled: boolean): {
   isLoading: boolean
   /** The character directory's or manifest's load error, if any */
   error: Error | null
+  /** Fetches the character directory again, e.g. after it failed */
+  retryDirectory: () => void
 } {
   const { entityOwner } = useSmartObject()
   const {
@@ -109,6 +111,7 @@ export function useControllerRows(enabled: boolean): {
     error: manifestError,
   } = useEntityControllers()
   const directory = useCharacterDirectory({ enabled })
+  const refetchDirectory = directory.refetch
 
   return useMemo(
     () => ({
@@ -116,6 +119,9 @@ export function useControllerRows(enabled: boolean): {
       characters: directory.data,
       isLoading: directory.isLoading || controllersLoading,
       error: directory.error ?? manifestError,
+      retryDirectory: () => {
+        void refetchDirectory()
+      },
     }),
     [
       controllers,
@@ -125,6 +131,7 @@ export function useControllerRows(enabled: boolean): {
       directory.isLoading,
       directory.error,
       manifestError,
+      refetchDirectory,
     ],
   )
 }
