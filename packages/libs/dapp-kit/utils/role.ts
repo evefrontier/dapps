@@ -219,3 +219,63 @@ export function needsCharacterDirectory(input: DirectoryNeedInput): boolean {
     (!!controllers?.length || entityOwner?.kind === 'character')
   )
 }
+
+/** Inputs of {@link resolveWalletRole}. @category Utilities - Access */
+export interface WalletRoleInput {
+  walletAddress: string | null | undefined
+  entityOwner: EntityOwner | null | undefined
+  /** The entity's controllers (access list and attached manifest), or null */
+  controllers: string[] | null | undefined
+  /** The wallet's character id, when the caller already knows it */
+  knownCharacterId: string | null | undefined
+  /** The character directory, when it was needed and has loaded */
+  characters: CharacterSummary[] | undefined
+  /** The attached manifest failed to load, so `controllers` may lack its characters */
+  manifestFailed: boolean
+}
+
+/**
+ * The wallet's role on an entity, and the character it acts as.
+ *
+ * A wallet can be bound to several characters. It is the shell when any of
+ * them holds the entity's cap, since that is ownership. Otherwise only its
+ * most recent character counts (see {@link findLatestCharacterByWallet}), as
+ * in search and when adding a controller: an older character on the
+ * manifest gives the wallet nothing.
+ *
+ * @category Utilities - Access
+ * @returns
+ *   - `role` and `characterId` - The role, and the character it was found for
+ *   - `error` - True when the manifest failed to load and the wallet isn't the
+ *     shell: it may be a controller the console can't see
+ */
+export function resolveWalletRole(input: WalletRoleInput): {
+  role: EntityRole
+  characterId: string | null
+  error: boolean
+} {
+  const {
+    walletAddress,
+    entityOwner,
+    controllers,
+    knownCharacterId,
+    characters,
+    manifestFailed,
+  } = input
+  const roleOf = (characterId: string | null) =>
+    getEntityRole({ walletAddress, entityOwner, controllers, characterId })
+  const result = (role: EntityRole, characterId: string | null) => ({
+    role,
+    characterId,
+    error: manifestFailed && role !== 'shell',
+  })
+
+  if (knownCharacterId) {
+    return result(roleOf(knownCharacterId), knownCharacterId)
+  }
+  const bound = findCharactersByWallet(characters ?? [], walletAddress)
+  const holder = bound.find((c) => roleOf(c.characterId) === 'shell')
+  if (holder) return result('shell', holder.characterId)
+  const latest = bound[bound.length - 1]?.characterId ?? null
+  return result(roleOf(latest), latest)
+}

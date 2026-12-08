@@ -30,7 +30,12 @@ import { consoleNote, roleChip } from './viewProps'
  */
 const Console = () => {
   const { entity, entityOwner, loading, error, tenant } = useSmartObject()
-  const { role, preview, isLoading: roleLoading } = useViewRole()
+  const {
+    role,
+    preview,
+    isLoading: roleLoading,
+    error: roleError,
+  } = useViewRole()
   const { currentAccount, handleConnect, handleDisconnect } = useConnection()
   const nowMs = useNow()
   const [chosen, setChosen] = useState<ConsoleTab | null>(null)
@@ -60,6 +65,7 @@ const Console = () => {
       role,
       preview,
       loading: roleLoading,
+      failed: !!roleError,
       connected: !!currentAccount,
     }),
     wallet: currentAccount

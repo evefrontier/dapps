@@ -461,6 +461,22 @@ describe('candidates', () => {
 })
 
 describe('roleChip', () => {
+  it('says when access could not be checked, instead of loading for ever', () => {
+    expect(
+      roleChip({
+        role: 'visitor',
+        preview: false,
+        failed: true,
+        connected: true,
+      }),
+    ).toEqual({ role: 'visitor', label: "Couldn't check access" })
+    // A preview shows the forced role regardless
+    expect(
+      roleChip({ role: 'shell', preview: true, failed: true, connected: true })
+        ?.label,
+    ).toBe('shell · preview')
+  })
+
   it('labels the role, a visitor and a preview', () => {
     expect(
       roleChip({ role: 'shell', preview: false, connected: true }),
