@@ -23,25 +23,24 @@ const manifest = (characters: string[]): EntityManifest => ({
 
 describe('fromChain', () => {
   it('counts the shell on top of the manifest controllers', () => {
-    expect(fromChain(manifest([OTHER, OLDER]), [SHELL]).controllers).toBe(3)
+    expect(fromChain(manifest([OTHER, OLDER]), SHELL).controllers).toBe(3)
   })
 
   it('counts an empty manifest as the shell alone', () => {
-    expect(fromChain(manifest([]), [SHELL]).controllers).toBe(1)
+    expect(fromChain(manifest([]), SHELL).controllers).toBe(1)
   })
 
   it('does not count the shell twice when it is on the manifest', () => {
-    expect(fromChain(manifest([SHELL, OTHER]), [SHELL]).controllers).toBe(2)
+    expect(fromChain(manifest([SHELL, OTHER]), SHELL).controllers).toBe(2)
   })
 
-  it('finds the shell by any of the wallet’s characters', () => {
-    expect(
-      fromChain(manifest([OLDER, OTHER]), [SHELL, OLDER]).controllers,
-    ).toBe(2)
+  it('counts the wallet’s other characters as ordinary controllers', () => {
+    // OLDER is the same wallet's character, but not this Assembly's shell
+    expect(fromChain(manifest([OLDER, OTHER]), SHELL).controllers).toBe(3)
   })
 
-  it('does not know the count until the wallet’s characters are known', () => {
-    expect(fromChain(manifest([OTHER]), undefined).controllers).toBeNull()
+  it('does not know the count until the shell is known', () => {
+    expect(fromChain(manifest([OTHER]), null).controllers).toBeNull()
   })
 })
 
@@ -68,6 +67,7 @@ describe('deriveManifests', () => {
     authored: done([authoredManifest]),
     listed: done([listedManifest]),
     characterIds: [SHELL],
+    shellId: SHELL,
     charactersFailed: false,
     session: [],
     manifestId: null,

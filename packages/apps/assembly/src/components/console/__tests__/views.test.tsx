@@ -493,7 +493,9 @@ describe('ManifestBar', () => {
     const html = renderToStaticMarkup(
       <ManifestBar {...bar} confirming onAskDetach={noop} />,
     )
-    expect(html).toContain('All controllers will lose access to Halcyon Anchor')
+    expect(html).toContain(
+      'Controllers added through this manifest will lose access to Halcyon Anchor',
+    )
     expect(html).toContain('manifest will be kept')
     // Confirmed by holding, and backed out of with the ×
     expect(html).toContain('Press and hold to continue')

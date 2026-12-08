@@ -24,22 +24,21 @@ import {
 /**
  * The manifest as the console shows it, from what the chain says of it.
  * The count is the shell plus the manifest's controllers: the shell is always
- * a controller, but is not listed on the manifest unless one of its
- * characters was added. `walletCharacterIds` is every character of the
- * wallet; the count is unknown (null) until they are, since the shell may or
- * may not already be on the manifest.
+ * a controller, but is not listed on the manifest unless it was added.
+ * `shellId` is the Assembly's shell character, as the controllers list
+ * resolves it; the count is unknown (null) until it is, since the shell may
+ * or may not already be on the manifest. The wallet's other characters are
+ * ordinary controllers.
  */
 export function fromChain(
   manifest: EntityManifest,
-  walletCharacterIds: string[] | undefined,
+  shellId: string | null | undefined,
 ): Manifest {
-  const shellListed = walletCharacterIds?.some((mine) =>
-    manifest.characters.some((id) => sameAddress(id, mine)),
-  )
+  const shellListed = manifest.characters.some((id) => sameAddress(id, shellId))
   return {
     id: manifest.id,
     name: manifest.name,
-    controllers: walletCharacterIds
+    controllers: shellId
       ? manifest.characters.length + (shellListed ? 0 : 1)
       : null,
   }
@@ -70,6 +69,8 @@ export interface ManifestsState {
  * @param input.listed - Manifests listing one of the wallet's characters
  * @param input.characterIds - The wallet's characters; undefined until the
  *   directory loads, before which `listed` can't be read at all
+ * @param input.shellId - The Assembly's shell character, for the counts (see
+ *   {@link fromChain}); null until known
  * @param input.charactersFailed - The directory failed to load, so `listed`
  *   can't be read until it does
  * @param input.session - Manifests created this session, for this wallet
@@ -81,6 +82,7 @@ export function deriveManifests(input: {
   authored: ManifestRead
   listed: ManifestRead
   characterIds: string[] | undefined
+  shellId: string | null
   charactersFailed: boolean
   session: Manifest[]
   manifestId: string | null
@@ -91,6 +93,7 @@ export function deriveManifests(input: {
     authored,
     listed,
     characterIds,
+    shellId,
     charactersFailed,
     session,
     manifestId,
@@ -110,17 +113,13 @@ export function deriveManifests(input: {
     ? null
     : mergeManifests(
         mergeManifests(
-          authored.data?.map((m) => fromChain(m, characterIds)) ?? [],
+          authored.data?.map((m) => fromChain(m, shellId)) ?? [],
           listed.data?.map((m) => ({
-            ...fromChain(m, characterIds),
+            ...fromChain(m, shellId),
             listedOnly: !authoredIds.has(m.id),
           })) ?? [],
         ),
-        // Created this session: nothing on it yet but the shell
-        session.map((m) => ({
-          ...m,
-          controllers: (m.controllers ?? 0) + 1,
-        })),
+        session,
       )
   const ownedError =
     enabled && (authored.failed || listed.failed || charactersFailed)
@@ -131,11 +130,7 @@ export function deriveManifests(input: {
   const known = session.find((m) => m.id === manifestId)
   const attached =
     attachedData && attachedData.id === manifestId
-      ? {
-          id: attachedData.id,
-          name: attachedData.name,
-          controllers: attachedData.characters.length,
-        }
+      ? fromChain(attachedData, shellId)
       : (known ?? { id: manifestId, name: 'Manifest', controllers: null })
   // Only the cap holder edits the list. Created this session means the cap
   // went to this wallet, even before the indexer shows it
@@ -162,6 +157,8 @@ export function deriveManifests(input: {
  *   characters; manifests listing them are found once it loads
  * @param directory.failed - The directory failed to load
  * @param directory.retry - Fetches it again
+ * @param shellId - The Assembly's shell character, for the counts (see
+ *   {@link fromChain}); null until known
  * @returns
  *   - `owned` - The manifests the wallet can attach, or null while they first
  *     load. When a read fails, what the other reads and this session found.
@@ -176,6 +173,7 @@ export function useManifests(
   enabled = true,
   characters?: CharacterSummary[],
   directory: { failed?: boolean; retry?: () => void } = {},
+  shellId: string | null = null,
 ): ManifestsState & { retryOwned: () => void } {
   const { entity, tenant } = useSmartObject()
   const { currentAccount } = useConnection()
@@ -214,6 +212,7 @@ export function useManifests(
         failed: listing.isError,
       },
       characterIds,
+      shellId,
       charactersFailed,
       session: manifestsFor(snapshot, scope),
       manifestId,
@@ -232,6 +231,7 @@ export function useManifests(
     data,
     enabled,
     characterIds,
+    shellId,
     charactersFailed,
     ownedOnChain.data,
     ownedOnChain.isPending,

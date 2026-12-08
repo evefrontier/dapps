@@ -92,10 +92,12 @@ const AccessTab = React.memo((): React.JSX.Element | null => {
   const [picked, setPicked] = useState<CharacterSummary | null>(null)
 
   const { owned, ownedError, retryOwned, attached, attachedEditable } =
-    useManifests(isShell, characters, {
-      failed: !!directoryError,
-      retry: retryDirectory,
-    })
+    useManifests(
+      isShell,
+      characters,
+      { failed: !!directoryError, retry: retryDirectory },
+      shellId,
+    )
   // Only the manifest's author (its cap holder) edits the list; a shell only
   // listed on it can follow it, not change it (world-contracts `manifest.move`)
   const canEdit = isShell && attachedEditable === true
@@ -409,7 +411,7 @@ const AccessTab = React.memo((): React.JSX.Element | null => {
         attached ? (
           <ManifestBar
             name={attached.name}
-            assemblyName={entity.metadata?.name || 'this Assembly'}
+            assemblyName={entity.metadata?.name || 'this assembly'}
             locked={locked}
             confirming={confirmingDetach}
             note={

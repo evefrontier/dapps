@@ -236,9 +236,9 @@ export const ManifestSetup = ({
 }
 
 /**
- * The attached manifest's name and controller count, above the controllers
- * list, with Detach for the shell. Detach asks first: the manifest is kept,
- * its controllers lose access to this Assembly.
+ * The attached manifest's name, above the controllers list, with Detach for
+ * the shell. Detach asks first: the manifest is kept, the controllers it
+ * gave access lose it.
  */
 export const ManifestBar = ({
   name,
@@ -261,15 +261,17 @@ export const ManifestBar = ({
   onCancelDetach: () => void
   onDetach: () => void
 }) => {
-  // Escape backs out of the confirm, like the ×
+  const trigger = useRef<HTMLButtonElement>(null)
+  const cancel = useRef<HTMLButtonElement>(null)
+  const wasConfirming = useRef(false)
+
+  // Opening the confirm moves focus into it, so Escape works at once and
+  // screen readers announce it; dismissing puts focus back on Detach
   useEffect(() => {
-    if (!confirming || locked) return
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onCancelDetach()
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [confirming, locked, onCancelDetach])
+    if (confirming) cancel.current?.focus()
+    else if (wasConfirming.current) trigger.current?.focus()
+    wasConfirming.current = confirming
+  }, [confirming])
 
   return (
     <div className="mf">
@@ -280,6 +282,7 @@ export const ManifestBar = ({
         </span>
         {onAskDetach && !confirming && (
           <button
+            ref={trigger}
             type="button"
             className="rm"
             disabled={locked}
@@ -295,8 +298,13 @@ export const ManifestBar = ({
           className="mf-confirm"
           role="alertdialog"
           aria-label="Detach manifest"
+          // Escape backs out of the confirm, like the ×
+          onKeyDown={(event) => {
+            if (event.key === 'Escape' && !locked) onCancelDetach()
+          }}
         >
           <button
+            ref={cancel}
             type="button"
             className="mf-x"
             aria-label="Cancel"
@@ -309,8 +317,9 @@ export const ManifestBar = ({
           <div className="mf-text">
             <p className="mf-title">Detach manifest</p>
             <p>
-              All controllers will lose access to {assemblyName}. The manifest
-              will be kept and can be reattached again.
+              Controllers added through this manifest will lose access to{' '}
+              {assemblyName}. The manifest will be kept and can be attached
+              again.
             </p>
             <HoldButton
               label="Detach"
