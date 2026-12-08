@@ -49,6 +49,17 @@ export function useGridSnapshot(
     refetchInterval: (query) => {
       const snapshot = query.state.data?.snapshot
       const now = Date.now()
+      // A run-out we're past but the chain wasn't when it answered: its clock
+      // is behind ours, so ask again soon rather than at the backstop
+      if (
+        snapshot &&
+        query.state.status !== 'error' &&
+        snapshot.pools.some(
+          (pool) => pool.runOutMs !== null && pool.runOutMs <= BigInt(now),
+        )
+      ) {
+        return RUN_OUT_MARGIN_MS
+      }
       const expires = snapshot ? snapshotExpiresAt(snapshot, now) : null
       if (expires === null) return BACKSTOP_MS
       return Math.min(expires - now + RUN_OUT_MARGIN_MS, BACKSTOP_MS)
