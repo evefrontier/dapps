@@ -2,6 +2,7 @@ import { GRAPHQL_CLIENT_ID, getSuiGraphqlEndpoint } from '../utils/constants'
 import {
   GET_ENTITY,
   GET_EVENTS_BY_TYPE,
+  GET_EVENTS_BY_TYPE_SINCE,
   GET_OBJECT_BY_ADDRESS,
   GET_OBJECT_LATEST_VERSION,
   GET_OBJECT_OWNER,
@@ -19,6 +20,7 @@ import {
 import type {
   GetEntityResponse,
   GetEventsByTypeResponse,
+  GetEventsByTypeSinceResponse,
   GetObjectByAddressResponse,
   GetObjectLatestVersionResponse,
   GetObjectOwnerAndOwnedObjectsResponse,
@@ -469,4 +471,32 @@ export async function getEventsByType(
     first: options?.first ?? 50,
     after: options?.after,
   })
+}
+
+/**
+ * Get events of a Move event type after a checkpoint, oldest first, each with
+ * its checkpoint: a scan that keeps the last checkpoint it saw can resume
+ * from there instead of paging the whole history again.
+ *
+ * @category GraphQL Client
+ * @param eventType - The full Move event type string
+ * @param options.afterCheckpoint - Only events in later checkpoints; omitted
+ *   reads from the start
+ * @param options.first - Number of results per page (default: 50)
+ * @param options.after - Cursor for next page
+ * @returns Promise resolving to paginated event list
+ */
+export async function getEventsByTypeSince(
+  eventType: string,
+  options?: { afterCheckpoint?: number; first?: number; after?: string },
+): Promise<GraphQLResponse<GetEventsByTypeSinceResponse>> {
+  return executeGraphQLQuery<GetEventsByTypeSinceResponse>(
+    GET_EVENTS_BY_TYPE_SINCE,
+    {
+      event_type: eventType,
+      after_checkpoint: options?.afterCheckpoint ?? null,
+      first: options?.first ?? 50,
+      after: options?.after,
+    },
+  )
 }

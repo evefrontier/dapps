@@ -6,9 +6,10 @@ import { useSmartObject } from './useSmartObject'
 
 /**
  * Hook for the manifests that list any of the given characters, whoever
- * authored them. Finding them pages every `CharactersAdded` event (there is
- * no index from a character to its manifests), so it reads once and refreshes
- * only when the manifest queries are invalidated.
+ * authored them. Finding them scans the `CharactersAdded` events (there is
+ * no index from a character to its manifests): the whole history the first
+ * time, then only what is new (see {@link fetchManifestsListing}). It reads
+ * once and refreshes only when invalidated, after a create, attach or detach.
  *
  * @category Hooks - Access
  * @param characterIds - Character entity ids to look for, e.g. every

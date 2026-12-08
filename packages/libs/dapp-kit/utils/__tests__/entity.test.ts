@@ -8,6 +8,7 @@ import {
   fetchOwnedManifests,
   isEntity,
   parseEntity,
+  resetManifestListingIndex,
 } from '../entity'
 import { gridSummary } from '../grid'
 import testnetEntity from './fixtures/entity.testnet.json'
@@ -1030,10 +1031,13 @@ describe('fetchOwnedManifests', () => {
 describe('fetchManifestsListing', () => {
   const MINE = `0x${'a'.repeat(64)}`
   const OTHER = `0x${'b'.repeat(64)}`
-  const added = (manifestId: string, characters: string[]) => ({
-    sequenceNumber: 1,
-    timestamp: null,
+  const added = (manifestId: string, characters: string[], checkpoint = 1) => ({
     contents: { json: { manifest_id: manifestId, characters } },
+    transaction: { effects: { checkpoint: { sequenceNumber: checkpoint } } },
+  })
+
+  afterEach(() => {
+    resetManifestListingIndex()
   })
   const eventsPage = (nodes: unknown[], endCursor: string | null = null) => ({
     data: { events: page(nodes, endCursor) },
@@ -1076,7 +1080,7 @@ describe('fetchManifestsListing', () => {
 
   it('finds the manifests that listed the characters and still do', async () => {
     mockGraphql({
-      GetEventsByType: ({ after }) =>
+      GetEventsByTypeSince: ({ after }) =>
         after === null || after === undefined
           ? eventsPage([added('0xm1', [MINE]), added('0xm2', [OTHER])], 'p1')
           : eventsPage([added('0xm3', [OTHER, MINE]), added('0xm1', [MINE])]),
@@ -1091,12 +1095,75 @@ describe('fetchManifestsListing', () => {
 
   it('drops a manifest the character has since been removed from', async () => {
     mockGraphql({
-      GetEventsByType: () => eventsPage([added('0xm1', [MINE])]),
+      GetEventsByTypeSince: () => eventsPage([added('0xm1', [MINE])]),
       GetObjectWithJson: ({ address }) => manifestObject(String(address)),
       ...roster({ '0xm1': [OTHER] }),
     })
 
     expect(await fetchManifestsListing([MINE], 'tauceti')).toEqual([])
+  })
+
+  it('reads only the events since the last scan', async () => {
+    const asked: unknown[] = []
+    let events = [added('0xm1', [MINE], 10)]
+    mockGraphql({
+      GetEventsByTypeSince: (variables) => {
+        asked.push(variables['after_checkpoint'])
+        return eventsPage(events)
+      },
+      GetObjectWithJson: ({ address }) => manifestObject(String(address)),
+      ...roster({ '0xm1': [MINE], '0xm2': [MINE] }),
+    })
+
+    expect(
+      (await fetchManifestsListing([MINE], 'tauceti')).map((m) => m.id),
+    ).toEqual(['0xm1'])
+    events = [added('0xm1', [MINE], 10), added('0xm2', [MINE], 12)]
+    expect(
+      (await fetchManifestsListing([MINE], 'tauceti')).map((m) => m.id),
+    ).toEqual(['0xm1', '0xm2'])
+    // The first scan reads from the start; the next re-reads the last
+    // checkpoint seen, in case it was cut short, and everything after
+    expect(asked).toEqual([null, 9])
+  })
+
+  it('answers other characters from the events already scanned', async () => {
+    const fetchMock = mockGraphql({
+      GetEventsByTypeSince: () =>
+        eventsPage([added('0xm1', [MINE], 4), added('0xm2', [OTHER], 4)]),
+      GetObjectWithJson: ({ address }) => manifestObject(String(address)),
+      ...roster({ '0xm1': [MINE], '0xm2': [OTHER] }),
+    })
+
+    await fetchManifestsListing([MINE], 'tauceti')
+    const scans = () =>
+      fetchMock.mock.calls.filter(([, init]) =>
+        init.body.includes('GetEventsByTypeSince'),
+      ).length
+    expect(scans()).toBe(1)
+    expect(
+      (await fetchManifestsListing([OTHER], 'tauceti')).map((m) => m.id),
+    ).toEqual(['0xm2'])
+    // One page since checkpoint 3, not the whole history again
+    expect(scans()).toBe(2)
+  })
+
+  it('shares one scan between concurrent calls', async () => {
+    const fetchMock = mockGraphql({
+      GetEventsByTypeSince: () => eventsPage([added('0xm1', [MINE])]),
+      GetObjectWithJson: ({ address }) => manifestObject(String(address)),
+      ...roster({ '0xm1': [MINE] }),
+    })
+
+    await Promise.all([
+      fetchManifestsListing([MINE], 'tauceti'),
+      fetchManifestsListing([MINE], 'tauceti'),
+    ])
+    expect(
+      fetchMock.mock.calls.filter(([, init]) =>
+        init.body.includes('GetEventsByTypeSince'),
+      ),
+    ).toHaveLength(1)
   })
 
   it('reads nothing without characters', async () => {
@@ -1107,7 +1174,9 @@ describe('fetchManifestsListing', () => {
   })
 
   it('throws on GraphQL errors', async () => {
-    mockGraphql({ GetEventsByType: () => ({ errors: [{ message: 'boom' }] }) })
+    mockGraphql({
+      GetEventsByTypeSince: () => ({ errors: [{ message: 'boom' }] }),
+    })
 
     await expect(fetchManifestsListing([MINE], 'tauceti')).rejects.toThrow(
       'boom',

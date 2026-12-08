@@ -297,6 +297,19 @@ export interface GetEventsByTypeResponse {
   events: ObjectNodes<EventNode> & { pageInfo: PageInfo }
 }
 
+/** An event with the checkpoint it was in. @category GraphQL Types */
+export interface EventWithCheckpointNode {
+  contents: { json: Record<string, unknown> } | null
+  transaction: {
+    effects: { checkpoint: { sequenceNumber: number } | null } | null
+  } | null
+}
+
+/** @category GraphQL Types */
+export interface GetEventsByTypeSinceResponse {
+  events: ObjectNodes<EventWithCheckpointNode> & { pageInfo: PageInfo }
+}
+
 // ============================================================================
 // Table Entry Types
 // ============================================================================
