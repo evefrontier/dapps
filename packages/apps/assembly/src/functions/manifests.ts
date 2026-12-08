@@ -1,5 +1,6 @@
 import {
   type EntityData,
+  type EntityManifest,
   executeGraphQLQuery,
   type SendSponsoredTransactionFn,
   SponsoredTransactionActions,
@@ -241,4 +242,52 @@ export async function createAndAttachManifest({
     sendSponsoredTransaction,
   })
   return attachManifest({ entity, manifestId, sendSponsoredTransaction })
+}
+
+// ---------------------------------------------------------------------------
+// Waiting for an edit to show
+// ---------------------------------------------------------------------------
+
+/**
+ * Reads a manifest until a character is (or is no longer) on it. The indexer
+ * can lag the execution that just returned its digest, so the first read
+ * after an add or remove may still show the old list.
+ *
+ * @param read - Reads the manifest (`fetchManifest`)
+ * @param present - True to wait for the character to appear, false to go
+ * @returns The manifest as soon as it shows the change, or null if it never
+ *   did within the attempts (or could not be read)
+ */
+export async function waitForRoster({
+  manifestId,
+  characterId,
+  present,
+  read,
+  attempts = READ_ATTEMPTS,
+  delayMs = READ_DELAY_MS,
+}: {
+  manifestId: string
+  characterId: string
+  present: boolean
+  read: (manifestId: string) => Promise<EntityManifest | null>
+  attempts?: number
+  delayMs?: number
+}): Promise<EntityManifest | null> {
+  const target = characterId.toLowerCase()
+  for (let attempt = 0; attempt < attempts; attempt++) {
+    if (attempt) await new Promise((resolve) => setTimeout(resolve, delayMs))
+    try {
+      const manifest = await read(manifestId)
+      if (
+        manifest &&
+        manifest.characters.some((id) => id.toLowerCase() === target) ===
+          present
+      ) {
+        return manifest
+      }
+    } catch {
+      // Try again; the caller falls back to a plain refetch
+    }
+  }
+  return null
 }

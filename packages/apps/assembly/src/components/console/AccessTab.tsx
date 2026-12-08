@@ -2,6 +2,7 @@ import {
   abbreviateAddress,
   type CharacterSummary,
   canManage as canManageRole,
+  fetchManifest,
   isController,
   isFullAddress,
   resolveNewController,
@@ -16,6 +17,7 @@ import {
   ManifestSetup,
   type ManifestSetupData,
 } from '@eveworld/ui-components'
+import { useQueryClient } from '@tanstack/react-query'
 import React, { useState } from 'react'
 
 import { useFlagVariant, useViewRole } from '../../flags'
@@ -25,6 +27,7 @@ import {
   createAndAttachManifest,
   detachManifest,
   validateManifestName,
+  waitForRoster,
 } from '../../functions/manifests'
 import { characterCode } from './format'
 import { useControllerRows } from './useControllerRows'
@@ -60,6 +63,7 @@ const AccessTab = React.memo((): React.JSX.Element | null => {
   const { entity } = useSmartObject()
   const { role, characterId: viewerId } = useViewRole()
   const { run, pending } = useSponsoredAction()
+  const queryClient = useQueryClient()
 
   // The shell and controllers see the list; only the shell edits it
   const canManage = canManageRole(role)
@@ -104,6 +108,28 @@ const AccessTab = React.memo((): React.JSX.Element | null => {
 
   const locked = pending || entity.inFlight
 
+  /**
+   * Waits until the manifest on-chain shows the edit, then puts it in the
+   * list; if it never does, falls back to a plain refetch.
+   */
+  const settleRoster =
+    (manifestId: string, characterId: string, present: boolean) => async () => {
+      const manifest = await waitForRoster({
+        manifestId,
+        characterId,
+        present,
+        read: fetchManifest,
+      })
+      if (manifest) {
+        queryClient.setQueriesData(
+          { queryKey: ['entityManifest', manifestId] },
+          manifest,
+        )
+      } else {
+        await queryClient.invalidateQueries({ queryKey: ['entityManifest'] })
+      }
+    }
+
   function closeAdd() {
     setAddOpen(false)
     setAddress('')
@@ -127,6 +153,7 @@ const AccessTab = React.memo((): React.JSX.Element | null => {
           sendSponsoredTransaction,
         }),
       closeAdd,
+      settleRoster(attached.id, character.characterId, true),
     )
   }
 
@@ -147,6 +174,8 @@ const AccessTab = React.memo((): React.JSX.Element | null => {
           keyId,
           sendSponsoredTransaction,
         }),
+      undefined,
+      settleRoster(attached.id, characterId, false),
     )
   }
 

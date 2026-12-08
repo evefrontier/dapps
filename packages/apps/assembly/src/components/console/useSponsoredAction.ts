@@ -16,10 +16,11 @@ import { type ActionLabels, performAction } from './toastModel'
  * lands, so nothing in the console shows or unlocks on the old state.
  *
  * @returns
- *   - `run(labels, send, onSent?)` - `labels` are the toast's Sending, Done
+ *   - `run(labels, send, onSent?, settle?)` - `labels` are the toast's Sending, Done
  *     and Failed titles; `send` gets the wallet's sponsored-transaction
  *     function; `onSent` runs after a successful send, once the entity is
- *     refetched
+ *     refetched; `settle` replaces the plain manifest refetch, for an edit
+ *     that has to be seen in the manifest before the console unlocks
  *   - `pending` - True while any console action is being sent or refetched
  */
 export function useSponsoredAction(): {
@@ -29,6 +30,7 @@ export function useSponsoredAction(): {
       sendSponsoredTransaction: SendSponsoredTransactionFn,
     ) => Promise<SponsoredTransactionOutput>,
     onSent?: () => void,
+    settle?: () => Promise<void>,
   ) => Promise<void>
   pending: boolean
 } {
@@ -43,6 +45,7 @@ export function useSponsoredAction(): {
       sendSponsoredTransaction: SendSponsoredTransactionFn,
     ) => Promise<SponsoredTransactionOutput>,
     onSent?: () => void,
+    settle?: () => Promise<void>,
   ) => {
     if (!lock()) return
     try {
@@ -51,11 +54,12 @@ export function useSponsoredAction(): {
         send: () => send(sendSponsoredTransaction),
         show,
         // A manifest is shared, so an edit to its list doesn't change the
-        // entity's version: read it again as well
+        // entity's version: read it again as well, or let `settle` do it
         refetch: async () => {
           await Promise.all([
             refetch(),
-            queryClient.invalidateQueries({ queryKey: ['entityManifest'] }),
+            settle?.() ??
+              queryClient.invalidateQueries({ queryKey: ['entityManifest'] }),
           ])
         },
       })

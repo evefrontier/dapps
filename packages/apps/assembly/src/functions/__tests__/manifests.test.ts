@@ -24,6 +24,7 @@ import {
   readCreatedManifestId,
   resetManifests,
   validateManifestName,
+  waitForRoster,
 } from '../manifests'
 
 const entity = { key: { id: '77', tenant: 'test' } } as EntityData
@@ -187,5 +188,73 @@ describe('manifest transactions', () => {
       entityId: '77',
       manifestId: MANIFEST,
     })
+  })
+})
+
+describe('waitForRoster', () => {
+  const roster = (characters: string[]) => ({
+    id: MANIFEST,
+    name: 'Kestrel',
+    characters,
+    rosterVersion: 0,
+  })
+
+  it('returns as soon as the character shows, ignoring case', async () => {
+    const read = vi.fn().mockResolvedValue(roster(['0xC1']))
+    const manifest = await waitForRoster({
+      manifestId: MANIFEST,
+      characterId: '0xc1',
+      present: true,
+      read,
+    })
+    expect(manifest?.characters).toEqual(['0xC1'])
+    expect(read).toHaveBeenCalledTimes(1)
+  })
+
+  it('reads again while the indexer still shows the old list', async () => {
+    const read = vi
+      .fn()
+      .mockResolvedValueOnce(roster([]))
+      .mockRejectedValueOnce(new Error('network'))
+      .mockResolvedValueOnce(roster(['0xc1']))
+    const manifest = await waitForRoster({
+      manifestId: MANIFEST,
+      characterId: '0xc1',
+      present: true,
+      read,
+      delayMs: 0,
+    })
+    expect(manifest?.characters).toEqual(['0xc1'])
+    expect(read).toHaveBeenCalledTimes(3)
+  })
+
+  it('waits for a removed character to go', async () => {
+    const read = vi
+      .fn()
+      .mockResolvedValueOnce(roster(['0xc1']))
+      .mockResolvedValueOnce(roster([]))
+    const manifest = await waitForRoster({
+      manifestId: MANIFEST,
+      characterId: '0xc1',
+      present: false,
+      read,
+      delayMs: 0,
+    })
+    expect(manifest?.characters).toEqual([])
+  })
+
+  it('gives up with null when the change never shows', async () => {
+    const read = vi.fn().mockResolvedValue(roster([]))
+    await expect(
+      waitForRoster({
+        manifestId: MANIFEST,
+        characterId: '0xc1',
+        present: true,
+        read,
+        attempts: 3,
+        delayMs: 0,
+      }),
+    ).resolves.toBeNull()
+    expect(read).toHaveBeenCalledTimes(3)
   })
 })
