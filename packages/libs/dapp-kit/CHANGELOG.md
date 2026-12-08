@@ -1,5 +1,11 @@
 # @evefrontier/dapp-kit
 
+## 0.2.0-alpha.2
+
+### Patch Changes
+
+- add manifest controller support
+
 ## 0.2.0-alpha.1
 
 ### Minor Changes
