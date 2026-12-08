@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { type ReactNode, useEffect, useRef } from 'react'
 
 /** One row of the Controllers list. Without `onRemove`, no Remove button. */
 export interface ControllerRowData {
@@ -58,6 +58,7 @@ const AccessView = ({
   loading,
   locked,
   add,
+  header,
 }: {
   rows: ControllerRowData[] | null
   loading: boolean
@@ -65,6 +66,8 @@ const AccessView = ({
   locked: boolean
   /** Null hides the add form: the list is read-only. */
   add: AddControllerForm | null
+  /** Shown under the title, above the list: the attached manifest. */
+  header?: ReactNode
 }) => {
   const input = useRef<HTMLInputElement>(null)
   const addOpen = add?.open
@@ -77,6 +80,7 @@ const AccessView = ({
     <div className="acc" id="SmartObject-Controllers">
       <div className="stack">
         <h3 className="ov-h">Controllers</h3>
+        {header}
 
         {!rows?.length ? (
           <p className="none-note">

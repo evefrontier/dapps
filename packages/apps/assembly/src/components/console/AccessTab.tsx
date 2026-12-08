@@ -9,13 +9,25 @@ import {
   useCharacterSearch,
   useSmartObject,
 } from '@evefrontier/dapp-kit'
-import { AccessView } from '@eveworld/ui-components'
+import {
+  AccessView,
+  ManifestBar,
+  ManifestSetup,
+  type ManifestSetupData,
+} from '@eveworld/ui-components'
 import React, { useState } from 'react'
 
 import { useFlagVariant, useViewRole } from '../../flags'
 import { addController, removeController } from '../../functions/controllers'
+import {
+  attachManifest,
+  createAndAttachManifest,
+  detachManifest,
+  validateManifestName,
+} from '../../functions/manifests'
 import { characterCode } from './format'
 import { useControllerRows } from './useControllerRows'
+import { useManifests } from './useManifests'
 import { useSponsoredAction } from './useSponsoredAction'
 import { accessRows, candidates } from './viewProps'
 
@@ -63,6 +75,14 @@ const AccessTab = React.memo((): React.JSX.Element | null => {
   const [address, setAddress] = useState('')
   const [addError, setAddError] = useState<string | null>(null)
   const [picked, setPicked] = useState<CharacterSummary | null>(null)
+
+  const { owned, attached } = useManifests(entity?.key.id)
+  const [setupStep, setSetupStep] = useState<'empty' | 'pick' | 'create'>(
+    'empty',
+  )
+  const [manifestName, setManifestName] = useState('')
+  const [manifestError, setManifestError] = useState<string | null>(null)
+  const [confirmingDetach, setConfirmingDetach] = useState(false)
 
   const searchOn = useFlagVariant('assembly-controller-search') === 'on'
   const query = address.trim()
@@ -119,6 +139,55 @@ const AccessTab = React.memo((): React.JSX.Element | null => {
         removeController({ entity, characterId, sendSponsoredTransaction }),
     )
 
+  function backToEmpty() {
+    setSetupStep('empty')
+    setManifestName('')
+    setManifestError(null)
+  }
+
+  const attach = (manifestId: string, name: string) =>
+    run(
+      {
+        sending: `Attaching ${name}`,
+        done: `${name} attached`,
+        failed: `Couldn't attach ${name}`,
+      },
+      (sendSponsoredTransaction) =>
+        attachManifest({ entity, manifestId, sendSponsoredTransaction }),
+      backToEmpty,
+    )
+
+  const createAndAttach = () => {
+    const problem = validateManifestName(manifestName)
+    if (problem) {
+      setManifestError(problem)
+      return
+    }
+    const name = manifestName.trim()
+    return run(
+      {
+        sending: `Creating ${name}`,
+        done: `${name} created and attached`,
+        failed: `Couldn't create ${name}`,
+      },
+      (sendSponsoredTransaction) =>
+        createAndAttachManifest({ entity, name, sendSponsoredTransaction }),
+      backToEmpty,
+    )
+  }
+
+  const detach = (name: string) =>
+    run(
+      {
+        sending: `Detaching ${name}`,
+        done: `${name} detached`,
+        failed: `Couldn't detach ${name}`,
+      },
+      (sendSponsoredTransaction) =>
+        detachManifest({ entity, sendSponsoredTransaction }),
+      () => setConfirmingDetach(false),
+    )
+
   const pick = (character: CharacterSummary) => {
     setAddress(character.walletAddress)
     setPicked(character)
@@ -152,8 +221,57 @@ const AccessTab = React.memo((): React.JSX.Element | null => {
     add(result.character)
   }
 
+  if (!attached) {
+    const setup: ManifestSetupData = !isShell
+      ? { step: 'empty' }
+      : setupStep === 'pick'
+        ? {
+            step: 'pick',
+            onBack: backToEmpty,
+            options: owned.map((manifest) => ({
+              id: manifest.id,
+              name: manifest.name,
+              controllers: manifest.controllers,
+              onPick: () => attach(manifest.id, manifest.name),
+            })),
+          }
+        : setupStep === 'create'
+          ? {
+              step: 'create',
+              name: manifestName,
+              onName: (value) => {
+                setManifestName(value)
+                setManifestError(null)
+              },
+              error: manifestError,
+              canSubmit: !!manifestName.trim(),
+              onSubmit: createAndAttach,
+              onBack: backToEmpty,
+            }
+          : {
+              step: 'empty',
+              onAttach: () => setSetupStep('pick'),
+              onCreate: () => setSetupStep('create'),
+            }
+    return <ManifestSetup data={setup} locked={locked} />
+  }
+
   return (
     <AccessView
+      header={
+        attached ? (
+          <ManifestBar
+            name={attached.name}
+            count={rows?.length ?? attached.controllers}
+            assemblyName={entity.metadata?.name || 'this Assembly'}
+            locked={locked}
+            confirming={confirmingDetach}
+            onAskDetach={isShell ? () => setConfirmingDetach(true) : undefined}
+            onCancelDetach={() => setConfirmingDetach(false)}
+            onDetach={() => detach(attached.name)}
+          />
+        ) : undefined
+      }
       rows={rows && accessRows(rows, { viewerId, role, onRemove: remove })}
       loading={isLoading}
       locked={locked}
