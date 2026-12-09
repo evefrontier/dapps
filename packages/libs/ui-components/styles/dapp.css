@@ -1,5 +1,20 @@
 /* Dapp tab: the banner and the framed dapp */
+/* While the Dapp tab is open, the page fills the viewport and the frame takes
+   the height left, up to the viewport's. Other tabs keep their own height. */
+.gc-page:has(.dapp) {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
 .gc {
+  &:has(.dapp) {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+  }
+  .c-body:has(.dapp) {
+    flex: 1;
+  }
   .dapp-frame iframe {
     position: absolute;
     inset: 0;
@@ -48,6 +63,7 @@
   }
   /* Dapp */
   .dapp {
+    flex: 1;
     gap: 0;
   }
   .dapp-banner {
@@ -68,13 +84,21 @@
   }
   .dapp-frame {
     position: relative;
+    flex: 1;
     min-height: 21.25rem;
+    max-height: 100dvh;
     border: 1px solid var(--power);
     border-top: 0;
     background: var(--bg);
     display: grid;
     place-items: center;
     padding: 1.5rem;
+  }
+  /* Tablet: the sidebar stacks above, so only the tab panel's row grows */
+  @container gc (width < 1024px) {
+    .c-body:has(.dapp) {
+      grid-template-rows: auto minmax(0, 1fr);
+    }
   }
   /* Mobile */
   @container gc (width < 768px) {
