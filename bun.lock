@@ -25,7 +25,7 @@
     },
     "packages/apps/assembly": {
       "name": "@eveworld/assembly",
-      "version": "0.4.4",
+      "version": "0.4.5",
       "dependencies": {
         "@evefrontier/dapp-kit": "workspace:*",
         "@eveworld/ui-components": "workspace:*",
@@ -53,9 +53,9 @@
     },
     "packages/libs/dapp-kit": {
       "name": "@evefrontier/dapp-kit",
-      "version": "0.2.0-alpha.2",
+      "version": "0.2.0-alpha.3",
       "dependencies": {
-        "@evefrontier/wallet-core": "0.2.1-alpha.2",
+        "@evefrontier/wallet-core": "0.2.1-alpha.3",
         "@evefrontier/world-sdk": "^1.1.23",
         "@mysten/dapp-kit-core": "^2.0.1",
         "@mysten/dapp-kit-react": "^3.0.1",
@@ -387,7 +387,7 @@
 
     "@evefrontier/dapp-kit": ["@evefrontier/dapp-kit@workspace:packages/libs/dapp-kit"],
 
-    "@evefrontier/wallet-core": ["@evefrontier/wallet-core@0.2.1-alpha.2", "", { "dependencies": { "@mysten/sui": "^3.0.1", "@mysten/wallet-standard": "^0.22.1", "@mysten/webcrypto-signer": "^0.3.1", "@scure/bip39": "^2.4.0" }, "peerDependencies": { "@ledgerhq/hw-transport-webhid": "^6.0.0", "@mysten/ledgerjs-hw-app-sui": "^0.9.1", "@mysten/signers": "^2.0.1" }, "optionalPeers": ["@ledgerhq/hw-transport-webhid", "@mysten/ledgerjs-hw-app-sui", "@mysten/signers"] }, "sha512-kT2OASEzOE95oHafIRUehFIgZkPYcHjZm8h3mP6UgL6BkGETZnakPSgP5Q+TGvgP4TEVQ64u8JEDUDLPkh1njA=="],
+    "@evefrontier/wallet-core": ["@evefrontier/wallet-core@0.2.1-alpha.3", "", { "dependencies": { "@mysten/sui": "^3.0.1", "@mysten/wallet-standard": "^0.22.1", "@mysten/webcrypto-signer": "^0.3.1", "@scure/bip39": "^2.4.0" }, "peerDependencies": { "@ledgerhq/hw-transport-webhid": "^6.0.0", "@mysten/ledgerjs-hw-app-sui": "^0.9.1", "@mysten/signers": "^2.0.1" }, "optionalPeers": ["@ledgerhq/hw-transport-webhid", "@mysten/ledgerjs-hw-app-sui", "@mysten/signers"] }, "sha512-WpGf7zsK00olJG8sxR28kJARrRbMkqPy86p/s5lU7WE4RVOFGXtOWYGwLIiSlkVliJx1QmYDcq3Rzxz5QQz0tw=="],
 
     "@evefrontier/world-sdk": ["@evefrontier/world-sdk@1.1.23", "", { "dependencies": { "@noble/hashes": "^2.4.0" }, "peerDependencies": { "@mysten/sui": "^3.0.1" } }, "sha512-VtihHscZaMOfiViyaNSQtAcN1sdYWJFvZh9y2ijAlhIJlLNM8Q6f6Q2uiQP7fW6a9ly/v8qBlNNUzAdHrkkf/w=="],
 

@@ -4,9 +4,9 @@ import { parseStatus } from '../mapping'
 
 // Dev deployment of world-contracts core, and its ObjectRegistry on testnet
 const DEV_CORE_PACKAGE_ID =
-  '0xc498c6fe65c06e0bdfc82f077716cbe76298861e5db9ae5f631a6f68449fe4b2'
+  '0xe0c6d46f896a6142f317da5d5eda933241673e3d36d9df0207111554bed1cbaf'
 const DEV_REGISTRY_ADDRESS =
-  '0xbb60cbf3318160f607f4828a6286fc0612f9a44cce02058701b507747d8ea60f'
+  '0x9e3e0a8412b6e0755393248013ed7390844dfe5726d76f27a695f4d245d27833'
 
 // Mock the GraphQL client (only for getObjectId/getRegistryAddress tests)
 vi.mock('../../graphql/client', () => ({
@@ -148,7 +148,7 @@ describe('mapping utilities', () => {
       })
     })
 
-    it('derives a real entity id from its EntityKey', async () => {
+    it('derives the entity id from its EntityKey', async () => {
       const { getObjectId } = await import('../mapping')
 
       const objectId = await getObjectId('1000000070926', 'johannk-ws-ccp')
@@ -157,7 +157,7 @@ describe('mapping utilities', () => {
         `${DEV_CORE_PACKAGE_ID}::object_registry::ObjectRegistry`,
       )
       expect(objectId).toBe(
-        '0xdbae9edf6ec65571b59458abab824964553429a212f8cea98886d295a561fdd9',
+        '0x9674298acc2304b6b8ad346605f1aedf627d8d8dc5a4490fd3f40d3a902bca5d',
       )
     })
 
