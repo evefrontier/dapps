@@ -144,13 +144,10 @@ const SectionRow = ({
       </span>
       <span className="osec-s">
         <span>
-          {section.online} online
-          {section.offline > 0 && (
-            <>
-              {' | '}
-              <em>{section.offline} offline</em>
-            </>
-          )}
+          {(section.online > 0 || section.offline === 0) &&
+            `${section.online} online`}
+          {section.online > 0 && section.offline > 0 && ' | '}
+          {section.offline > 0 && <em>{section.offline} offline</em>}
         </span>
         <span className={section.mwTone === 'gen' ? 'gen' : undefined}>
           {section.mw} MW
