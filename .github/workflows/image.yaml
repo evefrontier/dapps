@@ -67,7 +67,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        tier: [dev, test, uat, live]
+        tier: [dev, test, uat, ptu, live]
         arch: [amd64, arm64]
     runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-latest' }}
     permissions:
@@ -96,7 +96,7 @@ jobs:
               log_level="debug"
               flag_panel="true"
               ;;
-            uat | live) ;;
+            uat | ptu | live) ;;
             *) echo "unknown tier: $TIER" >&2; exit 1 ;;
           esac
           {
