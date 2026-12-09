@@ -1,206 +1,208 @@
 /* Shared controls: banners, buttons (plain, bracketed, hold-to-confirm) */
-.gc .banner {
-  padding: 0.5rem 0.75rem;
-  border: 1px solid var(--brand);
-  font-size: 0.78125rem;
-  color: var(--n60);
-}
-.gc .banner b {
-  display: block;
-  font: 400 0.65625rem / 1.4 var(--font-display);
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
-  color: var(--brand);
-  margin-bottom: 0.125rem;
-}
-.gc .banner.amber {
-  border-color: var(--amber-30);
-}
-.gc .banner.amber b {
-  color: var(--amber);
-}
-.gc .banner.red {
-  border-color: var(--offline);
-}
-.gc .banner.red b {
-  color: var(--offline);
-}
-.gc .stack {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-  min-width: 0;
-}
-.gc .gbtn {
-  --brk: var(--n30);
-  position: relative;
-  height: 1.625rem;
-  padding: 0 0.625rem;
-  border: 1px solid var(--n10);
-  background: var(--brand-40);
-  cursor: pointer;
-  font-size: 0.78125rem;
-  white-space: nowrap;
-}
-.gc .gbtn::before,
-.gc .gbtn::after {
-  content: "";
-  position: absolute;
-  top: -1px;
-  bottom: -1px;
-  width: 0.1875rem;
-  border: 1px solid var(--brk);
-  pointer-events: none;
-}
-.gc .gbtn::before {
-  left: -1px;
-  border-right: 0;
-}
-.gc .gbtn::after {
-  right: -1px;
-  border-left: 0;
-}
-.gc .gbtn:hover:not(:disabled) {
-  background: var(--brand-60);
-}
-.gc .gbtn.plain {
-  --brk: var(--n10);
-  background: var(--n05);
-  border-color: var(--n05);
-}
-.gc .gbtn.plain:hover:not(:disabled) {
-  background: rgba(250, 250, 229, 0.12);
-}
-.gc .gbtn:disabled {
-  --brk: var(--n10);
-  background: var(--n05);
-  color: var(--n30);
-  cursor: default;
-}
-.gc .none-note {
-  margin: 0;
-  color: var(--n50);
-  font-size: 0.78125rem;
-}
-.gc .hold {
-  --c: var(--n50);
-  --m: var(--n20);
-  --v: 0.3125rem;
-  --h: 0.25rem;
-  --p: 0;
-  position: relative;
-  height: 3rem;
-  min-width: 13.125rem;
-  flex: 1;
-  padding: 0 0.6875rem;
-  border: 0;
-  color: #0b0b0b;
-  text-align: left;
-  cursor: pointer;
-  touch-action: none;
-  user-select: none;
-  background:
-    linear-gradient(var(--c), var(--c)) 0 0 / 1px var(--v),
-    linear-gradient(var(--c), var(--c)) 0 100% / 1px var(--v),
-    linear-gradient(var(--m), var(--m)) 0 50% / 1px calc(100% - 2 * var(--v)),
-    linear-gradient(var(--c), var(--c)) 100% 0 / 1px var(--v),
-    linear-gradient(var(--c), var(--c)) 100% 100% / 1px var(--v),
-    linear-gradient(var(--c), var(--c)) 1px 0 / var(--h) 1px,
-    linear-gradient(var(--c), var(--c)) right 1px top 0 / var(--h) 1px,
-    linear-gradient(var(--c), var(--c)) 1px 100% / var(--h) 1px,
-    linear-gradient(var(--c), var(--c)) right 1px bottom 0 / var(--h) 1px;
-  background-repeat: no-repeat;
-}
-.gc .hold::before {
-  content: "";
-  position: absolute;
-  inset: 0.1875rem;
-  background: rgba(250, 250, 229, 0.8);
-}
-.gc .hold::after {
-  content: "";
-  position: absolute;
-  top: 0.1875rem;
-  bottom: 0.1875rem;
-  left: 0.1875rem;
-  width: calc((100% - 0.375rem) * var(--p));
-  background: var(--offline);
-}
-.gc .hold:hover:not(:disabled),
-.gc .hold.on {
-  --c: var(--ink);
-  --m: var(--n30);
-  --v: 0.4375rem;
-  --h: 0.375rem;
-}
-.gc .hold:disabled {
-  cursor: default;
-  opacity: 0.5;
-}
-.gc .hold > span {
-  position: absolute;
-  z-index: 1;
-  white-space: nowrap;
-}
-.gc .hold-l {
-  left: 0.6875rem;
-  top: 0.5625rem;
-  font: 400 0.9375rem / 1.2 var(--font-display);
-  text-transform: uppercase;
-}
-.gc .hold-s {
-  left: 0.6875rem;
-  top: calc(50% + 0.1875rem);
-  font: 300 0.625rem / 1.2 var(--font-body);
-}
-/* A button with square-bracket corners: Save, Add controller */
-.gc .bkt,
-.gc .add-open {
-  align-self: flex-start;
-  position: relative;
-  padding: 0.4375rem 0.75rem;
-  border: 0;
-  background: var(--n05);
-  font: 400 0.8125rem / 1.2 var(--font-display);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--ink);
-  cursor: pointer;
-  background-image:
-    linear-gradient(var(--n40), var(--n40)),
-    linear-gradient(var(--n40), var(--n40)),
-    linear-gradient(var(--n40), var(--n40)),
-    linear-gradient(var(--n40), var(--n40)),
-    linear-gradient(var(--n40), var(--n40)),
-    linear-gradient(var(--n40), var(--n40)),
-    linear-gradient(var(--n40), var(--n40)),
-    linear-gradient(var(--n40), var(--n40));
-  background-repeat: no-repeat;
-  background-size:
-    1px 0.375rem,
-    0.375rem 1px,
-    1px 0.375rem,
-    0.375rem 1px,
-    1px 0.375rem,
-    0.375rem 1px,
-    1px 0.375rem,
-    0.375rem 1px;
-  background-position:
-    left top,
-    left top,
-    right top,
-    right top,
-    left bottom,
-    left bottom,
-    right bottom,
-    right bottom;
-}
-.gc .bkt:hover:not(:disabled),
-.gc .add-open:hover:not(:disabled) {
-  background-color: var(--n10);
-}
-.gc .bkt:disabled,
-.gc .add-open:disabled {
-  color: var(--n30);
-  cursor: default;
+.gc {
+  .banner {
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--brand);
+    font-size: 0.78125rem;
+    color: var(--n60);
+    & b {
+      display: block;
+      font: 400 0.65625rem / 1.4 var(--font-display);
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      color: var(--brand);
+      margin-bottom: 0.125rem;
+    }
+    &.amber {
+      border-color: var(--amber-30);
+    }
+    &.amber b {
+      color: var(--amber);
+    }
+    &.red {
+      border-color: var(--offline);
+    }
+    &.red b {
+      color: var(--offline);
+    }
+  }
+  .stack {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    min-width: 0;
+  }
+  .gbtn {
+    --brk: var(--n30);
+    position: relative;
+    height: 1.625rem;
+    padding: 0 0.625rem;
+    border: 1px solid var(--n10);
+    background: var(--brand-40);
+    cursor: pointer;
+    font-size: 0.78125rem;
+    white-space: nowrap;
+    &::before,
+    &::after {
+      content: "";
+      position: absolute;
+      top: -1px;
+      bottom: -1px;
+      width: 0.1875rem;
+      border: 1px solid var(--brk);
+      pointer-events: none;
+    }
+    &::before {
+      left: -1px;
+      border-right: 0;
+    }
+    &::after {
+      right: -1px;
+      border-left: 0;
+    }
+    &:hover:not(:disabled) {
+      background: var(--brand-60);
+    }
+    &.plain {
+      --brk: var(--n10);
+      background: var(--n05);
+      border-color: var(--n05);
+    }
+    &.plain:hover:not(:disabled) {
+      background: rgba(250, 250, 229, 0.12);
+    }
+    &:disabled {
+      --brk: var(--n10);
+      background: var(--n05);
+      color: var(--n30);
+      cursor: default;
+    }
+  }
+  .none-note {
+    margin: 0;
+    color: var(--n50);
+    font-size: 0.78125rem;
+  }
+  .hold {
+    --c: var(--n50);
+    --m: var(--n20);
+    --v: 0.3125rem;
+    --h: 0.25rem;
+    --p: 0;
+    position: relative;
+    height: 3rem;
+    min-width: 13.125rem;
+    flex: 1;
+    padding: 0 0.6875rem;
+    border: 0;
+    color: #0b0b0b;
+    text-align: left;
+    cursor: pointer;
+    touch-action: none;
+    user-select: none;
+    background:
+      linear-gradient(var(--c), var(--c)) 0 0 / 1px var(--v),
+      linear-gradient(var(--c), var(--c)) 0 100% / 1px var(--v),
+      linear-gradient(var(--m), var(--m)) 0 50% / 1px calc(100% - 2 * var(--v)),
+      linear-gradient(var(--c), var(--c)) 100% 0 / 1px var(--v),
+      linear-gradient(var(--c), var(--c)) 100% 100% / 1px var(--v),
+      linear-gradient(var(--c), var(--c)) 1px 0 / var(--h) 1px,
+      linear-gradient(var(--c), var(--c)) right 1px top 0 / var(--h) 1px,
+      linear-gradient(var(--c), var(--c)) 1px 100% / var(--h) 1px,
+      linear-gradient(var(--c), var(--c)) right 1px bottom 0 / var(--h) 1px;
+    background-repeat: no-repeat;
+    &::before {
+      content: "";
+      position: absolute;
+      inset: 0.1875rem;
+      background: rgba(250, 250, 229, 0.8);
+    }
+    &::after {
+      content: "";
+      position: absolute;
+      top: 0.1875rem;
+      bottom: 0.1875rem;
+      left: 0.1875rem;
+      width: calc((100% - 0.375rem) * var(--p));
+      background: var(--offline);
+    }
+    &:hover:not(:disabled),
+    &.on {
+      --c: var(--ink);
+      --m: var(--n30);
+      --v: 0.4375rem;
+      --h: 0.375rem;
+    }
+    &:disabled {
+      cursor: default;
+      opacity: 0.5;
+    }
+    & > span {
+      position: absolute;
+      z-index: 1;
+      white-space: nowrap;
+    }
+  }
+  .hold-l {
+    left: 0.6875rem;
+    top: 0.5625rem;
+    font: 400 0.9375rem / 1.2 var(--font-display);
+    text-transform: uppercase;
+  }
+  .hold-s {
+    left: 0.6875rem;
+    top: calc(50% + 0.1875rem);
+    font: 300 0.625rem / 1.2 var(--font-body);
+  }
+  /* A button with square-bracket corners: Save, Add controller */
+  .bkt,
+  .add-open {
+    align-self: flex-start;
+    position: relative;
+    padding: 0.4375rem 0.75rem;
+    border: 0;
+    background: var(--n05);
+    font: 400 0.8125rem / 1.2 var(--font-display);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--ink);
+    cursor: pointer;
+    background-image:
+      linear-gradient(var(--n40), var(--n40)),
+      linear-gradient(var(--n40), var(--n40)),
+      linear-gradient(var(--n40), var(--n40)),
+      linear-gradient(var(--n40), var(--n40)),
+      linear-gradient(var(--n40), var(--n40)),
+      linear-gradient(var(--n40), var(--n40)),
+      linear-gradient(var(--n40), var(--n40)),
+      linear-gradient(var(--n40), var(--n40));
+    background-repeat: no-repeat;
+    background-size:
+      1px 0.375rem,
+      0.375rem 1px,
+      1px 0.375rem,
+      0.375rem 1px,
+      1px 0.375rem,
+      0.375rem 1px,
+      1px 0.375rem,
+      0.375rem 1px;
+    background-position:
+      left top,
+      left top,
+      right top,
+      right top,
+      left bottom,
+      left bottom,
+      right bottom,
+      right bottom;
+  }
+  .bkt:hover:not(:disabled),
+  .add-open:hover:not(:disabled) {
+    background-color: var(--n10);
+  }
+  .bkt:disabled,
+  .add-open:disabled {
+    color: var(--n30);
+    cursor: default;
+  }
 }

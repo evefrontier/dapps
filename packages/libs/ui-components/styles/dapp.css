@@ -1,87 +1,89 @@
 /* Dapp tab: the banner and the framed dapp */
-.gc .dapp-frame iframe {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  border: 0;
-  background: var(--bg);
-}
-.gc .dapp {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  min-width: 0;
-}
-.gc .dapp-ph {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  align-items: center;
-  text-align: center;
-  max-width: 46ch;
-  color: var(--n50);
-  font-size: 0.78125rem;
-}
-.gc .dapp-ph b {
-  font: 400 1.125rem / 1.2 var(--font-display);
-  text-transform: uppercase;
-  color: var(--ink);
-  overflow-wrap: anywhere;
-}
-.gc .dapp-ph code {
-  font-size: 0.6875rem;
-  color: var(--n40);
-  background: none;
-  overflow-wrap: anywhere;
-}
-.gc .dapp-link {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0.25rem;
-  font-size: 1rem;
-}
-.gc .dapp-link .lnk {
-  color: rgba(250, 250, 229, 0.8);
-}
-/* Dapp */
-.gc .dapp {
-  gap: 0;
-}
-.gc .dapp-banner {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  margin: 0;
-  padding: 0.25rem 0.625rem;
-  background: var(--power);
-  color: var(--ink);
-  font-size: 0.6875rem;
-}
-.gc .dapp-banner svg {
-  flex: none;
-  width: 0.6875rem;
-  height: 0.6875rem;
-}
-.gc .dapp-frame {
-  position: relative;
-  min-height: 21.25rem;
-  border: 1px solid var(--power);
-  border-top: 0;
-  background: var(--bg);
-  display: grid;
-  place-items: center;
-  padding: 1.5rem;
-}
-.gc .dapp-banner.off + .dapp-frame {
-  border-color: var(--power);
-}
-/* Mobile */
-@container gc (width < 768px) {
-  .gc .dapp-frame {
-    min-height: 20rem;
-    padding: 1rem;
+.gc {
+  .dapp-frame iframe {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    background: var(--bg);
+  }
+  .dapp {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    min-width: 0;
+  }
+  .dapp-ph {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    align-items: center;
+    text-align: center;
+    max-width: 46ch;
+    color: var(--n50);
+    font-size: 0.78125rem;
+    & b {
+      font: 400 1.125rem / 1.2 var(--font-display);
+      text-transform: uppercase;
+      color: var(--ink);
+      overflow-wrap: anywhere;
+    }
+    & code {
+      font-size: 0.6875rem;
+      color: var(--n40);
+      background: none;
+      overflow-wrap: anywhere;
+    }
+  }
+  .dapp-link {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.25rem;
+    font-size: 1rem;
+    & .lnk {
+      color: rgba(250, 250, 229, 0.8);
+    }
+  }
+  /* Dapp */
+  .dapp {
+    gap: 0;
+  }
+  .dapp-banner {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    margin: 0;
+    padding: 0.25rem 0.625rem;
+    background: var(--power);
+    color: var(--ink);
+    font-size: 0.6875rem;
+    & svg {
+      flex: none;
+      width: 0.6875rem;
+      height: 0.6875rem;
+    }
+  }
+  .dapp-frame {
+    position: relative;
+    min-height: 21.25rem;
+    border: 1px solid var(--power);
+    border-top: 0;
+    background: var(--bg);
+    display: grid;
+    place-items: center;
+    padding: 1.5rem;
+  }
+  .dapp-banner.off + .dapp-frame {
+    border-color: var(--power);
+  }
+  /* Mobile */
+  @container gc (width < 768px) {
+    .dapp-frame {
+      min-height: 20rem;
+      padding: 1rem;
+    }
   }
 }

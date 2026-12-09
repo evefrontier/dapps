@@ -1,4 +1,3 @@
-/* The page around the console, the console root, and resets inside it */
 /* The page around the console. `html` raises specificity above the
    ui-components base styles, which set their own body background. */
 html,
@@ -26,21 +25,21 @@ html #root {
   font: 300 0.875rem / 1.5 var(--font-body);
   letter-spacing: -0.02em;
   user-select: text;
-}
-.gc *,
-.gc *::before,
-.gc *::after {
-  box-sizing: border-box;
-}
-.gc button,
-.gc input,
-.gc select,
-.gc a {
-  font: inherit;
-  color: inherit;
-  letter-spacing: inherit;
-}
-.gc :focus-visible {
-  outline: 1px solid var(--ink);
-  outline-offset: 0.125rem;
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+  button,
+  input,
+  select,
+  a {
+    font: inherit;
+    color: inherit;
+    letter-spacing: inherit;
+  }
+  :focus-visible {
+    outline: 1px solid var(--ink);
+    outline-offset: 0.125rem;
+  }
 }
