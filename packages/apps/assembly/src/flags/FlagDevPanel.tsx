@@ -71,7 +71,7 @@ export function FlagDevPanel() {
         Feature flags {open ? '▾' : '▸'}
       </button>
       {open && (
-        <div>
+        <div className={styles.body}>
           <div className={`${styles.row} ${styles.version}`}>
             <span className={styles.rowKey}>Dapp version</span>
             <span>{__APP_VERSION__}</span>
