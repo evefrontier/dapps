@@ -1,11 +1,9 @@
 import type { ReactNode } from 'react'
 
-import { Ornament } from './primitives'
 import TabRail, { type ConsoleTab } from './TabRail'
 
 /**
- * The grid console's frame: the top bar (title, role chip, wallet or
- * Connect), then either a `note` (nothing to show yet) or the body: the
+ * The grid console's frame: the top bar (role chip, wallet or Connect), then either a `note` (nothing to show yet) or the body: the
  * in-flight strip when `locked`, the identity panel and the tab rail with
  * the active tab's content.
  */
@@ -38,11 +36,6 @@ const ConsoleView = ({
   <div className="gc-page">
     <div className="gc">
       <div className="c-top">
-        <div className="orn" aria-hidden="true">
-          <Ornament />
-          <Ornament />
-        </div>
-        <div className="screen-title">Assembly</div>
         <div className="who">
           {roleChip && (
             <span className={`role-chip ${roleChip.role}`}>

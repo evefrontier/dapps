@@ -1,8 +1,6 @@
-import { Ornament } from './primitives'
-
 /**
- * A full-page error in the grid console's look: the console frame with a red
- * banner. For an error boundary's fallback, so it needs nothing but
+ * A full-page error in the grid console's look: a red banner in the console
+ * frame. For an error boundary's fallback, so it needs nothing but
  * `console.css`.
  */
 const ErrorNotice = ({
@@ -14,13 +12,6 @@ const ErrorNotice = ({
 }) => (
   <div className="gc-page">
     <div className="gc">
-      <div className="c-top">
-        <div className="orn" aria-hidden="true">
-          <Ornament />
-          <Ornament />
-        </div>
-        <div className="screen-title">Assembly</div>
-      </div>
       <div className="note">
         <p className="banner red" role="alert">
           <b>{title}</b>
