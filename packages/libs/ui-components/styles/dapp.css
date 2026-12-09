@@ -76,9 +76,6 @@
     place-items: center;
     padding: 1.5rem;
   }
-  .dapp-banner.off + .dapp-frame {
-    border-color: var(--power);
-  }
   /* Mobile */
   @container gc (width < 768px) {
     .dapp-frame {

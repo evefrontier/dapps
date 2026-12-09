@@ -238,21 +238,14 @@ describe('DappView', () => {
   })
 })
 
-describe('DappView offline', () => {
-  it('says the interface is offline and loads nothing', () => {
+describe('DappView banner', () => {
+  it('loads the dapp and warns that it is outside EVE Frontier', () => {
     const html = renderToStaticMarkup(
-      <DappView host="example.com" src="https://example.com/" offline />,
+      <DappView host="example.com" src="https://example.com/" />,
     )
-    expect(html).toContain('Interface offline')
-    expect(html).not.toContain('<iframe')
-  })
-
-  it('warns that the dapp is outside EVE Frontier while online', () => {
-    expect(
-      renderToStaticMarkup(
-        <DappView host="example.com" src="https://example.com/" />,
-      ),
-    ).toContain('outside of EVE Frontier')
+    expect(html).toContain('outside of EVE Frontier')
+    expect(html).toContain('<iframe')
+    expect(html).not.toContain('offline')
   })
 })
 

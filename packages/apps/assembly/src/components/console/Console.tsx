@@ -98,12 +98,7 @@ const Console = () => {
       onSelectTab={setChosen}
     >
       {active === 'dapp' && (
-        <DappTab
-          url={url}
-          itemId={entity.key.id}
-          tenant={tenant}
-          offline={!!summary && summary.status !== 'online'}
-        />
+        <DappTab url={url} itemId={entity.key.id} tenant={tenant} />
       )}
       {active === 'overview' && (
         <OverviewTab
