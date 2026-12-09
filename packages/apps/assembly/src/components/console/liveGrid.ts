@@ -72,12 +72,19 @@ export interface PowerOnCheck {
   noOutput: boolean
 }
 
-/** `desired_firm_mw`: what the Firm modules switched on need, raw. */
+const U64_MAX = (1n << 64n) - 1n
+
+/**
+ * `desired_firm_mw`: what the Firm modules switched on need, raw, saturating
+ * at `U64_MAX` like the contract. dapp-kit keeps its own port private; this
+ * one also takes the snapshot's module shape.
+ */
 function desiredFirmMw(
   modules: { desiredOnline: boolean; firm: boolean; powerReq: bigint }[],
 ): bigint {
   return modules.reduce(
-    (sum, m) => (m.desiredOnline && m.firm ? sum + m.powerReq : sum),
+    (sum, m) =>
+      m.desiredOnline && m.firm ? min(sum + m.powerReq, U64_MAX) : sum,
     0n,
   )
 }
@@ -136,7 +143,6 @@ function projected(grid: EntityPowerGrid, nowMs: number): LiveGrid {
       powerReq: BigInt(m.powerReq),
     })),
   )
-  const output = Object.values(projection.outputs).reduce((a, b) => a + b, 0n)
   return {
     on: projection.on,
     summary: gridSummary(grid, nowMs),
@@ -145,7 +151,9 @@ function projected(grid: EntityPowerGrid, nowMs: number): LiveGrid {
     sources: burnBreakdown(grid, nowMs).sources,
     // The trip rule is the `pools` contract's; a `fuelFactor` grid has none
     powerOn:
-      grid.model === 'pools' ? powerOnCheck(projection.on, firm, output) : null,
+      grid.model === 'pools'
+        ? powerOnCheck(projection.on, firm, projection.capacityMw)
+        : null,
   }
 }
 
