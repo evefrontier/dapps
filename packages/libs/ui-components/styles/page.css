@@ -15,12 +15,36 @@ html {
     linear-gradient(rgba(250, 250, 229, 0.05), rgba(250, 250, 229, 0.05)),
     #0b0b0c;
 }
+/* No default 8px body margin: it would add to the 120px sides and push a
+   viewport-tall page into a scrollbar. */
+html body {
+  margin: 0;
+}
 .gc-page {
   box-sizing: border-box;
   width: 100%;
-  max-width: 77.5rem;
-  margin: 0 auto;
-  padding: 1rem;
+  /* The side padding grows with the viewport, from 16px at 1024px to 120px
+     at 1440px and wider. It grows at a quarter of the viewport's rate, so
+     widening the window never narrows the console. */
+  padding: 1rem clamp(1rem, 25vw - 15rem, 7.5rem);
+}
+/* Large and ultra-large screens: on every tab the console fills the viewport
+   height, with no top or bottom padding. */
+@media (min-width: 1280px) {
+  .gc-page {
+    display: flex;
+    flex-direction: column;
+    min-height: 100dvh;
+    padding-block: 0;
+  }
+  .gc {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+  }
+  .gc .c-body {
+    flex: 1;
+  }
 }
 .gc {
   container-type: inline-size;
