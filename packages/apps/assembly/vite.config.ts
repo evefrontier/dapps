@@ -60,6 +60,10 @@ export default defineConfig({
         '../../libs/dapp-kit/index.ts',
       ),
     },
+    // @mysten/dapp-kit-react (and @mysten/dapp-kit-core with it) are listed
+    // in assembly's package.json even though src/ doesn't import them: dedupe
+    // resolves from assembly, so they must stay there, on the same majors as
+    // libs/dapp-kit, or the bundle runs dapp-kit against a different copy.
     dedupe: [
       'react',
       'react-dom',
