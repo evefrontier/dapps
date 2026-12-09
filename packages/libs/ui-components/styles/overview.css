@@ -1,0 +1,224 @@
+/* Overview tab: power and fuel panels, and the sections list */
+/* Overview: power and fuel on the left, sections on the right */
+.gc .ov {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  gap: 2rem;
+  padding: 1.125rem 1.125rem 1.375rem;
+  border: 1px solid var(--n10);
+  min-height: 20.625rem;
+}
+.gc .ov-l {
+  display: flex;
+  flex-direction: column;
+  gap: 1.75rem;
+  min-width: 0;
+}
+.gc .ov-power,
+.gc .ov-fuel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+}
+.gc .ov .ov-h {
+  font: 400 1.25rem / 1.1 var(--font-display);
+  letter-spacing: 0;
+}
+.gc .ov-power,
+.gc .ov-fuel {
+  gap: 1rem;
+}
+.gc .kv-sm {
+  gap: 0.25rem 0.875rem;
+  padding: 0;
+  font-size: 1rem;
+}
+.gc .pbar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 1rem;
+  background: rgba(255, 77, 77, 0.2);
+  border: 1px solid rgba(255, 71, 0, 0.25);
+}
+.gc .pbar.empty {
+  background: var(--n10);
+  border-color: var(--n10);
+}
+.gc .pbar i {
+  align-self: stretch;
+  background: var(--brand);
+}
+.gc .pbar span {
+  position: absolute;
+  top: 50%;
+  right: 0.375rem;
+  transform: translateY(-50%);
+  font-size: 0.5625rem;
+  line-height: 1;
+  color: var(--offline);
+  pointer-events: none;
+}
+.gc .segs {
+  display: flex;
+  gap: 0.25rem;
+  height: 3rem;
+}
+.gc .segs i {
+  flex: 1;
+  border: 1px solid var(--n20);
+}
+.gc .segs i.f {
+  background: var(--fuel);
+  border-color: var(--fuel);
+}
+.gc .segs.low i.f {
+  background: var(--amber);
+  border-color: var(--amber);
+}
+.gc .fuel-count {
+  text-align: center;
+  font-size: 1rem;
+  font-variant-numeric: tabular-nums;
+}
+/* Sections */
+.gc .ov-r {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+  max-height: 26.25rem;
+  overflow-y: auto;
+}
+.gc .osec {
+  border-left: 0.125rem solid transparent;
+}
+.gc .osec.open {
+  border-left-color: var(--n40);
+  background: var(--n05);
+}
+.gc .osec-h {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4375rem;
+  width: 100%;
+  padding: 0.5rem;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+.gc .osec-h:hover {
+  background: var(--n05);
+}
+.gc .osec-t {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.gc .osec-t b {
+  flex: 1;
+  font: 400 1.25rem / 1.1 var(--font-display);
+  letter-spacing: 0;
+  text-transform: uppercase;
+}
+.gc .osec-t > span:last-child {
+  font: 300 1.25rem / 1.1 var(--font-body);
+}
+.gc .osec-arrow {
+  width: 0;
+  height: 0;
+  border-style: solid;
+  border-width: 0.375rem 0 0.375rem 0.625rem;
+  border-color: transparent transparent transparent var(--ink);
+}
+.gc .osec.open .osec-arrow {
+  border-width: 0.625rem 0.375rem 0 0.375rem;
+  border-color: var(--ink) transparent transparent transparent;
+}
+/* One segment per module: offline ones are hollow, outlined in alert */
+.gc .osec-bar {
+  display: flex;
+  gap: 0.125rem;
+  height: 0.25rem;
+}
+.gc .osec-bar i {
+  flex: 1;
+  border: 1px solid var(--alert);
+}
+.gc .osec-bar i.f {
+  border-color: var(--ink);
+  background: var(--ink);
+}
+.gc .osec-s {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 1rem;
+  color: var(--n50);
+  font-variant-numeric: tabular-nums;
+}
+.gc .osec-s em {
+  font-style: normal;
+  color: var(--alert);
+}
+.gc .osec-s .gen {
+  color: var(--brand);
+}
+.gc .osec-mods {
+  list-style: none;
+  margin: 0;
+  padding: 0 0.5rem 0.5rem 2.25rem;
+}
+.gc .osec-mods li {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding: 0.375rem 0;
+  border-bottom: 1px solid var(--n05);
+  font-size: 0.875rem;
+}
+.gc .osec-mods li:last-child {
+  border-bottom: 0;
+}
+.gc .osec-mods .mn {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+.gc .osec-mods .mn b {
+  font: 400 1rem / 1.1 var(--font-display);
+  letter-spacing: 0;
+  text-transform: uppercase;
+}
+.gc .osec-mods .mn i {
+  font-style: normal;
+  font-size: 0.875rem;
+  color: var(--n40);
+}
+.gc .osec-mods .mv {
+  flex: none;
+  color: var(--n60);
+  font-variant-numeric: tabular-nums;
+}
+.gc .osec-mods .mv.gen {
+  color: var(--brand);
+}
+.gc .osec-mods .mv.off {
+  color: var(--alert);
+}
+/* Mobile */
+@container gc (width < 768px) {
+  .gc .ov {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 0.875rem;
+    gap: 1.5rem;
+  }
+  .gc .ov-r {
+    max-height: none;
+  }
+}

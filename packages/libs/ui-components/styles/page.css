@@ -1,0 +1,46 @@
+/* The page around the console, the console root, and resets inside it */
+/* The page around the console. `html` raises specificity above the
+   ui-components base styles, which set their own body background. */
+html,
+html body,
+html #root {
+  min-height: 100%;
+  background: #0b0b0c;
+  font-family: "Favorit", monospace;
+  font-weight: 300;
+}
+.gc-page {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 77.5rem;
+  margin: 0 auto;
+  padding: 1rem;
+}
+.gc {
+  container-type: inline-size;
+  container-name: gc;
+  position: relative;
+  width: 100%;
+  background: rgba(11, 11, 12, 0.92);
+  color: var(--ink);
+  font: 300 0.875rem / 1.5 var(--font-body);
+  letter-spacing: -0.02em;
+  user-select: text;
+}
+.gc *,
+.gc *::before,
+.gc *::after {
+  box-sizing: border-box;
+}
+.gc button,
+.gc input,
+.gc select,
+.gc a {
+  font: inherit;
+  color: inherit;
+  letter-spacing: inherit;
+}
+.gc :focus-visible {
+  outline: 1px solid var(--ink);
+  outline-offset: 0.125rem;
+}

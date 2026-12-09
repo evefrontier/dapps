@@ -1,0 +1,201 @@
+/* The console frame: top bar, status strip, body grid, section headings and tabs */
+.gc .eyebrow {
+  font: 400 0.6875rem / 1 var(--font-display);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--n50);
+}
+.gc .orn {
+  display: flex;
+  gap: 0.625rem;
+  align-items: center;
+}
+.gc .orn svg {
+  width: 0.875rem;
+  height: 0.875rem;
+}
+.gc .note {
+  margin: 0;
+  padding: 1.5rem 1.25rem;
+  color: var(--n60);
+  font-size: 0.8125rem;
+}
+.gc .c-top {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  height: 3rem;
+  padding: 0 1.25rem;
+  border-bottom: 1px solid var(--line);
+}
+.gc .c-top .screen-title {
+  font-size: 0.75rem;
+}
+.gc .who {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 0.625rem;
+  min-width: 0;
+}
+.gc .role-chip {
+  font: 400 0.625rem / 1 var(--font-display);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 0.25rem 0.375rem;
+  border: 1px solid var(--n30);
+  color: var(--n60);
+  white-space: nowrap;
+}
+.gc .role-chip.shell {
+  background: var(--brand-40);
+  border-color: var(--brand-60);
+  color: var(--ink);
+}
+.gc .role-chip.controller {
+  border-color: var(--relate);
+  color: var(--relate);
+}
+.gc .wallet {
+  font-size: 0.75rem;
+  color: var(--n50);
+  white-space: nowrap;
+}
+.gc .strip {
+  display: flex;
+  gap: 0.75rem;
+  align-items: baseline;
+  padding: 0.5rem 1.25rem;
+  border-bottom: 1px solid var(--line);
+  font-size: 0.78125rem;
+  color: var(--n60);
+  background: rgba(250, 250, 229, 0.03);
+}
+.gc .strip b {
+  flex: none;
+  font: 400 0.65625rem / 1.4 var(--font-display);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+.gc .strip.lock {
+  background: var(--brand-10);
+  color: var(--ink);
+}
+.gc .strip.lock b {
+  color: var(--brand);
+}
+.gc .strip .spin {
+  width: 0.625rem;
+  height: 0.625rem;
+  border: 1px solid var(--brand);
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: gc-spin 0.8s linear infinite;
+  flex: none;
+  align-self: center;
+}
+@keyframes gc-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+/* ───────────────────────────────────────────────────────────────────────────
+   The console below the top bar, after the Figma "dApp" designs: a status
+   sidebar beside a tabbed panel (Dapp, Overview, Airlock, Settings).
+   ─────────────────────────────────────────────────────────────────────────── */
+.gc .c-body {
+  display: grid;
+  grid-template-columns: 21.25rem minmax(0, 1fr);
+  gap: 3rem;
+  margin: 1.5rem 1.25rem;
+  padding: 1.875rem;
+  background: rgba(250, 250, 229, 0.045);
+}
+.gc .main {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  min-width: 0;
+}
+/* Section headings: Power, Fuel, Edit details, Controllers */
+.gc .ov-h {
+  margin: 0;
+  font: 400 0.875rem / 1.2 var(--font-display);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+/* Tabs */
+.gc .rail {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 2.5rem;
+  margin: 0;
+}
+.gc .tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.125rem 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  color: var(--n60);
+}
+.gc .tab .dia {
+  width: 0.5rem;
+  height: 0.5rem;
+  border: 1px solid currentColor;
+  transform: rotate(45deg);
+}
+.gc .tab .tl {
+  font: 400 1.25rem / 1.1 var(--font-display);
+  letter-spacing: 0;
+  text-transform: uppercase;
+}
+.gc .tab:hover {
+  color: var(--ink);
+}
+.gc .tab[aria-selected="true"] {
+  color: var(--ink);
+}
+.gc .tab[aria-selected="true"] .dia {
+  background: var(--brand);
+  border-color: var(--brand);
+}
+@media (prefers-reduced-motion: reduce) {
+  .gc .strip .spin {
+    animation: none;
+  }
+}
+/* Tablet */
+@container gc (width < 1024px) {
+  .gc .c-body {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.5rem;
+    margin: 1rem;
+    padding: 1.5rem;
+  }
+}
+/* Mobile */
+@container gc (width < 768px) {
+  .gc .c-top {
+    padding: 0 0.875rem;
+    grid-template-columns: auto 1fr;
+    gap: 0.625rem;
+  }
+  .gc .c-top .orn,
+  .gc .wallet {
+    display: none;
+  }
+  .gc .strip {
+    padding: 0.5rem 0.875rem;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.125rem;
+  }
+  .gc .c-body {
+    margin: 0.75rem 0;
+    padding: 1rem;
+  }
+}
