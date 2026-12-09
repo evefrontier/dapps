@@ -1,4 +1,4 @@
-import { type KeyboardEvent, useEffect, useRef, useState } from 'react'
+import { type KeyboardEvent, useEffect, useId, useRef, useState } from 'react'
 
 import HoldButton from './HoldButton'
 import { CloseIcon } from './primitives'
@@ -27,6 +27,7 @@ const MainBreakerView = ({
   powerOnNote?: { text: string; blocks: boolean } | null
 }) => {
   const [confirming, setConfirming] = useState(false)
+  const whyId = useId()
   const trigger = useRef<HTMLButtonElement>(null)
   const powerOn = useRef<HTMLButtonElement>(null)
   const keepOn = useRef<HTMLButtonElement>(null)
@@ -120,13 +121,13 @@ const MainBreakerView = ({
             type="button"
             className="pbtn hot"
             disabled={locked || powerOnNote?.blocks === true}
-            aria-describedby={powerOnNote ? 'pbtn-why' : undefined}
+            aria-describedby={powerOnNote ? whyId : undefined}
             onClick={() => send(true)}
           >
             Power on
           </button>
           {powerOnNote && (
-            <p id="pbtn-why" className="pbtn-why">
+            <p id={whyId} className="pbtn-why">
               {powerOnNote.text}
             </p>
           )}

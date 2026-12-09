@@ -35,7 +35,12 @@ const MainBreaker = ({
 
   const send = (next: boolean) => {
     // A previewed case is display only: the real grid may be on already
-    if (preview) return
+    if (preview) {
+      console.info(
+        'assembly-preview-power-on is set: Power on sends nothing while a case is previewed',
+      )
+      return
+    }
     const word = next ? 'on' : 'off'
     run(
       {

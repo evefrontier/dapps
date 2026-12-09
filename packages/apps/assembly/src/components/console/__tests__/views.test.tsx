@@ -43,7 +43,9 @@ describe('MainBreakerView', () => {
       />,
     )
     expect(html).toMatch(/<button[^>]*disabled[^>]*>Power on/)
-    expect(html).toContain('aria-describedby="pbtn-why"')
+    const describedBy = html.match(/aria-describedby="([^"]+)"/)?.[1]
+    expect(describedBy).toBeDefined()
+    expect(html).toContain(`id="${describedBy}" class="pbtn-why"`)
     expect(html).toContain('Not enough generation')
   })
 
