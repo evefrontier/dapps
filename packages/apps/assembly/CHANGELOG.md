@@ -1,5 +1,12 @@
 # @eveworld/assembly
 
+## 0.4.5
+
+### Patch Changes
+
+- Updated dependencies
+  - @evefrontier/dapp-kit@0.2.0-alpha.3
+
 ## 0.4.4
 
 ### Patch Changes
