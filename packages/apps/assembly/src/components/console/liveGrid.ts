@@ -57,16 +57,19 @@ export interface LiveGrid {
 }
 
 /**
- * What Power on would meet. `set_power_grid` ends in `regrant`, which trips
- * the grid straight back off when `needMw > outputMw` (`desired_firm_mw >
- * capacity_mw`); with `outputMw` 0 and nothing to trip it, the grid comes on
- * but nothing gets power. MW at 10^4.
+ * What Power on would meet, decided on the grid's raw MW: `normalizeMw`
+ * truncates, so a need just over the output, or an output under 10^-4 MW,
+ * would read as a fit or as zero at the console's scale.
  */
 export interface PowerOnCheck {
-  /** What the Firm modules switched on need */
-  needMw: bigint
-  /** What the generators make, On/Off aside (`capacity_mw`) */
-  outputMw: bigint
+  /**
+   * `set_power_grid` ends in `regrant`, which trips the grid straight back
+   * off: the Firm modules switched on need more than the generators make,
+   * On/Off aside (`desired_firm_mw > capacity_mw`)
+   */
+  trips: boolean
+  /** The generators make nothing: the grid comes on but nothing gets power */
+  noOutput: boolean
 }
 
 /** `desired_firm_mw`: what the Firm modules switched on need, raw. */
@@ -81,16 +84,12 @@ function desiredFirmMw(
 
 /** What Power on would meet, from raw need and output; null while on. */
 function powerOnCheck(
-  grid: EntityPowerGrid,
   on: boolean,
   needRaw: bigint,
   outputRaw: bigint,
 ): PowerOnCheck | null {
   if (on) return null
-  return {
-    needMw: normalizeMw(grid, needRaw),
-    outputMw: normalizeMw(grid, outputRaw),
-  }
+  return { trips: needRaw > outputRaw, noOutput: outputRaw === 0n }
 }
 
 const MS_PER_SECOND = 1_000n
@@ -146,9 +145,7 @@ function projected(grid: EntityPowerGrid, nowMs: number): LiveGrid {
     sources: burnBreakdown(grid, nowMs).sources,
     // The trip rule is the `pools` contract's; a `fuelFactor` grid has none
     powerOn:
-      grid.model === 'pools'
-        ? powerOnCheck(grid, projection.on, firm, output)
-        : null,
+      grid.model === 'pools' ? powerOnCheck(projection.on, firm, output) : null,
   }
 }
 
@@ -326,7 +323,6 @@ function fromSnapshot(
     // Each generator's `output_mw` holds whether the grid is on or not, so
     // their sum is the `capacity_mw` a Power on would regrant against
     powerOn: powerOnCheck(
-      grid,
       snapshot.on,
       desiredFirmMw(
         snapshot.modules.map((m) => ({

@@ -297,9 +297,32 @@ describe('powerOn', () => {
       generators: [generator({ status: 'gridOff', outputMw: 10n * E9 })],
     })
     expect(liveGrid(grid(), { snapshot: off, atMs: 0 }, 0).powerOn).toEqual({
-      needMw: 20n * E4,
-      outputMw: 10n * E4,
+      trips: true,
+      noOutput: false,
     })
+  })
+
+  it('decides on raw MW, below the 10^4 the console shows', () => {
+    const off = (need: bigint, output: bigint) =>
+      liveGrid(
+        grid(),
+        {
+          snapshot: snapshot({
+            on: false,
+            usedMw: 0n,
+            modules: [
+              powerModule({ powerReq: need, status: 'gridOff', drawMw: 0n }),
+            ],
+            generators: [generator({ status: 'gridOff', outputMw: output })],
+          }),
+          atMs: 0,
+        },
+        0,
+      ).powerOn
+    // Equal at 10^4, yet the need is over by 1 raw unit: still trips
+    expect(off(20n * E9 + 1n, 20n * E9)?.trips).toBe(true)
+    // Output under 10^-4 MW reads as 0 on the console, but is not none
+    expect(off(0n, 1n)).toEqual({ trips: false, noOutput: false })
   })
 
   it('leaves out Elastic and switched-off modules', () => {
@@ -313,8 +336,8 @@ describe('powerOn', () => {
       generators: [generator({ outputMw: 0n })],
     })
     expect(liveGrid(grid(), { snapshot: off, atMs: 0 }, 0).powerOn).toEqual({
-      needMw: 0n,
-      outputMw: 0n,
+      trips: false,
+      noOutput: true,
     })
   })
 
@@ -324,8 +347,8 @@ describe('powerOn', () => {
     const generator = short.generators['1']
     if (generator) generator.online = false
     expect(liveGrid(short, null, 0).powerOn).toEqual({
-      needMw: 20n * E4,
-      outputMw: 0n,
+      trips: true,
+      noOutput: true,
     })
     expect(
       liveGrid({ ...short, model: 'fuelFactor' }, null, 0).powerOn,
