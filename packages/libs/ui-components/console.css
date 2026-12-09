@@ -14,9 +14,9 @@ html #root {
 .gc-page {
   box-sizing: border-box;
   width: 100%;
-  max-width: 1240px;
+  max-width: 77.5rem;
   margin: 0 auto;
-  padding: 16px;
+  padding: 1rem;
 }
 
 /* The tokens: the console and its toast, which sits outside it */
@@ -57,7 +57,7 @@ html #root {
   width: 100%;
   background: rgba(11, 11, 12, 0.92);
   color: var(--ink);
-  font: 300 14px / 1.5 var(--font-body);
+  font: 300 0.875rem / 1.5 var(--font-body);
   letter-spacing: -0.02em;
   user-select: text;
 }
@@ -76,28 +76,28 @@ html #root {
 }
 .gc :focus-visible {
   outline: 1px solid var(--ink);
-  outline-offset: 2px;
+  outline-offset: 0.125rem;
 }
 .gc .eyebrow {
-  font: 400 11px / 1 var(--font-display);
+  font: 400 0.6875rem / 1 var(--font-display);
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--n50);
 }
 .gc .orn {
   display: flex;
-  gap: 10px;
+  gap: 0.625rem;
   align-items: center;
 }
 .gc .orn svg {
-  width: 14px;
-  height: 14px;
+  width: 0.875rem;
+  height: 0.875rem;
 }
 .gc .note {
   margin: 0;
-  padding: 24px 20px;
+  padding: 1.5rem 1.25rem;
   color: var(--n60);
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 .gc .dapp-frame iframe {
   position: absolute;
@@ -111,25 +111,25 @@ html #root {
   display: grid;
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  height: 48px;
-  padding: 0 20px;
+  height: 3rem;
+  padding: 0 1.25rem;
   border-bottom: 1px solid var(--line);
 }
 .gc .c-top .screen-title {
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 .gc .who {
   display: flex;
   justify-content: flex-end;
   align-items: center;
-  gap: 10px;
+  gap: 0.625rem;
   min-width: 0;
 }
 .gc .role-chip {
-  font: 400 10px / 1 var(--font-display);
+  font: 400 0.625rem / 1 var(--font-display);
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  padding: 4px 6px;
+  padding: 0.25rem 0.375rem;
   border: 1px solid var(--n30);
   color: var(--n60);
   white-space: nowrap;
@@ -144,23 +144,23 @@ html #root {
   color: var(--relate);
 }
 .gc .wallet {
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--n50);
   white-space: nowrap;
 }
 .gc .strip {
   display: flex;
-  gap: 12px;
+  gap: 0.75rem;
   align-items: baseline;
-  padding: 8px 20px;
+  padding: 0.5rem 1.25rem;
   border-bottom: 1px solid var(--line);
-  font-size: 12.5px;
+  font-size: 0.78125rem;
   color: var(--n60);
   background: rgba(250, 250, 229, 0.03);
 }
 .gc .strip b {
   flex: none;
-  font: 400 10.5px / 1.4 var(--font-display);
+  font: 400 0.65625rem / 1.4 var(--font-display);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--ink);
@@ -173,8 +173,8 @@ html #root {
   color: var(--brand);
 }
 .gc .strip .spin {
-  width: 10px;
-  height: 10px;
+  width: 0.625rem;
+  height: 0.625rem;
   border: 1px solid var(--brand);
   border-right-color: transparent;
   border-radius: 50%;
@@ -188,18 +188,18 @@ html #root {
   }
 }
 .gc .banner {
-  padding: 8px 12px;
+  padding: 0.5rem 0.75rem;
   border: 1px solid var(--brand);
-  font-size: 12.5px;
+  font-size: 0.78125rem;
   color: var(--n60);
 }
 .gc .banner b {
   display: block;
-  font: 400 10.5px / 1.4 var(--font-display);
+  font: 400 0.65625rem / 1.4 var(--font-display);
   letter-spacing: 0.09em;
   text-transform: uppercase;
   color: var(--brand);
-  margin-bottom: 2px;
+  margin-bottom: 0.125rem;
 }
 .gc .banner.amber {
   border-color: var(--amber-30);
@@ -217,18 +217,18 @@ html #root {
 .gc .stack {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 0.75rem;
   min-width: 0;
 }
 .gc .gbtn {
   --brk: var(--n30);
   position: relative;
-  height: 26px;
-  padding: 0 10px;
+  height: 1.625rem;
+  padding: 0 0.625rem;
   border: 1px solid var(--n10);
   background: var(--brand-40);
   cursor: pointer;
-  font-size: 12.5px;
+  font-size: 0.78125rem;
   white-space: nowrap;
 }
 .gc .gbtn::before,
@@ -237,7 +237,7 @@ html #root {
   position: absolute;
   top: -1px;
   bottom: -1px;
-  width: 3px;
+  width: 0.1875rem;
   border: 1px solid var(--brk);
   pointer-events: none;
 }
@@ -269,19 +269,19 @@ html #root {
 .gc .none-note {
   margin: 0;
   color: var(--n50);
-  font-size: 12.5px;
+  font-size: 0.78125rem;
 }
 .gc .secs {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-  gap: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(18.75rem, 1fr));
+  gap: 1rem;
   align-items: start;
 }
 .gc .sec {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 8px;
+  gap: 0.375rem;
+  padding: 0.5rem;
   background: var(--crude);
   border: 1px solid var(--n20);
   min-width: 0;
@@ -290,24 +290,24 @@ html #root {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
-  gap: 8px;
-  padding-bottom: 3px;
+  gap: 0.5rem;
+  padding-bottom: 0.1875rem;
   border-bottom: 1px solid var(--n30);
 }
 .gc .sec-h b {
-  font: 400 14px / 19px var(--font-display);
+  font: 400 0.875rem / 1.1875rem var(--font-display);
   text-transform: uppercase;
 }
 .gc .sec-h span {
   color: var(--n30);
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 
 .gc .inv-r {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  gap: 4px 8px;
-  font-size: 13px;
+  gap: 0.25rem 0.5rem;
+  font-size: 0.8125rem;
 }
 .gc .inv-r span {
   color: var(--n50);
@@ -315,7 +315,7 @@ html #root {
 }
 .gc .meter {
   grid-column: 1 / 3;
-  height: 4px;
+  height: 0.25rem;
   background: var(--n10);
 }
 .gc .meter i {
@@ -325,25 +325,25 @@ html #root {
 }
 .gc .inv-items {
   list-style: none;
-  margin: 2px 0 0;
+  margin: 0.125rem 0 0;
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 0.25rem;
 }
 .gc .inv-items li {
   display: grid;
-  grid-template-columns: 14px minmax(0, 1fr) auto 64px;
-  gap: 8px;
+  grid-template-columns: 0.875rem minmax(0, 1fr) auto 4rem;
+  gap: 0.5rem;
   align-items: center;
-  padding: 3px 6px;
+  padding: 0.1875rem 0.375rem;
   background: var(--crude);
   border: 1px solid var(--n10);
-  font-size: 12.5px;
+  font-size: 0.78125rem;
 }
 .gc .inv-items .itm-ic {
-  width: 12px;
-  height: 12px;
+  width: 0.75rem;
+  height: 0.75rem;
   border: 1px solid var(--n40);
   transform: rotate(45deg) scale(0.8);
 }
@@ -364,27 +364,27 @@ html #root {
 .gc .dapp {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 0.5rem;
   min-width: 0;
 }
 .gc .dapp-ph {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 0.5rem;
   align-items: center;
   text-align: center;
   max-width: 46ch;
   color: var(--n50);
-  font-size: 12.5px;
+  font-size: 0.78125rem;
 }
 .gc .dapp-ph b {
-  font: 400 18px / 1.2 var(--font-display);
+  font: 400 1.125rem / 1.2 var(--font-display);
   text-transform: uppercase;
   color: var(--ink);
   overflow-wrap: anywhere;
 }
 .gc .dapp-ph code {
-  font-size: 11px;
+  font-size: 0.6875rem;
   color: var(--n40);
   background: none;
   overflow-wrap: anywhere;
@@ -398,42 +398,42 @@ html #root {
 .gc .add {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 0.375rem;
 }
 .gc .add form {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 0.375rem;
 }
 .gc .add label {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  font: 400 10px / 1 var(--font-display);
+  gap: 0.25rem;
+  font: 400 0.625rem / 1 var(--font-display);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--n50);
 }
 .gc .add .err {
   margin: 0;
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--offline);
 }
 .gc .add .add-acts {
   display: flex;
-  gap: 8px;
+  gap: 0.5rem;
 }
 .gc .hold {
   --c: var(--n50);
   --m: var(--n20);
-  --v: 5px;
-  --h: 4px;
+  --v: 0.3125rem;
+  --h: 0.25rem;
   --p: 0;
   position: relative;
-  height: 48px;
-  min-width: 210px;
+  height: 3rem;
+  min-width: 13.125rem;
   flex: 1;
-  padding: 0 11px;
+  padding: 0 0.6875rem;
   border: 0;
   color: #0b0b0b;
   text-align: left;
@@ -455,24 +455,24 @@ html #root {
 .gc .hold::before {
   content: "";
   position: absolute;
-  inset: 3px;
+  inset: 0.1875rem;
   background: rgba(250, 250, 229, 0.8);
 }
 .gc .hold::after {
   content: "";
   position: absolute;
-  top: 3px;
-  bottom: 3px;
-  left: 3px;
-  width: calc((100% - 6px) * var(--p));
+  top: 0.1875rem;
+  bottom: 0.1875rem;
+  left: 0.1875rem;
+  width: calc((100% - 0.375rem) * var(--p));
   background: var(--offline);
 }
 .gc .hold:hover:not(:disabled),
 .gc .hold.on {
   --c: var(--ink);
   --m: var(--n30);
-  --v: 7px;
-  --h: 6px;
+  --v: 0.4375rem;
+  --h: 0.375rem;
 }
 .gc .hold:disabled {
   cursor: default;
@@ -484,15 +484,15 @@ html #root {
   white-space: nowrap;
 }
 .gc .hold-l {
-  left: 11px;
-  top: 9px;
-  font: 400 15px / 1.2 var(--font-display);
+  left: 0.6875rem;
+  top: 0.5625rem;
+  font: 400 0.9375rem / 1.2 var(--font-display);
   text-transform: uppercase;
 }
 .gc .hold-s {
-  left: 11px;
-  top: calc(50% + 3px);
-  font: 300 10px / 1.2 var(--font-body);
+  left: 0.6875rem;
+  top: calc(50% + 0.1875rem);
+  font: 300 0.625rem / 1.2 var(--font-body);
 }
 
 /* Access tab: character search results (assembly-controller-search) */
@@ -502,16 +502,16 @@ html #root {
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 0.125rem;
 }
 .gc .cand {
   width: 100%;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  gap: 0 8px;
+  gap: 0 0.5rem;
   align-items: center;
   text-align: left;
-  padding: 5px 8px;
+  padding: 0.3125rem 0.5rem;
   border: 1px solid var(--n10);
   background: var(--crude);
   cursor: pointer;
@@ -532,12 +532,12 @@ html #root {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 13.5px;
+  font-size: 0.84375rem;
 }
 .gc .cand .cm {
   grid-column: 1;
   grid-row: 2;
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--n50);
 }
 .gc .cand .tag {
@@ -547,12 +547,12 @@ html #root {
 .gc .cand .cn i {
   font-style: normal;
   color: var(--n30);
-  margin-left: 5px;
-  font-size: 11.5px;
+  margin-left: 0.3125rem;
+  font-size: 0.71875rem;
 }
 .gc .add .picked {
   margin: 0;
-  font-size: 12.5px;
+  font-size: 0.78125rem;
   color: var(--n60);
 }
 .gc .add .picked b {
@@ -565,10 +565,10 @@ html #root {
    console, not the screen), so its breakpoint is a media query. */
 .gc-toast-host {
   position: fixed;
-  right: 24px;
-  bottom: 24px;
+  right: 1.5rem;
+  bottom: 1.5rem;
   z-index: 1400;
-  width: 360px;
+  width: 22.5rem;
   pointer-events: none;
 }
 .gc-toast {
@@ -576,15 +576,15 @@ html #root {
   position: relative;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
-  column-gap: 12px;
+  column-gap: 0.75rem;
   align-items: start;
   box-sizing: border-box;
-  padding: 14px 6px 16px 14px;
+  padding: 0.875rem 0.375rem 1rem 0.875rem;
   background: #131415;
   border: 1px solid rgba(250, 250, 229, 0.12);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+  box-shadow: 0 0.75rem 2rem rgba(0, 0, 0, 0.55);
   color: var(--ink);
-  font: 300 14px / 1.45 var(--font-body);
+  font: 300 0.875rem / 1.45 var(--font-body);
   letter-spacing: -0.02em;
   pointer-events: auto;
   animation: gc-toast-rise 0.18s ease-out;
@@ -604,8 +604,8 @@ html #root {
 }
 .gc-toast .k {
   position: absolute;
-  width: 7px;
-  height: 7px;
+  width: 0.4375rem;
+  height: 0.4375rem;
   border: 0 solid var(--c);
   pointer-events: none;
 }
@@ -634,16 +634,16 @@ html #root {
   border-right-width: 1px;
 }
 .gc-toast .tled {
-  width: 8px;
-  height: 8px;
-  margin-top: 4px;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-top: 0.25rem;
   background: var(--c);
-  box-shadow: 0 0 6px var(--c);
+  box-shadow: 0 0 0.375rem var(--c);
 }
 .gc-toast.sending .tled {
-  width: 10px;
-  height: 10px;
-  margin-top: 3px;
+  width: 0.625rem;
+  height: 0.625rem;
+  margin-top: 0.1875rem;
   background: none;
   border: 1px solid var(--c);
   border-right-color: transparent;
@@ -660,27 +660,27 @@ html #root {
   min-width: 0;
 }
 .gc-toast .ey {
-  font: 400 10.5px / 1.3 var(--font-display);
+  font: 400 0.65625rem / 1.3 var(--font-display);
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--c);
 }
 .gc-toast .ti {
-  margin-top: 4px;
+  margin-top: 0.25rem;
   font-weight: 400;
 }
 .gc-toast .de {
-  margin-top: 4px;
+  margin-top: 0.25rem;
   color: rgba(250, 250, 229, 0.65);
-  font-size: 12.5px;
+  font-size: 0.78125rem;
 }
 .gc-toast .mt {
-  margin-top: 8px;
+  margin-top: 0.5rem;
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
+  gap: 0.75rem;
   align-items: baseline;
-  font-size: 12px;
+  font-size: 0.75rem;
   color: rgba(250, 250, 229, 0.58);
 }
 .gc-toast .lk {
@@ -690,7 +690,7 @@ html #root {
   font: inherit;
   color: var(--ink);
   text-decoration: underline dotted var(--n40);
-  text-underline-offset: 3px;
+  text-underline-offset: 0.1875rem;
   cursor: pointer;
 }
 .gc-toast .lk:hover {
@@ -699,13 +699,13 @@ html #root {
 }
 .gc-toast :focus-visible {
   outline: 1px solid var(--ink);
-  outline-offset: 2px;
+  outline-offset: 0.125rem;
 }
 .gc-toast .x,
 .gc-toast .x-gap {
-  width: 32px;
-  height: 32px;
-  margin-top: -7px;
+  width: 2rem;
+  height: 2rem;
+  margin-top: -0.4375rem;
 }
 .gc-toast .x {
   display: grid;
@@ -720,13 +720,13 @@ html #root {
   color: var(--ink);
 }
 .gc-toast .pre {
-  margin: 8px 0 0;
-  padding: 8px;
-  max-height: 160px;
+  margin: 0.5rem 0 0;
+  padding: 0.5rem;
+  max-height: 10rem;
   overflow: auto;
   background: var(--bg);
   border: 1px solid rgba(250, 250, 229, 0.12);
-  font: 300 11.5px / 1.5 var(--font-body);
+  font: 300 0.71875rem / 1.5 var(--font-body);
   color: rgba(250, 250, 229, 0.72);
   white-space: pre-wrap;
   word-break: break-all;
@@ -736,7 +736,7 @@ html #root {
   left: 0;
   right: 0;
   bottom: -1px;
-  height: 2px;
+  height: 0.125rem;
   background: var(--c);
   transform-origin: left;
   animation: gc-toast-drain 6s linear forwards;
@@ -756,28 +756,28 @@ html #root {
 @keyframes gc-toast-rise {
   from {
     opacity: 0;
-    transform: translateY(8px);
+    transform: translateY(0.5rem);
   }
   to {
     opacity: 1;
     transform: none;
   }
 }
-@media (max-width: 767.98px) {
+@media (width < 768px) {
   .gc-toast-host {
-    left: 16px;
-    right: 16px;
-    bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+    left: 1rem;
+    right: 1rem;
+    bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
     width: auto;
   }
   .gc-toast {
-    padding-right: 2px;
+    padding-right: 0.125rem;
   }
   .gc-toast .x,
   .gc-toast .x-gap {
-    width: 44px;
-    height: 44px;
-    margin-top: -12px;
+    width: 2.75rem;
+    height: 2.75rem;
+    margin-top: -0.75rem;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -799,23 +799,23 @@ html #root {
    ─────────────────────────────────────────────────────────────────────────── */
 .gc .c-body {
   display: grid;
-  grid-template-columns: 280px minmax(0, 1fr);
-  gap: 32px;
-  margin: 24px 20px;
-  padding: 30px;
+  grid-template-columns: 17.5rem minmax(0, 1fr);
+  gap: 2rem;
+  margin: 1.5rem 1.25rem;
+  padding: 1.875rem;
   background: rgba(250, 250, 229, 0.045);
 }
 .gc .main {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 0.875rem;
   min-width: 0;
 }
 
 /* Section headings: Power, Fuel, Edit details, Controllers */
 .gc .ov-h {
   margin: 0;
-  font: 400 14px / 1.2 var(--font-display);
+  font: 400 0.875rem / 1.2 var(--font-display);
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
@@ -824,27 +824,27 @@ html #root {
 .gc .rail {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 20px;
+  gap: 0.25rem 1.25rem;
   margin: 0;
 }
 .gc .tab {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 2px 0;
+  gap: 0.375rem;
+  padding: 0.125rem 0;
   border: 0;
   background: none;
   cursor: pointer;
   color: var(--n50);
 }
 .gc .tab .dia {
-  width: 6px;
-  height: 6px;
+  width: 0.375rem;
+  height: 0.375rem;
   border: 1px solid currentColor;
   transform: rotate(45deg);
 }
 .gc .tab .tl {
-  font: 400 13px / 1.2 var(--font-display);
+  font: 400 0.8125rem / 1.2 var(--font-display);
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
@@ -863,20 +863,20 @@ html #root {
 .gc .ident {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 0.875rem;
   min-width: 0;
 }
 .gc .status {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 8px;
+  gap: 0.5rem;
 }
 .gc .status-tag {
-  padding: 3px 7px;
+  padding: 0.1875rem 0.4375rem;
   background: var(--ink);
   color: #0b0b0b;
-  font: 400 15px / 1.2 var(--font-display);
+  font: 400 0.9375rem / 1.2 var(--font-display);
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
@@ -887,20 +887,20 @@ html #root {
   color: var(--ink);
 }
 .gc .status-v {
-  font: 400 15px / 1.2 var(--font-display);
+  font: 400 0.9375rem / 1.2 var(--font-display);
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
 .gc .code {
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--n50);
 }
 .gc .code span {
   color: var(--ink);
 }
 .gc .ident h2 {
-  margin: 6px 0 0;
-  font: 400 26px / 1.25 var(--font-display);
+  margin: 0.375rem 0 0;
+  font: 400 1.625rem / 1.25 var(--font-display);
   letter-spacing: 0.02em;
   text-transform: uppercase;
   overflow-wrap: anywhere;
@@ -911,28 +911,28 @@ html #root {
 .gc .desc {
   margin: 0;
   color: var(--n60);
-  font-size: 12.5px;
+  font-size: 0.78125rem;
   line-height: 1.5;
 }
 .gc .dapp-link {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 4px;
-  font-size: 12px;
+  gap: 0.25rem;
+  font-size: 0.75rem;
 }
 .gc .url-tag {
-  padding: 0 5px;
+  padding: 0 0.3125rem;
   background: var(--ink);
   color: #0b0b0b;
-  font: 400 11px / 1.4 var(--font-display);
+  font: 400 0.6875rem / 1.4 var(--font-display);
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
 .gc .lnk {
   color: var(--ink);
   text-decoration: underline;
-  text-underline-offset: 3px;
+  text-underline-offset: 0.1875rem;
   overflow-wrap: anywhere;
 }
 .gc .lnk:hover {
@@ -941,17 +941,17 @@ html #root {
 .gc .kvs {
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  padding-top: 12px;
+  gap: 0.875rem;
+  padding-top: 0.75rem;
   border-top: 1px solid var(--n20);
 }
 .gc .kv {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
-  gap: 5px 14px;
+  gap: 0.3125rem 0.875rem;
   margin: 0;
-  padding: 0 6px;
-  font-size: 12px;
+  padding: 0 0.375rem;
+  font-size: 0.75rem;
 }
 .gc .kv dt {
   color: var(--n50);
@@ -967,15 +967,15 @@ html #root {
 .gc .ov {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
-  gap: 32px;
-  padding: 18px 18px 22px;
+  gap: 2rem;
+  padding: 1.125rem 1.125rem 1.375rem;
   border: 1px solid var(--n10);
-  min-height: 330px;
+  min-height: 20.625rem;
 }
 .gc .ov-l {
   display: flex;
   flex-direction: column;
-  gap: 28px;
+  gap: 1.75rem;
   min-width: 0;
 }
 .gc .ov-power,
@@ -983,18 +983,18 @@ html #root {
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 0.5rem;
   min-width: 0;
 }
 .gc .kv-sm {
   padding: 0;
-  font-size: 11.5px;
+  font-size: 0.71875rem;
 }
 .gc .pbar {
   position: relative;
   display: flex;
   align-items: center;
-  height: 12px;
+  height: 0.75rem;
   background: rgba(255, 77, 77, 0.2);
   border: 1px solid rgba(255, 71, 0, 0.25);
 }
@@ -1009,19 +1009,19 @@ html #root {
 .gc .pbar span {
   position: absolute;
   top: 50%;
-  right: 6px;
+  right: 0.375rem;
   transform: translateY(-50%);
-  font-size: 9px;
+  font-size: 0.5625rem;
   line-height: 1;
   color: var(--offline);
   pointer-events: none;
 }
 .gc .pbtn {
   align-self: flex-start;
-  padding: 3px 9px;
+  padding: 0.1875rem 0.5625rem;
   border: 1px solid var(--n30);
   background: var(--n10);
-  font: 400 11px / 1.3 var(--font-display);
+  font: 400 0.6875rem / 1.3 var(--font-display);
   letter-spacing: 0.06em;
   text-transform: uppercase;
   cursor: pointer;
@@ -1039,15 +1039,15 @@ html #root {
   cursor: default;
 }
 .gc .pbtn-why {
-  margin: 6px 0 0;
+  margin: 0.375rem 0 0;
   color: var(--n60);
-  font-size: 11px;
+  font-size: 0.6875rem;
   line-height: 1.4;
 }
 .gc .segs {
   display: flex;
-  gap: 4px;
-  height: 38px;
+  gap: 0.25rem;
+  height: 2.375rem;
 }
 .gc .segs i {
   flex: 1;
@@ -1063,7 +1063,7 @@ html #root {
 }
 .gc .fuel-count {
   text-align: center;
-  font-size: 12px;
+  font-size: 0.75rem;
   font-variant-numeric: tabular-nums;
 }
 
@@ -1071,19 +1071,19 @@ html #root {
 .gc .pmodal {
   position: absolute;
   z-index: 2;
-  inset: 0 -4px auto 0;
+  inset: 0 -0.25rem auto 0;
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 12px 14px 14px;
+  gap: 0.625rem;
+  padding: 0.75rem 0.875rem 0.875rem;
   background: var(--power);
   color: var(--ink);
 }
 .gc .pm-x {
   position: absolute;
-  top: 8px;
-  right: 8px;
-  padding: 2px;
+  top: 0.5rem;
+  right: 0.5rem;
+  padding: 0.125rem;
   border: 0;
   background: none;
   cursor: pointer;
@@ -1091,23 +1091,23 @@ html #root {
 }
 .gc .pm-r {
   display: flex;
-  gap: 12px;
+  gap: 0.75rem;
   align-items: flex-start;
-  padding-right: 20px;
+  padding-right: 1.25rem;
 }
 .gc .pm-ic {
   flex: none;
-  width: 28px;
-  height: 28px;
+  width: 1.75rem;
+  height: 1.75rem;
 }
 .gc .pm-r b {
-  font: 400 15px / 1.2 var(--font-display);
+  font: 400 0.9375rem / 1.2 var(--font-display);
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
 .gc .pm-r p {
-  margin: 4px 0 0;
-  font-size: 11px;
+  margin: 0.25rem 0 0;
+  font-size: 0.6875rem;
   line-height: 1.4;
 }
 .gc .pmodal .hold {
@@ -1122,13 +1122,13 @@ html #root {
 .gc .ov-r {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 0.5rem;
   min-width: 0;
-  max-height: 420px;
+  max-height: 26.25rem;
   overflow-y: auto;
 }
 .gc .osec {
-  border-left: 2px solid transparent;
+  border-left: 0.125rem solid transparent;
 }
 .gc .osec.open {
   border-left-color: var(--n40);
@@ -1137,9 +1137,9 @@ html #root {
 .gc .osec-h {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 0.375rem;
   width: 100%;
-  padding: 8px 10px;
+  padding: 0.5rem 0.625rem;
   border: 0;
   background: none;
   text-align: left;
@@ -1151,32 +1151,32 @@ html #root {
 .gc .osec-t {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 0.5rem;
 }
 .gc .osec-t b {
   flex: 1;
-  font: 400 14px / 1.2 var(--font-display);
+  font: 400 0.875rem / 1.2 var(--font-display);
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
 .gc .osec-t > span:last-child {
-  font: 400 14px / 1.2 var(--font-display);
+  font: 400 0.875rem / 1.2 var(--font-display);
 }
 .gc .osec-arrow {
   width: 0;
   height: 0;
   border-style: solid;
-  border-width: 4px 0 4px 7px;
+  border-width: 0.25rem 0 0.25rem 0.4375rem;
   border-color: transparent transparent transparent var(--ink);
 }
 .gc .osec.open .osec-arrow {
-  border-width: 7px 4px 0 4px;
+  border-width: 0.4375rem 0.25rem 0 0.25rem;
   border-color: var(--ink) transparent transparent transparent;
 }
 .gc .osec-bar {
   display: flex;
-  gap: 4px;
-  height: 2px;
+  gap: 0.25rem;
+  height: 0.125rem;
 }
 .gc .osec-bar i {
   flex: 1;
@@ -1188,8 +1188,8 @@ html #root {
 .gc .osec-s {
   display: flex;
   justify-content: space-between;
-  gap: 8px;
-  font-size: 11px;
+  gap: 0.5rem;
+  font-size: 0.6875rem;
   color: var(--n50);
   font-variant-numeric: tabular-nums;
 }
@@ -1203,16 +1203,16 @@ html #root {
 .gc .osec-mods {
   list-style: none;
   margin: 0;
-  padding: 2px 10px 8px;
+  padding: 0.125rem 0.625rem 0.5rem;
 }
 .gc .osec-mods li {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  gap: 8px;
-  padding: 6px 0;
+  gap: 0.5rem;
+  padding: 0.375rem 0;
   border-bottom: 1px solid var(--n10);
-  font-size: 11px;
+  font-size: 0.6875rem;
 }
 .gc .osec-mods li:last-child {
   border-bottom: 0;
@@ -1224,13 +1224,13 @@ html #root {
   min-width: 0;
 }
 .gc .osec-mods .mn b {
-  font: 400 11.5px / 1.2 var(--font-display);
+  font: 400 0.71875rem / 1.2 var(--font-display);
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
 .gc .osec-mods .mn i {
   font-style: normal;
-  font-size: 10px;
+  font-size: 0.625rem;
   color: var(--n40);
 }
 .gc .osec-mods .mv {
@@ -1253,27 +1253,27 @@ html #root {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: 0.5rem;
   margin: 0;
-  padding: 4px 10px;
+  padding: 0.25rem 0.625rem;
   background: var(--power);
   color: var(--ink);
-  font-size: 11px;
+  font-size: 0.6875rem;
 }
 .gc .dapp-banner svg {
   flex: none;
-  width: 11px;
-  height: 11px;
+  width: 0.6875rem;
+  height: 0.6875rem;
 }
 .gc .dapp-frame {
   position: relative;
-  min-height: 340px;
+  min-height: 21.25rem;
   border: 1px solid var(--power);
   border-top: 0;
   background: var(--bg);
   display: grid;
   place-items: center;
-  padding: 24px;
+  padding: 1.5rem;
 }
 .gc .dapp-banner.off + .dapp-frame {
   border-color: var(--power);
@@ -1283,10 +1283,10 @@ html #root {
 .gc .settings {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 32px;
-  padding: 18px 18px 22px;
+  gap: 2rem;
+  padding: 1.125rem 1.125rem 1.375rem;
   border: 1px solid var(--n10);
-  min-height: 330px;
+  min-height: 20.625rem;
   align-items: start;
 }
 .gc .settings > :only-child {
@@ -1295,16 +1295,16 @@ html #root {
 .gc .edit {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 0.625rem;
   min-width: 0;
 }
 .gc .edit label {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 0.25rem;
 }
 .gc .ed-l {
-  font: 400 9.5px / 1.2 var(--font-display);
+  font: 400 0.59375rem / 1.2 var(--font-display);
   letter-spacing: 0.09em;
   text-transform: uppercase;
   color: var(--n40);
@@ -1313,11 +1313,11 @@ html #root {
 .gc .edit textarea,
 .gc .add input {
   width: 100%;
-  padding: 7px 9px;
+  padding: 0.4375rem 0.5625rem;
   border: 1px solid var(--n20);
   border-radius: 0;
   background: transparent;
-  font: 300 12px / 1.4 var(--font-body);
+  font: 300 0.75rem / 1.4 var(--font-body);
   letter-spacing: 0;
   text-transform: none;
   color: var(--ink);
@@ -1335,23 +1335,23 @@ html #root {
 }
 .gc .edit .err {
   margin: 0;
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--offline);
 }
 .gc .edit-acts {
   display: flex;
-  gap: 8px;
-  margin-top: 6px;
+  gap: 0.5rem;
+  margin-top: 0.375rem;
 }
 /* A button with square-bracket corners: Save, Add controller */
 .gc .bkt,
 .gc .add-open {
   align-self: flex-start;
   position: relative;
-  padding: 7px 12px;
+  padding: 0.4375rem 0.75rem;
   border: 0;
   background: var(--n05);
-  font: 400 13px / 1.2 var(--font-display);
+  font: 400 0.8125rem / 1.2 var(--font-display);
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--ink);
@@ -1367,14 +1367,14 @@ html #root {
     linear-gradient(var(--n40), var(--n40));
   background-repeat: no-repeat;
   background-size:
-    1px 6px,
-    6px 1px,
-    1px 6px,
-    6px 1px,
-    1px 6px,
-    6px 1px,
-    1px 6px,
-    6px 1px;
+    1px 0.375rem,
+    0.375rem 1px,
+    1px 0.375rem,
+    0.375rem 1px,
+    1px 0.375rem,
+    0.375rem 1px,
+    1px 0.375rem,
+    0.375rem 1px;
   background-position:
     left top,
     left top,
@@ -1407,9 +1407,9 @@ html #root {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   grid-template-areas: "name act" "meta act";
-  gap: 0 8px;
+  gap: 0 0.5rem;
   align-items: center;
-  padding: 8px 0;
+  padding: 0.5rem 0;
   border: 0;
   border-bottom: 1px solid var(--n10);
   background: none;
@@ -1431,30 +1431,30 @@ html #root {
   border-bottom: 0;
 }
 .gc .person .pn b {
-  font: 400 13px / 1.3 var(--font-display);
+  font: 400 0.8125rem / 1.3 var(--font-display);
   letter-spacing: 0.03em;
 }
 .gc .person .pm {
-  font-size: 11px;
+  font-size: 0.6875rem;
   color: var(--n40);
 }
 .gc .person .act {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 0.5rem;
 }
 .gc .rm {
   border: 0;
-  padding: 2px 0;
+  padding: 0.125rem 0;
   background: none;
-  font: 400 11px / 1.2 var(--font-display);
+  font: 400 0.6875rem / 1.2 var(--font-display);
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 .gc .tag {
-  padding: 2px 6px;
+  padding: 0.125rem 0.375rem;
   border: 0;
-  font-size: 10px;
+  font-size: 0.625rem;
 }
 .gc .tag.on {
   background: var(--brand);
@@ -1466,12 +1466,12 @@ html #root {
 }
 
 /* Tablet: the sidebar goes on top, its details in two columns */
-@container gc (max-width: 1023.98px) {
+@container gc (width < 1024px) {
   .gc .c-body {
     grid-template-columns: minmax(0, 1fr);
-    gap: 24px;
-    margin: 16px;
-    padding: 24px;
+    gap: 1.5rem;
+    margin: 1rem;
+    padding: 1.5rem;
   }
   .gc .ident {
     display: grid;
@@ -1481,9 +1481,9 @@ html #root {
       "head kvs"
       "desc kvs"
       "link kvs";
-    gap: 10px 32px;
+    gap: 0.625rem 2rem;
     align-items: start;
-    padding-bottom: 20px;
+    padding-bottom: 1.25rem;
     border-bottom: 1px solid var(--n20);
   }
   .gc .ident > .status {
@@ -1506,46 +1506,46 @@ html #root {
 }
 
 /* Mobile: one column; details stack under the description */
-@container gc (max-width: 767.98px) {
+@container gc (width < 768px) {
   .gc .c-top {
-    padding: 0 14px;
+    padding: 0 0.875rem;
     grid-template-columns: auto 1fr;
-    gap: 10px;
+    gap: 0.625rem;
   }
   .gc .c-top .orn,
   .gc .wallet {
     display: none;
   }
   .gc .strip {
-    padding: 8px 14px;
+    padding: 0.5rem 0.875rem;
     flex-direction: column;
     align-items: stretch;
-    gap: 2px;
+    gap: 0.125rem;
   }
   .gc .c-body {
-    margin: 12px 0;
-    padding: 16px;
+    margin: 0.75rem 0;
+    padding: 1rem;
   }
   .gc .ident {
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 0.75rem;
   }
   .gc .ident h2 {
-    font-size: 22px;
+    font-size: 1.375rem;
   }
   .gc .ov,
   .gc .settings {
     grid-template-columns: minmax(0, 1fr);
-    padding: 14px;
-    gap: 24px;
+    padding: 0.875rem;
+    gap: 1.5rem;
   }
   .gc .ov-r {
     max-height: none;
   }
   .gc .dapp-frame {
-    min-height: 320px;
-    padding: 16px;
+    min-height: 20rem;
+    padding: 1rem;
   }
   .gc .secs {
     grid-template-columns: minmax(0, 1fr);
@@ -1558,45 +1558,45 @@ html #root {
 .gc .mf {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 0.5rem;
 }
 .gc .mf-bar {
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
-  gap: 8px;
-  padding-bottom: 8px;
+  gap: 0.5rem;
+  padding-bottom: 0.5rem;
   border-bottom: 1px solid var(--n20);
 }
 .gc .mf-name {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 4px 8px;
+  gap: 0.25rem 0.5rem;
   min-width: 0;
 }
 .gc .mf-name small {
   flex-basis: 100%;
-  font: 400 11px / 1 var(--font-display);
+  font: 400 0.6875rem / 1 var(--font-display);
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--n50);
 }
 .gc .mf-name b {
-  font: 300 18px / 1.4 var(--font-body);
+  font: 300 1.125rem / 1.4 var(--font-body);
   letter-spacing: -0.02em;
 }
 /* The icon tile: a diamond with a cross */
 .gc .mf-icon {
   position: relative;
   flex: none;
-  width: 32px;
-  height: 32px;
+  width: 2rem;
+  height: 2rem;
 }
 .gc .mf-icon::before {
   content: "";
   position: absolute;
-  inset: 5px;
+  inset: 0.3125rem;
   border: 1px solid currentColor;
   transform: rotate(45deg);
 }
@@ -1606,12 +1606,12 @@ html #root {
   inset: 0;
   display: grid;
   place-items: center;
-  font: 400 14px / 1 var(--font-display);
+  font: 400 0.875rem / 1 var(--font-display);
 }
 .gc .mf-text {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 0.5rem;
   min-width: 0;
   flex: 1;
 }
@@ -1619,15 +1619,15 @@ html #root {
 .gc .mf-confirm {
   position: relative;
   display: flex;
-  gap: 16px;
+  gap: 1rem;
   align-items: flex-start;
-  padding: 16px;
+  padding: 1rem;
   background: var(--power);
   color: var(--ink);
 }
 .gc .mf-confirm p {
   margin: 0;
-  font-size: 12px;
+  font-size: 0.75rem;
   line-height: 1.5;
   color: var(--ink);
 }
@@ -1635,18 +1635,18 @@ html #root {
   position: absolute;
   top: 0;
   right: 0;
-  width: 32px;
-  height: 32px;
+  width: 2rem;
+  height: 2rem;
   border: 0;
   background: none;
   color: var(--ink);
-  font-size: 16px;
+  font-size: 1rem;
   line-height: 1;
   cursor: pointer;
 }
 .gc .mf-title {
   margin: 0;
-  font: 400 15px / 1.1 var(--font-display);
+  font: 400 0.9375rem / 1.1 var(--font-display);
   letter-spacing: 0.03em;
   text-transform: uppercase;
 }
@@ -1655,22 +1655,22 @@ html #root {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
-  gap: 24px;
-  padding: 24px 0;
+  gap: 1.5rem;
+  padding: 1.5rem 0;
 }
 .gc .mf-empty .mf-icon {
-  width: 48px;
-  height: 48px;
+  width: 3rem;
+  height: 3rem;
 }
 .gc .mf-empty .mf-icon::before {
-  inset: 7px;
+  inset: 0.4375rem;
 }
 .gc .mf-empty .mf-title {
-  font-size: 20px;
+  font-size: 1.25rem;
 }
 .gc .mf-empty .none-note {
   color: rgba(250, 250, 229, 0.8);
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 /* The button group: one pair of brackets around both buttons */
 .gc .mf-empty .add-acts {
@@ -1678,9 +1678,9 @@ html #root {
   display: flex;
   grid-column: 1 / -1;
   justify-self: center;
-  margin-top: 16px;
-  padding: 0 4px;
-  gap: 8px;
+  margin-top: 1rem;
+  padding: 0 0.25rem;
+  gap: 0.5rem;
 }
 .gc .mf-empty .add-acts::before,
 .gc .mf-empty .add-acts::after {
@@ -1688,7 +1688,7 @@ html #root {
   position: absolute;
   top: 0;
   bottom: 0;
-  width: 5px;
+  width: 0.3125rem;
   border: 1px solid var(--n30);
 }
 .gc .mf-empty .add-acts::before {
@@ -1701,10 +1701,10 @@ html #root {
 }
 .gc .mf-empty .gbtn {
   height: auto;
-  margin: 4px 0;
-  padding: 8px 16px;
+  margin: 0.25rem 0;
+  padding: 0.5rem 1rem;
   border: 0;
-  font: 400 16px / 1.1 var(--font-display);
+  font: 400 1rem / 1.1 var(--font-display);
   letter-spacing: 0;
   text-transform: uppercase;
 }
@@ -1719,12 +1719,12 @@ html #root {
 .gc .mf-pick {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 0.5rem;
 }
 .gc .mf-opts {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 0.375rem;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -1733,9 +1733,9 @@ html #root {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 0.5rem;
   width: 100%;
-  padding: 8px 10px;
+  padding: 0.5rem 0.625rem;
   border: 1px solid var(--n10);
   background: none;
   color: inherit;
@@ -1744,15 +1744,15 @@ html #root {
 .gc .mf-opt .mn {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 0.125rem;
   min-width: 0;
 }
 .gc .mf-opt .mn b {
-  font: 400 13px / 1.3 var(--font-display);
+  font: 400 0.8125rem / 1.3 var(--font-display);
   letter-spacing: 0.03em;
 }
 .gc .mf-opt .mn i {
-  font-size: 11px;
+  font-size: 0.6875rem;
   font-style: normal;
   color: var(--n40);
 }
@@ -1772,26 +1772,26 @@ html #root {
 .gc .mf-opt {
   border: 0;
   border-bottom: 1px solid var(--n05);
-  padding: 4px;
+  padding: 0.25rem;
 }
 .gc .mf-opt .mn b {
-  font: 300 20px / 1.5 var(--font-body);
+  font: 300 1.25rem / 1.5 var(--font-body);
   letter-spacing: -0.02em;
   text-transform: none;
 }
 .gc .mf-opt .mn i {
-  font-size: 14px;
+  font-size: 0.875rem;
   color: #9e9e91;
 }
 /* The Attach button: orange, with its own corner brackets */
 .gc .mf-go {
   position: relative;
   flex: none;
-  margin: 4px 8px;
-  padding: 6px 12px;
+  margin: 0.25rem 0.5rem;
+  padding: 0.375rem 0.75rem;
   background: var(--brand);
   color: #0b0b0b;
-  font: 400 16px / 1.1 var(--font-display);
+  font: 400 1rem / 1.1 var(--font-display);
   letter-spacing: 0;
   text-transform: uppercase;
   white-space: nowrap;
@@ -1800,17 +1800,17 @@ html #root {
 .gc .mf-go::after {
   content: "";
   position: absolute;
-  top: -4px;
-  bottom: -4px;
-  width: 5px;
+  top: -0.25rem;
+  bottom: -0.25rem;
+  width: 0.3125rem;
   border: 1px solid var(--n30);
 }
 .gc .mf-go::before {
-  left: -4px;
+  left: -0.25rem;
   border-right: 0;
 }
 .gc .mf-go::after {
-  right: -4px;
+  right: -0.25rem;
   border-left: 0;
 }
 .gc .mf-opt:hover:not(:disabled),
@@ -1831,7 +1831,7 @@ html #root {
   padding: 0;
   border: 0;
   background: none;
-  font: 400 14px / 1.1 var(--font-display);
+  font: 400 0.875rem / 1.1 var(--font-display);
   text-transform: uppercase;
 }
 .gc .mf-pick > .add-acts .gbtn.plain::before,
