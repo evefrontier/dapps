@@ -7,19 +7,24 @@ import { CloseIcon } from './primitives'
  * The main breaker's switch, for writers; read-only viewers get nothing (the
  * sidebar already says whether the grid is on). While on, Power off opens a
  * blue confirmation that cuts power only after a hold, since it takes every
- * module offline. While off, Power on is a single click.
+ * module offline. While off, Power on is a single click with an optional note
+ * under it; a blocking note (it would trip the grid straight back off)
+ * disables it.
  */
 const MainBreakerView = ({
   on,
   writable,
   locked,
   onSwitch,
+  powerOnNote = null,
 }: {
   on: boolean
   writable: boolean
   /** True while a transaction is being sent or is in flight. */
   locked: boolean
   onSwitch: (next: boolean) => void
+  /** While off: a note under Power on; `blocks` disables it. */
+  powerOnNote?: { text: string; blocks: boolean } | null
 }) => {
   const [confirming, setConfirming] = useState(false)
   const trigger = useRef<HTMLButtonElement>(null)
@@ -109,15 +114,23 @@ const MainBreakerView = ({
           Power off
         </button>
       ) : (
-        <button
-          ref={powerOn}
-          type="button"
-          className="pbtn hot"
-          disabled={locked}
-          onClick={() => send(true)}
-        >
-          Power on
-        </button>
+        <>
+          <button
+            ref={powerOn}
+            type="button"
+            className="pbtn hot"
+            disabled={locked || powerOnNote?.blocks === true}
+            aria-describedby={powerOnNote ? 'pbtn-why' : undefined}
+            onClick={() => send(true)}
+          >
+            Power on
+          </button>
+          {powerOnNote && (
+            <p id="pbtn-why" className="pbtn-why">
+              {powerOnNote.text}
+            </p>
+          )}
+        </>
       )}
       {confirming && on && (
         <div

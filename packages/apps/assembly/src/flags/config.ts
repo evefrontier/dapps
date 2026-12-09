@@ -60,6 +60,17 @@ export const FLAG_DEFINITIONS = {
     variants: { subscription: 'subscription', polling: 'polling' },
     defaultVariant: 'subscription',
   },
+  'assembly-preview-power-on': {
+    description:
+      'Dev and test builds only: show the main breaker as off with a sample Power on case. trip: the switched-on Firm load (30 MW) exceeds what the generators make (10 MW), so Power on is disabled and says why. no-generator: the generators make nothing and nothing would trip, so Power on stays enabled under a warning. fits: the load (20 MW) fits the output (50 MW), so there is no note. Display only: Power on sends nothing while a case is previewed. The breaker shows only to the shell and controllers; pair with assembly-view-as to preview it from another wallet.',
+    variants: {
+      actual: 'actual',
+      trip: 'trip',
+      'no-generator': 'no-generator',
+      fits: 'fits',
+    },
+    defaultVariant: 'actual',
+  },
   'assembly-show-dapp': {
     description:
       'Dev and test builds only: always show the Dapp tab, even when the Assembly has no dapp URL (it then shows a placeholder).',

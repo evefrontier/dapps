@@ -32,6 +32,35 @@ describe('MainBreakerView', () => {
     expect(html).toContain('pbtn hot')
   })
 
+  it('disables Power on and says why when it would trip', () => {
+    const html = renderToStaticMarkup(
+      <MainBreakerView
+        on={false}
+        writable
+        locked={false}
+        onSwitch={noop}
+        powerOnNote={{ text: 'Not enough generation', blocks: true }}
+      />,
+    )
+    expect(html).toMatch(/<button[^>]*disabled[^>]*>Power on/)
+    expect(html).toContain('aria-describedby="pbtn-why"')
+    expect(html).toContain('Not enough generation')
+  })
+
+  it('keeps Power on enabled under a warning that does not block', () => {
+    const html = renderToStaticMarkup(
+      <MainBreakerView
+        on={false}
+        writable
+        locked={false}
+        onSwitch={noop}
+        powerOnNote={{ text: 'No generator', blocks: false }}
+      />,
+    )
+    expect(html).not.toMatch(/<button[^>]*disabled[^>]*>Power on/)
+    expect(html).toContain('No generator')
+  })
+
   it('gives read-only viewers nothing', () => {
     expect(
       renderToStaticMarkup(
