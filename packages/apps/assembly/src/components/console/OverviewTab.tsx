@@ -53,6 +53,7 @@ const OverviewTab = ({
             entity={entity}
             on={live?.on ?? grid.on}
             writable={writable}
+            powerOn={live?.powerOn ?? null}
           />
         )
       }

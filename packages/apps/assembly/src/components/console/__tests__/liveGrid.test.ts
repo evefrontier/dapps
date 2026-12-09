@@ -281,6 +281,81 @@ describe('liveGrid from a snapshot', () => {
   })
 })
 
+describe('powerOn', () => {
+  it('is null while the grid is on', () => {
+    expect(
+      liveGrid(grid(), { snapshot: snapshot(), atMs: 0 }, 0).powerOn,
+    ).toBeNull()
+  })
+
+  it('reports the Firm load switched on and the generators output while off', () => {
+    const off = snapshot({
+      on: false,
+      capacityMw: 0n,
+      usedMw: 0n,
+      modules: [powerModule({ status: 'gridOff', drawMw: 0n })],
+      generators: [generator({ status: 'gridOff', outputMw: 10n * E9 })],
+    })
+    expect(liveGrid(grid(), { snapshot: off, atMs: 0 }, 0).powerOn).toEqual({
+      trips: true,
+      noOutput: false,
+    })
+  })
+
+  it('decides on raw MW, below the 10^4 the console shows', () => {
+    const off = (need: bigint, output: bigint) =>
+      liveGrid(
+        grid(),
+        {
+          snapshot: snapshot({
+            on: false,
+            usedMw: 0n,
+            modules: [
+              powerModule({ powerReq: need, status: 'gridOff', drawMw: 0n }),
+            ],
+            generators: [generator({ status: 'gridOff', outputMw: output })],
+          }),
+          atMs: 0,
+        },
+        0,
+      ).powerOn
+    // Equal at 10^4, yet the need is over by 1 raw unit: still trips
+    expect(off(20n * E9 + 1n, 20n * E9)?.trips).toBe(true)
+    // Output under 10^-4 MW reads as 0 on the console, but is not none
+    expect(off(0n, 1n)).toEqual({ trips: false, noOutput: false })
+  })
+
+  it('leaves out Elastic and switched-off modules', () => {
+    const off = snapshot({
+      on: false,
+      usedMw: 0n,
+      modules: [
+        powerModule({ moduleId: 10n, drawKind: 'elastic', drawMw: 0n }),
+        powerModule({ moduleId: 11n, desiredOnline: false, drawMw: 0n }),
+      ],
+      generators: [generator({ outputMw: 0n })],
+    })
+    expect(liveGrid(grid(), { snapshot: off, atMs: 0 }, 0).powerOn).toEqual({
+      trips: false,
+      noOutput: true,
+    })
+  })
+
+  it('projects locally on a pools grid, never on a fuelFactor one', () => {
+    const short = grid()
+    short.on = false
+    const generator = short.generators['1']
+    if (generator) generator.online = false
+    expect(liveGrid(short, null, 0).powerOn).toEqual({
+      trips: true,
+      noOutput: true,
+    })
+    expect(
+      liveGrid({ ...short, model: 'fuelFactor' }, null, 0).powerOn,
+    ).toBeNull()
+  })
+})
+
 describe('snapshotExpiresAt', () => {
   const pools = snapshot({
     pools: [

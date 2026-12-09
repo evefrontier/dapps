@@ -49,6 +49,54 @@ export interface LiveGrid {
   generators: Record<string, LiveGenerator>
   /** By fuel bay component id, at the grid's fuel scale: draw per hour and fuel now */
   sources: Record<string, { perHour: bigint; fuelNow: bigint }>
+  /**
+   * While the grid is off (a trip included): what switching it on would meet.
+   * Null while on, and on a `fuelFactor` grid.
+   */
+  powerOn: PowerOnCheck | null
+}
+
+/**
+ * What Power on would meet, decided on the grid's raw MW: `normalizeMw`
+ * truncates, so a need just over the output, or an output under 10^-4 MW,
+ * would read as a fit or as zero at the console's scale.
+ */
+export interface PowerOnCheck {
+  /**
+   * `set_power_grid` ends in `regrant`, which trips the grid straight back
+   * off: the Firm modules switched on need more than the generators make,
+   * On/Off aside (`desired_firm_mw > capacity_mw`)
+   */
+  trips: boolean
+  /** The generators make nothing: the grid comes on but nothing gets power */
+  noOutput: boolean
+}
+
+const U64_MAX = (1n << 64n) - 1n
+
+/**
+ * `desired_firm_mw`: what the Firm modules switched on need, raw, saturating
+ * at `U64_MAX` like the contract. dapp-kit keeps its own port private; this
+ * one also takes the snapshot's module shape.
+ */
+function desiredFirmMw(
+  modules: { desiredOnline: boolean; firm: boolean; powerReq: bigint }[],
+): bigint {
+  return modules.reduce(
+    (sum, m) =>
+      m.desiredOnline && m.firm ? min(sum + m.powerReq, U64_MAX) : sum,
+    0n,
+  )
+}
+
+/** What Power on would meet, from raw need and output; null while on. */
+function powerOnCheck(
+  on: boolean,
+  needRaw: bigint,
+  outputRaw: bigint,
+): PowerOnCheck | null {
+  if (on) return null
+  return { trips: needRaw > outputRaw, noOutput: outputRaw === 0n }
 }
 
 const MS_PER_SECOND = 1_000n
@@ -88,12 +136,24 @@ function projected(grid: EntityPowerGrid, nowMs: number): LiveGrid {
   for (const state of moduleStates(grid, nowMs)) {
     modules[state.componentId] = state
   }
+  const firm = desiredFirmMw(
+    Object.values(grid.modules).map((m) => ({
+      desiredOnline: m.desiredOnline,
+      firm: m.drawKind === 'Firm',
+      powerReq: BigInt(m.powerReq),
+    })),
+  )
   return {
     on: projection.on,
     summary: gridSummary(grid, nowMs),
     modules,
     generators,
     sources: burnBreakdown(grid, nowMs).sources,
+    // The trip rule is the `pools` contract's; a `fuelFactor` grid has none
+    powerOn:
+      grid.model === 'pools'
+        ? powerOnCheck(projection.on, firm, projection.capacityMw)
+        : null,
   }
 }
 
@@ -268,6 +328,19 @@ function fromSnapshot(
     modules,
     generators,
     sources,
+    // Each generator's `output_mw` holds whether the grid is on or not, so
+    // their sum is the `capacity_mw` a Power on would regrant against
+    powerOn: powerOnCheck(
+      snapshot.on,
+      desiredFirmMw(
+        snapshot.modules.map((m) => ({
+          desiredOnline: m.desiredOnline,
+          firm: m.drawKind === 'firm',
+          powerReq: m.powerReq,
+        })),
+      ),
+      outputMw,
+    ),
   }
 }
 

@@ -1038,6 +1038,12 @@ html #root {
   opacity: 0.45;
   cursor: default;
 }
+.gc .pbtn-why {
+  margin: 6px 0 0;
+  color: var(--n60);
+  font-size: 11px;
+  line-height: 1.4;
+}
 .gc .segs {
   display: flex;
   gap: 4px;
