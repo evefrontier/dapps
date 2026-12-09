@@ -1,5 +1,12 @@
 # @eveworld/assembly
 
+## 0.4.4
+
+### Patch Changes
+
+- update styles, add power trip feedback
+- the Dapp tab loads the attached dapp whatever the grid's status; it no longer shows Interface offline
+
 ## 0.4.3
 
 ### Patch Changes

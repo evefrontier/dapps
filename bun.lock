@@ -25,7 +25,7 @@
     },
     "packages/apps/assembly": {
       "name": "@eveworld/assembly",
-      "version": "0.4.2",
+      "version": "0.4.4",
       "dependencies": {
         "@evefrontier/dapp-kit": "workspace:*",
         "@eveworld/ui-components": "workspace:*",
@@ -53,7 +53,7 @@
     },
     "packages/libs/dapp-kit": {
       "name": "@evefrontier/dapp-kit",
-      "version": "0.2.0-alpha.1",
+      "version": "0.2.0-alpha.2",
       "dependencies": {
         "@evefrontier/wallet-core": "0.2.1-alpha.2",
         "@evefrontier/world-sdk": "^1.1.23",
