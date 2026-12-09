@@ -1,0 +1,34 @@
+/* Colour and font tokens, on the console and on the toast host (which sits outside it) */
+/* The tokens: the console and its toast, which sits outside it */
+.gc,
+.gc-toast-host {
+  color-scheme: dark;
+  --bg: #0b0b0c;
+  --ink: #fafae5;
+  --line: #2a2a2b;
+  --n60: rgba(250, 250, 229, 0.6);
+  --n50: rgba(250, 250, 229, 0.5);
+  --n40: rgba(250, 250, 229, 0.4);
+  --n30: rgba(250, 250, 229, 0.3);
+  --n20: rgba(250, 250, 229, 0.2);
+  --n10: rgba(250, 250, 229, 0.1);
+  --n05: rgba(250, 250, 229, 0.05);
+  --crude: rgba(11, 11, 11, 0.6);
+  --brand: #ff4700;
+  --brand-40: rgba(255, 71, 0, 0.4);
+  --brand-60: rgba(255, 71, 0, 0.6);
+  --brand-10: rgba(255, 71, 0, 0.1);
+  --power: #2350d8;
+  --fuel: #ff4700;
+  --amber: #ffb651;
+  --amber-30: rgba(255, 182, 81, 0.3);
+  --offline: #ff4d4d;
+  --offline-bg: #3a1515;
+  /* Offline modules and a held-back Power on */
+  --alert: #c20046;
+  --relate: #4fd0da;
+  --font-display:
+    var(--font-disket, "Frontier Disket Mono"), var(--font-favorit, "Favorit"),
+    ui-monospace, monospace;
+  --font-body: var(--font-favorit, "Favorit"), ui-monospace, monospace;
+}

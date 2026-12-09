@@ -1,0 +1,76 @@
+/* The page around the console. `html` raises specificity above the
+   ui-components base styles, which set their own body background. The
+   page is neutral 5% (the console's --n05) over the dark base, painted once
+   on `html` so it doesn't stack. */
+html,
+html body,
+html #root {
+  min-height: 100%;
+  background: transparent;
+  font-family: "Favorit", monospace;
+  font-weight: 300;
+}
+html {
+  background:
+    linear-gradient(rgba(250, 250, 229, 0.05), rgba(250, 250, 229, 0.05)),
+    #0b0b0c;
+}
+/* No default 8px body margin: it would add to the 120px sides and push a
+   viewport-tall page into a scrollbar. */
+html body {
+  margin: 0;
+}
+.gc-page {
+  box-sizing: border-box;
+  width: 100%;
+  /* The side padding grows with the viewport, from 16px at 1024px to 120px
+     at 1440px and wider. It grows at a quarter of the viewport's rate, so
+     widening the window never narrows the console. */
+  padding: 1rem clamp(1rem, 25vw - 15rem, 7.5rem);
+}
+/* Large and ultra-large screens: on every tab the console fills the viewport
+   height, with no top or bottom padding. */
+@media (min-width: 1280px) {
+  .gc-page {
+    display: flex;
+    flex-direction: column;
+    min-height: 100dvh;
+    padding-block: 0;
+  }
+  .gc {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+  }
+  .gc .c-body {
+    flex: 1;
+  }
+}
+.gc {
+  container-type: inline-size;
+  container-name: gc;
+  position: relative;
+  width: 100%;
+  background: transparent;
+  color: var(--ink);
+  font: 300 0.875rem / 1.5 var(--font-body);
+  letter-spacing: -0.02em;
+  user-select: text;
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+  button,
+  input,
+  select,
+  a {
+    font: inherit;
+    color: inherit;
+    letter-spacing: inherit;
+  }
+  :focus-visible {
+    outline: 1px solid var(--ink);
+    outline-offset: 0.125rem;
+  }
+}

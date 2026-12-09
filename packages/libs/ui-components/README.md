@@ -50,7 +50,7 @@ Everything is scoped under `.gc` (the console) and `.gc-toast-host` (the toast),
 
 ## Primitives
 
-`TabRail` (and the `ConsoleTab` type), `HoldButton`, `Lever`, `Plate`, `Ornament`, `EditIcon` and `CloseIcon`.
+`TabRail` (and the `ConsoleTab` type), `HoldButton`, `Lever`, `Plate`, `EditIcon` and `CloseIcon`.
 
 ## The props rule
 

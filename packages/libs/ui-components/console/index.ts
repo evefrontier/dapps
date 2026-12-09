@@ -33,6 +33,6 @@ export {
   type PowerReadouts,
   type SectionModuleData,
 } from './OverviewView'
-export { CloseIcon, Ornament } from './primitives'
+export { CloseIcon } from './primitives'
 export { type ConsoleTab, default as TabRail } from './TabRail'
 export { default as ToastView, type ToastData } from './ToastView'

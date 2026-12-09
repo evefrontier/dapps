@@ -127,7 +127,10 @@ const MainBreakerView = ({
             Power on
           </button>
           {powerOnNote && (
-            <p id={whyId} className="pbtn-why">
+            <p
+              id={whyId}
+              className={`pbtn-why${powerOnNote.blocks ? ' blocks' : ''}`}
+            >
               {powerOnNote.text}
             </p>
           )}
