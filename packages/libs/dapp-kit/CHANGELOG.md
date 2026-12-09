@@ -1,5 +1,11 @@
 # @evefrontier/dapp-kit
 
+## 0.2.0-alpha.3
+
+### Patch Changes
+
+- wallet-core 0.2.1-alpha.3: MVR cache for the republished dev/test worlds and for uat/ptu; `power_grid::Fuel` resolves
+
 ## 0.2.0-alpha.2
 
 ### Patch Changes
