@@ -1,5 +1,11 @@
 # @eveworld/assembly
 
+## 0.4.6
+
+### Patch Changes
+
+- update styles, connect behaviour
+
 ## 0.4.5
 
 ### Patch Changes
