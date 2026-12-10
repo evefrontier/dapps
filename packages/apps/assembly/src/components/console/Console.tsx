@@ -36,8 +36,13 @@ const Console = () => {
     isLoading: roleLoading,
     error: roleError,
   } = useViewRole()
-  const { currentAccount, isConnecting, handleConnect, handleDisconnect } =
-    useConnection()
+  const {
+    currentAccount,
+    hasEveVault,
+    isConnecting,
+    handleConnect,
+    handleDisconnect,
+  } = useConnection()
   const nowMs = useNow()
   const [chosen, setChosen] = useState<ConsoleTab | null>(null)
 
@@ -77,6 +82,13 @@ const Console = () => {
       : null,
     onConnect: handleConnect,
     connecting: isConnecting,
+    // Without an EVE wallet, handleConnect opens the EVE Vault download page
+    ...(hasEveVault
+      ? {}
+      : {
+          connectLabel: 'Install EVE Vault',
+          connectTitle: 'EVE Vault is not installed: opens its download page',
+        }),
   }
 
   if (!entity) {

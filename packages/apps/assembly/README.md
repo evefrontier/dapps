@@ -18,7 +18,7 @@ EVE Frontier Smart Assembly Base is a client-only dapp framework designed for se
 ### Dependencies
 
 - Node.js 26.13.1 and Bun 1.4.4 (see the [root README](../../../README.md#prerequisites))
-- EVE Vault (or another Sui wallet, such as OneKey) on Sui testnet
+- EVE Vault on Sui testnet
 
 ## Roles and permissions
 

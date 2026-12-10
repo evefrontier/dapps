@@ -379,6 +379,20 @@ describe('ConsoleView', () => {
     expect(html).not.toContain('role="tablist"')
   })
 
+  it('labels Connect as an install link when given one', () => {
+    const html = renderToStaticMarkup(
+      <ConsoleView
+        {...frame}
+        connectLabel="Install EVE Vault"
+        connectTitle="EVE Vault is not installed: opens its download page"
+        note=""
+      />,
+    )
+    expect(html).toContain('Install EVE Vault')
+    expect(html).toContain('title="EVE Vault is not installed')
+    expect(html).not.toContain('Connect wallet')
+  })
+
   it('draws a tab for each tab given, with the active one selected', () => {
     const html = renderToStaticMarkup(
       <ConsoleView
