@@ -26,8 +26,8 @@ import { consoleNote, roleChip } from './viewProps'
  * Settings (for the shell and controllers only), beside a status sidebar.
  *
  * The shell and controllers switch the main breaker and see the controllers;
- * only the shell edits the details and manages controllers, which need the
- * owner cap. Everything else looks the same for every role.
+ * only the shell edits the details (`edit_metadata` needs the owner cap) and
+ * manages controllers. Everything else looks the same for every role.
  */
 const Console = () => {
   const { entity, entityOwner, loading, error, tenant } = useSmartObject()

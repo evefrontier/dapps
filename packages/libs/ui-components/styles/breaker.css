@@ -85,8 +85,6 @@
       opacity: 1;
       background: var(--n05);
       color: var(--n50);
-    }
-    &.hot:disabled {
       --cap: var(--n10);
       --line: var(--n10);
     }
