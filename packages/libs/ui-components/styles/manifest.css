@@ -268,7 +268,7 @@
       width: 100%;
     }
     & .hold::after {
-      background: var(--power);
+      background: var(--n80);
     }
   }
   /* Cancel under the Attach list: plain text, no box */
