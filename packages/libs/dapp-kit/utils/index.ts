@@ -19,6 +19,8 @@ export {
 export { type AdjustedBurnRate, getAdjustedBurnRate } from './burnRate'
 // Characters: the directory from world events, and search over it
 export { fetchCharacterDirectory, searchCharacters } from './characters'
+// Wallet picked by handleConnect: the client wallet or EVE Vault only
+export { pickConnectWallet } from './connectWallet'
 // Constants
 export * from './constants'
 // Datahub utilities

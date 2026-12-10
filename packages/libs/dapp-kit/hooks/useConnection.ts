@@ -16,8 +16,10 @@ import type { VaultContextType } from '../types'
  *   - `isConnected` - Boolean indicating connection status
  *   - `isConnecting` - Boolean, true while a connect or a restore of the
  *     previous session is in progress (including the automatic one on load)
- *   - `hasEveVault` - Boolean indicating if EVE Vault wallet is available
- *   - `handleConnect` - Function to initiate wallet connection
+ *   - `hasEveVault` - Boolean, true when EVE Vault or the in-game EVE Frontier
+ *     Client Wallet is available
+ *   - `handleConnect` - Connects EVE Vault or the client wallet; with neither
+ *     installed, opens the EVE Vault download page instead
  *   - `handleDisconnect` - Function to disconnect the wallet
  * @throws {Error} If used outside of `EveFrontierProvider`
  *
@@ -42,12 +44,14 @@ import type { VaultContextType } from '../types'
  * ```
  *
  * @example Check for EVE Vault
+ * Keep the button enabled either way: without EVE Vault, `handleConnect`
+ * opens its download page, so only the label needs to change.
  * ```tsx
  * const { hasEveVault, handleConnect } = useConnection();
  *
  * return (
- *   <button onClick={handleConnect} disabled={!hasEveVault}>
- *     {hasEveVault ? 'Connect EVE Vault' : 'Please install EVE Vault'}
+ *   <button onClick={handleConnect}>
+ *     {hasEveVault ? 'Connect EVE Vault' : 'Install EVE Vault'}
  *   </button>
  * );
  * ```

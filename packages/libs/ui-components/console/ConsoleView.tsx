@@ -12,6 +12,8 @@ const ConsoleView = ({
   wallet,
   onConnect,
   connecting = false,
+  connectLabel = 'Connect wallet',
+  connectTitle,
   note,
   locked,
   identity,
@@ -27,6 +29,10 @@ const ConsoleView = ({
   onConnect: () => void
   /** A connect is in progress: Connect wallet is disabled and says so. */
   connecting?: boolean
+  /** The Connect button's text, e.g. "Install EVE Vault" when no wallet is installed. */
+  connectLabel?: string
+  /** The Connect button's tooltip: what clicking it does, when that isn't obvious. */
+  connectTitle?: string
   /** Shown in place of the body, e.g. while the Assembly is being read. */
   note?: string
   locked?: boolean
@@ -58,10 +64,11 @@ const ConsoleView = ({
             <button
               type="button"
               className="gbtn plain"
+              title={connectTitle}
               onClick={onConnect}
               disabled={connecting}
             >
-              {connecting ? 'Connecting…' : 'Connect wallet'}
+              {connecting ? 'Connecting…' : connectLabel}
             </button>
           )}
         </div>

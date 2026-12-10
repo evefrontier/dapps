@@ -233,6 +233,13 @@ export const STORAGE_KEYS = {
   DISCONNECTED: 'eve-dapp-disconnected',
 } as const
 
+/** Where to get EVE Vault: its releases (Chrome and Firefox).
+ *  `handleConnect` opens it when no wallet is installed.
+ *  @category Constants
+ */
+export const EVE_VAULT_DOWNLOAD_URL =
+  'https://github.com/evefrontier/evevault/releases'
+
 /** Type IDs for in-game items.
  *  @category Constants
  */

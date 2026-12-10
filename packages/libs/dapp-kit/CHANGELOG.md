@@ -10,6 +10,12 @@
 - `handleConnect` and `handleDisconnect` record the connection state only when the wallet call succeeds
 - add `shouldAutoConnect`, `AutoConnectState` and `WalletConnectionStatus`
 
+### Patch Changes
+
+- Connect no longer opens a Slush wallet request: `dAppKit` is created with `slushWalletConfig: null`, so Mysten's Slush web wallet is not registered
+- `handleConnect` connects only the EVE Frontier Client Wallet or EVE Vault, never another wallet; with neither installed it opens the EVE Vault download page
+- add `pickConnectWallet` and `EVE_VAULT_DOWNLOAD_URL`
+
 ## 0.2.0-alpha.3
 
 ### Patch Changes
