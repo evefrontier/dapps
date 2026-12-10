@@ -5,6 +5,7 @@
 ### Patch Changes
 
 - update UI to latest
+- `ConsoleView` takes optional `connectLabel` and `connectTitle` for the Connect button's text and tooltip
 - The Power on button's bracket is orange like its fill, and grey when disabled
 
 ## 0.3.1

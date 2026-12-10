@@ -1,5 +1,11 @@
 # @eveworld/assembly
 
+## 0.4.7
+
+### Patch Changes
+
+- Connect wallet opens EVE Vault instead of a Slush wallet request; when EVE Vault is not installed, the button reads "Install EVE Vault" and opens its download page
+
 ## 0.4.6
 
 ### Patch Changes

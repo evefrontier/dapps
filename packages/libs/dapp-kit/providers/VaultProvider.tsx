@@ -7,8 +7,9 @@ import {
 import type { ReactNode } from 'react'
 import { createContext, useCallback, useEffect, useState } from 'react'
 import { SupportedWallets, type VaultContextType } from '../types'
-import { createLogger, STORAGE_KEYS } from '../utils'
+import { createLogger, EVE_VAULT_DOWNLOAD_URL, STORAGE_KEYS } from '../utils'
 import { type AutoConnectSession, runAutoConnect } from '../utils/autoConnect'
+import { pickConnectWallet } from '../utils/connectWallet'
 
 const log = createLogger()
 
@@ -52,6 +53,10 @@ const writeFlag = (key: string, value: boolean) => {
  * Wallet on its own, even on a first visit, unless the user disconnected on
  * purpose. EVE Vault (and the client wallet without `autoConnect`) is only
  * restored by Mysten dapp-kit's own silent reconnect of a previous session.
+ *
+ * `handleConnect` connects the client wallet or EVE Vault only; other Sui
+ * wallets are never used. With neither installed it opens the EVE Vault
+ * download page ({@link EVE_VAULT_DOWNLOAD_URL}).
  * @category Providers
  */
 const VaultProvider = ({
@@ -68,18 +73,13 @@ const VaultProvider = ({
   const wallets = useWallets()
   const [isConnecting, setIsConnecting] = useState(false)
 
-  const eveWallet = wallets.find(
-    (wallet) =>
-      wallet.name.includes(SupportedWallets.EVE_FRONTIER_CLIENT_WALLET) ||
-      wallet.name.includes(SupportedWallets.EVE_VAULT),
-  )
+  const eveWallet = pickConnectWallet(wallets)
   const clientWallet = wallets.find((wallet) =>
     wallet.name.includes(SupportedWallets.EVE_FRONTIER_CLIENT_WALLET),
   )
-  const fallbackWallet = eveWallet ?? wallets[0]
 
   const connect = useCallback(
-    async (wallet: typeof fallbackWallet) => {
+    async (wallet: typeof eveWallet) => {
       if (!wallet) {
         log.warn('No wallet available to connect')
         return
@@ -100,8 +100,14 @@ const VaultProvider = ({
   )
 
   const handleConnect = useCallback(() => {
-    void connect(fallbackWallet)
-  }, [connect, fallbackWallet])
+    if (!eveWallet) {
+      // No EVE wallet installed: send the user to get EVE Vault
+      log.info('[DappKit] EVE Vault not found, opening its download page')
+      window.open(EVE_VAULT_DOWNLOAD_URL, '_blank', 'noopener,noreferrer')
+      return
+    }
+    void connect(eveWallet)
+  }, [connect, eveWallet])
 
   const handleDisconnect = useCallback(() => {
     dAppKit

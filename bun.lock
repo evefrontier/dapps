@@ -25,7 +25,7 @@
     },
     "packages/apps/assembly": {
       "name": "@eveworld/assembly",
-      "version": "0.4.6",
+      "version": "0.4.7",
       "dependencies": {
         "@evefrontier/dapp-kit": "workspace:*",
         "@eveworld/ui-components": "workspace:*",
