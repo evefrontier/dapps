@@ -1,58 +1,87 @@
 /* The main breaker: Power on / Power off and the Power off confirmation */
 .gc {
   .pbtn {
+    position: relative;
     align-self: flex-start;
-    padding: 0.3125rem 0.6875rem;
-    border: 1px solid var(--n30);
+    margin: 0.25rem;
+    padding: 0.375rem 0.75rem;
+    border: 0;
     background: var(--n10);
+    color: var(--ink);
     font: 400 1rem / 1.1 var(--font-display);
     letter-spacing: 0;
     text-transform: uppercase;
+    white-space: nowrap;
     cursor: pointer;
-    &:hover:not(:disabled) {
-      border-color: var(--ink);
-    }
-    &:disabled {
-      opacity: 0.45;
-      cursor: default;
-    }
-    /* Power on: orange, with corner brackets like Attach */
-    &.hot {
-      position: relative;
-      margin: 0.25rem;
-      padding: 0.5rem 1rem;
-      border: 0;
-      background: var(--brand);
-      color: #0b0b0b;
-      font: 400 1.25rem / 1.1 var(--font-display);
-      letter-spacing: 0;
-      white-space: nowrap;
-    }
-    &.hot::before,
-    &.hot::after {
+    /* Bracket: a faint line down the side with a bright cap at each corner */
+    --cap: var(--ink);
+    --line: var(--n10);
+    &::before,
+    &::after {
       content: "";
       position: absolute;
       top: -0.25rem;
       bottom: -0.25rem;
       width: 0.3125rem;
-      border: 1px solid var(--n30);
+      background-repeat: no-repeat;
+      background-size:
+        100% 1px,
+        1px 0.3125rem,
+        100% 1px,
+        1px 0.3125rem,
+        1px 100%;
     }
-    &.hot::before {
+    &::before {
       left: -0.25rem;
-      border-right: 0;
+      background-image:
+        linear-gradient(var(--cap), var(--cap)),
+        linear-gradient(var(--cap), var(--cap)),
+        linear-gradient(var(--cap), var(--cap)),
+        linear-gradient(var(--cap), var(--cap)),
+        linear-gradient(var(--line), var(--line));
+      background-position:
+        left top,
+        left top,
+        left bottom,
+        left bottom,
+        left center;
     }
-    &.hot::after {
+    &::after {
       right: -0.25rem;
-      border-left: 0;
+      background-image:
+        linear-gradient(var(--cap), var(--cap)),
+        linear-gradient(var(--cap), var(--cap)),
+        linear-gradient(var(--cap), var(--cap)),
+        linear-gradient(var(--cap), var(--cap)),
+        linear-gradient(var(--line), var(--line));
+      background-position:
+        right top,
+        right top,
+        right bottom,
+        right bottom,
+        right center;
+    }
+    &:hover:not(:disabled) {
+      --line: var(--n30);
+    }
+    &:disabled {
+      opacity: 0.45;
+      cursor: default;
+    }
+    /* Power on: orange */
+    &.hot {
+      padding: 0.5rem 1rem;
+      background: var(--brand);
+      color: #0b0b0b;
+      font: 400 1.25rem / 1.1 var(--font-display);
     }
     &.hot:disabled {
       opacity: 1;
       background: var(--n05);
       color: var(--n50);
     }
-    &.hot:disabled::before,
-    &.hot:disabled::after {
-      border-color: var(--n10);
+    &.hot:disabled {
+      --cap: var(--n10);
     }
   }
   .pbtn-why {
@@ -64,15 +93,17 @@
       color: var(--alert);
     }
   }
-  /* Power off: a blue confirmation over the power panel */
+  /* Power off: a blue confirmation that takes the place of the power section,
+     so the section is as tall as the panel needs */
+  .ov-power:has(> .pmodal) > :not(.pmodal) {
+    display: none;
+  }
   .pmodal {
-    position: absolute;
-    z-index: 2;
-    inset: 0 -0.25rem auto 0;
+    position: relative;
     display: flex;
     flex-direction: column;
-    gap: 0.625rem;
-    padding: 0.75rem 0.875rem 0.875rem;
+    gap: 1.5rem;
+    padding: 2rem 1rem 1.5rem;
     background: var(--power);
     color: var(--ink);
   }
@@ -88,24 +119,23 @@
   }
   .pm-r {
     display: flex;
-    gap: 0.75rem;
-    align-items: flex-start;
-    padding-right: 1.25rem;
+    gap: 1.5rem;
+    align-items: center;
   }
   .pm-ic {
     flex: none;
-    width: 1.75rem;
-    height: 1.75rem;
+    width: 3rem;
+    height: 3rem;
   }
   .pm-r {
     & b {
-      font: 400 0.9375rem / 1.2 var(--font-display);
-      letter-spacing: 0.04em;
+      font: 400 1.25rem / 1.1 var(--font-display);
+      letter-spacing: 0;
       text-transform: uppercase;
     }
     & p {
       margin: 0.25rem 0 0;
-      font-size: 0.6875rem;
+      font-size: 0.875rem;
       line-height: 1.4;
     }
   }
@@ -115,7 +145,7 @@
       flex: none;
     }
     & .hold::after {
-      background: var(--power);
+      background: var(--n80);
     }
   }
 }

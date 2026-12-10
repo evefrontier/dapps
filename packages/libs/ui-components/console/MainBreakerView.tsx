@@ -83,16 +83,24 @@ const MainBreakerView = ({
     }
   }
 
-  // Dismissing puts focus back on the button that opened the confirmation
+  // Dismissing puts focus back on the button that opened the confirmation.
+  // The button is hidden while the confirmation shows, so focus waits for the
+  // render that shows it again
+  const restoreFocus = useRef(false)
   const dismiss = () => {
+    restoreFocus.current = true
     setConfirming(false)
-    trigger.current?.focus()
   }
 
   // Opening it moves focus in, so Escape works at once and screen readers
   // announce the dialog
   useEffect(() => {
-    if (confirming) keepOn.current?.focus()
+    if (confirming) {
+      keepOn.current?.focus()
+    } else if (restoreFocus.current) {
+      restoreFocus.current = false
+      trigger.current?.focus()
+    }
   }, [confirming])
 
   // A refetch can show it already off with the hold open: drop the hold

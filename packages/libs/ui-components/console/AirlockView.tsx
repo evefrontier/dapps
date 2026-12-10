@@ -13,26 +13,29 @@ export interface AirlockData {
 }
 
 /**
- * The Airlock tab: one card per airlock with its section, how full it is in
- * m³ and what it holds.
+ * The Airlock tab: one block per airlock with its id and section, how full it
+ * is in m³ and what it holds, as quantity, name and volume.
  */
 const AirlockView = ({ airlocks }: { airlocks: AirlockData[] }) => (
   <div className="secs">
     {airlocks.map((airlock) => (
-      <div key={airlock.id} className="sec">
-        <div className="sec-h">
-          <b>{airlock.name}</b>
-          <span>
-            {airlock.code}
-            {airlock.sectionName && ` · ${airlock.sectionName}`}
-          </span>
-        </div>
-        <div className="inv-r">
-          <span>Used</span>
-          <b>
-            {airlock.used} / {airlock.capacity} m³
-          </b>
-          <div className="meter">
+      <section key={airlock.id} className="sec">
+        <div className="sec-head">
+          <h3 className="sec-t">{airlock.name}</h3>
+          <div className="sec-m">
+            <span className="sec-id">
+              <span>{airlock.code}</span>
+              {airlock.sectionName && <span>{airlock.sectionName}</span>}
+            </span>
+            <span className="sec-used">
+              {airlock.used} / {airlock.capacity} m³
+            </span>
+          </div>
+          <div
+            className="meter"
+            role="img"
+            aria-label={`${airlock.used} of ${airlock.capacity} cubic metres used`}
+          >
             <i
               style={{
                 width: `${Math.min(100, airlock.fraction * 100).toFixed(1)}%`,
@@ -44,17 +47,16 @@ const AirlockView = ({ airlocks }: { airlocks: AirlockData[] }) => (
           <ul className="inv-items">
             {airlock.items.map((item) => (
               <li key={item.id}>
-                <span className="itm-ic" aria-hidden="true" />
+                <span className="iq">{item.quantity}</span>
                 <span className="in">{item.name}</span>
-                <span className="iq">×{item.quantity}</span>
-                <span className="iv">{item.volume} m³</span>
+                <span className="iv">{item.volume}m³</span>
               </li>
             ))}
           </ul>
         ) : (
           <p className="none-note">Empty</p>
         )}
-      </div>
+      </section>
     ))}
   </div>
 )

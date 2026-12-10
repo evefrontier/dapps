@@ -89,7 +89,8 @@ const PowerPanel = ({
 }
 
 const FuelPanel = ({ fuel }: { fuel: FuelData }) => {
-  const filled = Math.round(fuel.fraction * FUEL_SEGMENTS)
+  // Filled in half-segment steps, rounded up so any fuel at all shows
+  const halves = Math.ceil(fuel.fraction * FUEL_SEGMENTS * 2)
   return (
     <div className="ov-fuel">
       <h3 className="ov-h">Fuel</h3>
@@ -99,7 +100,12 @@ const FuelPanel = ({ fuel }: { fuel: FuelData }) => {
         aria-label={`Fuel ${Math.round(fuel.fraction * 100)} percent`}
       >
         {Array.from({ length: FUEL_SEGMENTS }, (_, i) => (
-          <i key={i} className={i < filled ? 'f' : ''} />
+          <i
+            key={i}
+            className={
+              halves >= (i + 1) * 2 ? 'f' : halves === i * 2 + 1 ? 'h' : ''
+            }
+          />
         ))}
       </div>
       <div className="fuel-count">
@@ -138,9 +144,12 @@ const SectionRow = ({
         <span>{section.total}</span>
       </span>
       <span className="osec-bar" aria-hidden="true">
-        {section.segments.map((lit, i) => (
-          <i key={i} className={lit ? 'f' : ''} />
-        ))}
+        {/* Online segments first, offline last */}
+        {[...section.segments]
+          .sort((a, b) => Number(b) - Number(a))
+          .map((lit, i) => (
+            <i key={i} className={lit ? 'f' : ''} />
+          ))}
       </span>
       <span className="osec-s">
         <span>
