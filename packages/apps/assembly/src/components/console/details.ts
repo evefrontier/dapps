@@ -1,4 +1,4 @@
-import type { EntityMetadata } from '@evefrontier/dapp-kit'
+import type { EntityMetadata, EntityRole } from '@evefrontier/dapp-kit'
 
 import type { AssemblyDetails } from '../../functions/updateMetadata'
 import { httpsUrl } from './dappSource'
@@ -16,17 +16,19 @@ export const NO_DETAILS: EntityMetadata = { name: '', description: '', url: '' }
 
 /**
  * The details the viewer can edit, or null when there is nothing to edit.
- * Only the shell and controllers edit. An Assembly with no Metadata component
+ * Only the shell edits: the `edit_metadata` action asks for the owner cap, so
+ * the chain refuses controllers (manifest members), who only get the shared
+ * permissions such as the main breaker. An Assembly with no Metadata component
  * has nothing to edit, unless `withoutMetadata` (the
  * `assembly-edit-without-metadata` flag) opens the form from empty details;
  * saving then fails on chain, since `metadata::edit` needs the component.
  */
 export function editableDetails(
   metadata: EntityMetadata | null,
-  canEdit: boolean,
+  role: EntityRole,
   withoutMetadata: boolean,
 ): EntityMetadata | null {
-  if (!canEdit) return null
+  if (role !== 'shell') return null
   return metadata ?? (withoutMetadata ? NO_DETAILS : null)
 }
 

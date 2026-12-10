@@ -12,6 +12,7 @@
 
 - Connect the in-game client wallet automatically on load; show "Connecting…" while a connect is in progress
 - Fix the fuel gauge showing an extra half segment at exact fractions
+- Hide the details form from controllers: editing the name, description and dapp URL needs the owner cap, so only the shell sees it
 - Updated dependencies
   - @evefrontier/dapp-kit@0.2.0-alpha.4
 

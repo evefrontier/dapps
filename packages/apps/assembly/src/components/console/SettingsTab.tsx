@@ -1,8 +1,4 @@
-import {
-  canManage,
-  type EntityData,
-  type EntityRole,
-} from '@evefrontier/dapp-kit'
+import type { EntityData, EntityRole } from '@evefrontier/dapp-kit'
 
 import { useFlagVariant } from '../../flags'
 import AccessTab from './AccessTab'
@@ -10,10 +6,11 @@ import DetailsForm from './DetailsForm'
 import { editableDetails } from './details'
 
 /**
- * Settings, for the shell and controllers: edit the name, description and dapp
- * URL, and manage who the controllers are. An Assembly with no Metadata
- * component has nothing to edit (see {@link editableDetails}), so only the
- * controllers show.
+ * Settings, for the shell and controllers. The shell edits the name,
+ * description and dapp URL and manages who the controllers are; controllers
+ * see the controllers list read-only, since editing the details needs the
+ * owner cap. An Assembly with no Metadata component has nothing to edit (see
+ * {@link editableDetails}), so only the controllers show.
  */
 const SettingsTab = ({
   entity,
@@ -24,11 +21,7 @@ const SettingsTab = ({
 }) => {
   const editWithoutMetadata =
     useFlagVariant('assembly-edit-without-metadata') === 'on'
-  const editable = editableDetails(
-    entity.metadata,
-    canManage(role),
-    editWithoutMetadata,
-  )
+  const editable = editableDetails(entity.metadata, role, editWithoutMetadata)
 
   return (
     <div className="settings">
