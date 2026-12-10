@@ -227,7 +227,7 @@ export function backstopInterval(
  *  @category Constants
  */
 export const STORAGE_KEYS = {
-  /** Set after a successful connect; drives reconnect when `autoConnect` is off */
+  /** Set after a successful connect, cleared on disconnect */
   CONNECTED: 'eve-dapp-connected',
   /** Set when the user disconnects on purpose; stops `autoConnect` until they connect again */
   DISCONNECTED: 'eve-dapp-disconnected',

@@ -13,8 +13,7 @@ export type {
 } from '@evefrontier/world-sdk'
 export {
   type AutoConnectState,
-  type AutoConnectTarget,
-  autoConnectTarget,
+  shouldAutoConnect,
   type WalletConnectionStatus,
 } from './autoConnect'
 export { type AdjustedBurnRate, getAdjustedBurnRate } from './burnRate'
