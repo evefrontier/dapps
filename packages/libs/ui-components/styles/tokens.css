@@ -17,8 +17,9 @@
   --brand: #ff4700;
   --brand-40: rgba(255, 71, 0, 0.4);
   --brand-60: rgba(255, 71, 0, 0.6);
+  --brand-20: rgba(255, 71, 0, 0.2);
   --brand-10: rgba(255, 71, 0, 0.1);
-  --power: #2350d8;
+  --power: #0c27d8;
   --fuel: #ff4700;
   --amber: #ffb651;
   --amber-30: rgba(255, 182, 81, 0.3);

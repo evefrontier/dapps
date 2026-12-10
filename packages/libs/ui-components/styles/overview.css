@@ -45,7 +45,7 @@
     border: 1px solid rgba(255, 71, 0, 0.25);
     &.empty {
       background: var(--n10);
-      border-color: var(--n10);
+      border-color: var(--n20);
     }
     & i {
       align-self: stretch;
@@ -68,7 +68,7 @@
     height: 3rem;
     & i {
       flex: 1;
-      border: 1px solid var(--n20);
+      border: 1px solid var(--brand-20);
     }
     & i.f {
       background: var(--fuel);
@@ -139,6 +139,15 @@
     border-width: 0.625rem 0.375rem 0 0.375rem;
     border-color: var(--ink) transparent transparent transparent;
   }
+  /* Offline tag: a section's count and a module's value */
+  .osec-s em,
+  .osec-mods .mv.off {
+    padding: 0 0.5rem;
+    background: var(--alert);
+    color: var(--ink);
+    font-size: 0.875rem;
+    line-height: 1.5;
+  }
   /* One segment per module: offline ones are hollow, outlined in alert */
   .osec-bar {
     display: flex;
@@ -162,7 +171,7 @@
     font-variant-numeric: tabular-nums;
     & em {
       font-style: normal;
-      color: var(--alert);
+      text-transform: capitalize;
     }
     & .gen {
       color: var(--brand);
@@ -207,9 +216,6 @@
     }
     & .mv.gen {
       color: var(--brand);
-    }
-    & .mv.off {
-      color: var(--alert);
     }
   }
   /* Mobile */
