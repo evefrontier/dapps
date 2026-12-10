@@ -5,6 +5,7 @@
 ### Patch Changes
 
 - update UI to latest
+- The Power on button's bracket is orange like its fill, and grey when disabled
 
 ## 0.3.1
 
