@@ -14,6 +14,8 @@ import type { VaultContextType } from '../types'
  *   - `currentAccount` - The currently connected wallet account (or null)
  *   - `walletAddress` - The connected wallet's address string
  *   - `isConnected` - Boolean indicating connection status
+ *   - `isConnecting` - Boolean, true while a connect or a restore of the
+ *     previous session is in progress (including the automatic one on load)
  *   - `hasEveVault` - Boolean indicating if EVE Vault wallet is available
  *   - `handleConnect` - Function to initiate wallet connection
  *   - `handleDisconnect` - Function to disconnect the wallet

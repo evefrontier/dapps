@@ -11,6 +11,7 @@ const ConsoleView = ({
   roleChip,
   wallet,
   onConnect,
+  connecting = false,
   note,
   locked,
   identity,
@@ -24,6 +25,8 @@ const ConsoleView = ({
   /** The connected wallet, shortened, or null to show Connect wallet. */
   wallet: { label: string; onDisconnect: () => void } | null
   onConnect: () => void
+  /** A connect is in progress: Connect wallet is disabled and says so. */
+  connecting?: boolean
   /** Shown in place of the body, e.g. while the Assembly is being read. */
   note?: string
   locked?: boolean
@@ -52,8 +55,13 @@ const ConsoleView = ({
               {wallet.label}
             </button>
           ) : (
-            <button type="button" className="gbtn plain" onClick={onConnect}>
-              Connect wallet
+            <button
+              type="button"
+              className="gbtn plain"
+              onClick={onConnect}
+              disabled={connecting}
+            >
+              {connecting ? 'Connecting…' : 'Connect wallet'}
             </button>
           )}
         </div>

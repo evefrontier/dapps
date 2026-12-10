@@ -11,6 +11,12 @@ export type {
   ProjectedPool,
   ProjectedSnapshot,
 } from '@evefrontier/world-sdk'
+export {
+  type AutoConnectState,
+  type AutoConnectTarget,
+  autoConnectTarget,
+  type WalletConnectionStatus,
+} from './autoConnect'
 export { type AdjustedBurnRate, getAdjustedBurnRate } from './burnRate'
 // Characters: the directory from world events, and search over it
 export { fetchCharacterDirectory, searchCharacters } from './characters'
