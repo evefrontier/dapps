@@ -18,6 +18,7 @@ function AppProviders() {
   const updateTransport = useUpdateTransport()
   return (
     <EveFrontierProvider
+      autoConnect
       queryClient={queryClient}
       updateTransport={updateTransport}
     >

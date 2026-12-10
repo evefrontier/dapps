@@ -36,7 +36,8 @@ const Console = () => {
     isLoading: roleLoading,
     error: roleError,
   } = useViewRole()
-  const { currentAccount, handleConnect, handleDisconnect } = useConnection()
+  const { currentAccount, isConnecting, handleConnect, handleDisconnect } =
+    useConnection()
   const nowMs = useNow()
   const [chosen, setChosen] = useState<ConsoleTab | null>(null)
 
@@ -75,6 +76,7 @@ const Console = () => {
         }
       : null,
     onConnect: handleConnect,
+    connecting: isConnecting,
   }
 
   if (!entity) {

@@ -222,6 +222,29 @@ describe('OverviewView', () => {
     expect(html).toContain('aria-expanded="false"')
     expect(html).not.toContain('Refinery')
   })
+
+  it('fills exact fuel fractions without an extra half segment', () => {
+    const html = renderToStaticMarkup(
+      <OverviewView
+        grid={{ ...grid, fuel: { ...grid.fuel, fraction: 0.3 } }}
+        sections={[]}
+        action={null}
+      />,
+    )
+    expect(html.match(/<i class="f">/g)).toHaveLength(3)
+    expect(html).not.toContain('<i class="h">')
+  })
+
+  it('shows any fuel at all as at least half a segment', () => {
+    const html = renderToStaticMarkup(
+      <OverviewView
+        grid={{ ...grid, fuel: { ...grid.fuel, fraction: 0.001 } }}
+        sections={[]}
+        action={null}
+      />,
+    )
+    expect(html).toContain('<i class="h">')
+  })
 })
 
 describe('DappView', () => {

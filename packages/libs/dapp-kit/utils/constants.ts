@@ -227,7 +227,10 @@ export function backstopInterval(
  *  @category Constants
  */
 export const STORAGE_KEYS = {
+  /** Set after a successful connect, cleared on disconnect */
   CONNECTED: 'eve-dapp-connected',
+  /** Set when the user disconnects on purpose; stops `autoConnect` until they connect again */
+  DISCONNECTED: 'eve-dapp-disconnected',
 } as const
 
 /** Type IDs for in-game items.

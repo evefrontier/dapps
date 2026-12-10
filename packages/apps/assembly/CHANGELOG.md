@@ -1,5 +1,14 @@
 # @eveworld/assembly
 
+## 0.4.6
+
+### Patch Changes
+
+- Connect the in-game client wallet automatically on load; show "Connecting…" while a connect is in progress
+- Fix the fuel gauge showing an extra half segment at exact fractions
+- Updated dependencies
+  - @evefrontier/dapp-kit@0.2.0-alpha.4
+
 ## 0.4.5
 
 ### Patch Changes

@@ -48,6 +48,18 @@ function MyDapp() {
 
 Configure the world tier via `VITE_EVE_WORLD_TIER` (`dev` | `test` | `uat` | `ptu` | `live`), or override the GraphQL endpoint with `VITE_SUI_GRAPHQL_SUBSCRIPTION_URL`. Choose the object via `VITE_OBJECT_ID` (a Sui object ID) or URL params (`?itemId=...&tenant=...`). `EveFrontierProvider` accepts an optional `updateTransport` prop (`'subscription'` | `'polling'`, default `'subscription'`).
 
+### Connecting the wallet
+
+By default, `EveFrontierProvider` only restores a previous session (Mysten dapp-kit's silent reconnect): users click a button that calls `handleConnect` the first time. Pass `autoConnect` to connect the in-game EVE Frontier Client Wallet on load, including on a first visit:
+
+```tsx
+<EveFrontierProvider queryClient={queryClient} autoConnect>
+```
+
+- Only the client wallet is connected without a click. EVE Vault, with or without `autoConnect`, is only restored silently when this browser connected before; it never shows a connect prompt on load. `handleConnect` still prefers it, then falls back to the first wallet found.
+- `handleDisconnect` is remembered (`STORAGE_KEYS.DISCONNECTED`): the client wallet is not auto-connected again until the user connects.
+- `useConnection().isConnecting` is true while a connect, including the automatic one, is in progress.
+
 Install the package once; then import only what you need via subpaths.
 
 | Subpath                           | Use when you need                           |

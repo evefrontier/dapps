@@ -1,5 +1,15 @@
 # @evefrontier/dapp-kit
 
+## 0.2.0-alpha.4
+
+### Minor Changes
+
+- `EveFrontierProvider` takes `autoConnect` (default `false`): connect the in-game EVE Frontier Client Wallet on load, even on a first visit, unless the user disconnected (remembered in the new `STORAGE_KEYS.DISCONNECTED`)
+- Breaking for anyone who builds a `VaultContextType` themselves (e.g. a test mock): it has a new required `isConnecting`, true while a connect is in progress, including Mysten's session restore
+- `VaultProvider` no longer reconnects on load with a non-silent `connectWallet` when `STORAGE_KEYS.CONNECTED` is set; a previous session is restored only by Mysten dapp-kit's own silent reconnect, so EVE Vault never prompts on load
+- `handleConnect` and `handleDisconnect` record the connection state only when the wallet call succeeds
+- add `shouldAutoConnect`, `AutoConnectState` and `WalletConnectionStatus`
+
 ## 0.2.0-alpha.3
 
 ### Patch Changes

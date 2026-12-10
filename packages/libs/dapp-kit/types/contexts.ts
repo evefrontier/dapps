@@ -12,6 +12,8 @@ export interface VaultContextType {
   walletAddress: string | undefined
   hasEveVault: boolean
   isConnected: boolean
+  /** A connect is in progress (including an auto-connect on load) */
+  isConnecting: boolean
   handleConnect: () => void
   handleDisconnect: () => void
 }

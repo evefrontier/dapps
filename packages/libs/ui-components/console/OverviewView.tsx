@@ -89,8 +89,11 @@ const PowerPanel = ({
 }
 
 const FuelPanel = ({ fuel }: { fuel: FuelData }) => {
-  // Filled in half-segment steps, rounded up so any fuel at all shows
-  const halves = Math.ceil(fuel.fraction * FUEL_SEGMENTS * 2)
+  // Filled in half-segment steps, rounded up so any fuel at all shows. Round
+  // off float error first, so e.g. 0.3 * 20 = 6.000000000000001 stays 6.
+  const halves = Math.ceil(
+    Math.round(fuel.fraction * FUEL_SEGMENTS * 2 * 1e6) / 1e6,
+  )
   return (
     <div className="ov-fuel">
       <h3 className="ov-h">Fuel</h3>

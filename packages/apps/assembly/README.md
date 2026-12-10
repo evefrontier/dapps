@@ -18,7 +18,7 @@ EVE Frontier Smart Assembly Base is a client-only dapp framework designed for se
 ### Dependencies
 
 - Node.js 26.13.1 and Bun 1.4.4 (see the [root README](../../../README.md#prerequisites))
-- OneKey or EVE Vault wallet connected to Sui testnet
+- EVE Vault (or another Sui wallet, such as OneKey) on Sui testnet
 
 ## Roles and permissions
 
@@ -54,7 +54,7 @@ Each write reports in one toast, bottom right (full width on a phone), in words 
 
 The dapp does not deposit fuel. Fuel arrives through the game's inventory-in action.
 
-The dapp is a single screen, the grid console. It has no routes: whatever path it is opened at, it shows the console for the selected assembly. It opens without a wallet. Its tabs are Dapp (when the assembly has a dapp URL, and then open first), Grid, Airlock (when it has an inventory) and Access (the shell and controllers only; visitors never see it).
+The dapp is a single screen, the grid console. It has no routes: whatever path it is opened at, it shows the console for the selected assembly. In the game client it connects to the in-game EVE Frontier Client Wallet on load, without a click (`EveFrontierProvider autoConnect`). In a browser with EVE Vault it connects only after the user clicks Connect wallet once; later visits reconnect. Until a wallet connects, or after the user disconnects, the console shows the visitor view with Connect wallet. Its tabs are Dapp (when the assembly has a dapp URL, and then open first), Grid, Airlock (when it has an inventory) and Access (the shell and controllers only; visitors never see it).
 
 Status:
 

@@ -24,16 +24,24 @@ const EveFrontierProvider = ({
   children,
   queryClient,
   updateTransport,
+  autoConnect = false,
 }: {
   children: ReactNode
   queryClient: QueryClient
   /** How the selected entity is kept up to date; see SmartObjectProvider */
   updateTransport?: UpdateTransport
+  /**
+   * Connect the in-game EVE Frontier Client Wallet on load, including a first
+   * visit, unless the user disconnected on purpose. EVE Vault is never
+   * connected on a first visit. Off by default: only a previous session is
+   * restored.
+   */
+  autoConnect?: boolean
 }) => {
   return (
     <QueryClientProvider client={queryClient}>
       <DAppKitProvider dAppKit={dAppKit}>
-        <VaultProvider>
+        <VaultProvider autoConnect={autoConnect}>
           <SmartObjectProvider
             {...(updateTransport !== undefined ? { updateTransport } : {})}
           >
