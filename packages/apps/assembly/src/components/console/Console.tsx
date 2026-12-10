@@ -25,8 +25,9 @@ import { consoleNote, roleChip } from './viewProps'
  * Assembly has a dapp URL), Overview, Airlock (when it has an inventory) and
  * Settings (for the shell and controllers only), beside a status sidebar.
  *
- * The shell and controllers switch the main breaker, edit the details and
- * manage controllers; everything else looks the same for every role.
+ * The shell and controllers switch the main breaker and see the controllers;
+ * only the shell edits the details and manages controllers, which need the
+ * owner cap. Everything else looks the same for every role.
  */
 const Console = () => {
   const { entity, entityOwner, loading, error, tenant } = useSmartObject()

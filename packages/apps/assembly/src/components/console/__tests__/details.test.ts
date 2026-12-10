@@ -20,20 +20,25 @@ const metadata: EntityMetadata = {
 }
 
 describe('editableDetails', () => {
-  it('gives the shell and controllers the saved details', () => {
-    expect(editableDetails(metadata, true, false)).toBe(metadata)
+  it('gives the shell the saved details', () => {
+    expect(editableDetails(metadata, 'shell', false)).toBe(metadata)
+  })
+
+  it('gives controllers nothing to edit: the chain wants the owner cap', () => {
+    expect(editableDetails(metadata, 'controller', false)).toBeNull()
+    expect(editableDetails(null, 'controller', true)).toBeNull()
   })
 
   it('gives visitors nothing to edit, flag or not', () => {
-    expect(editableDetails(metadata, false, true)).toBeNull()
+    expect(editableDetails(metadata, 'visitor', true)).toBeNull()
   })
 
   it('has nothing to edit without a Metadata component', () => {
-    expect(editableDetails(null, true, false)).toBeNull()
+    expect(editableDetails(null, 'shell', false)).toBeNull()
   })
 
   it('starts from empty details without a Metadata component when the flag is on', () => {
-    expect(editableDetails(null, true, true)).toEqual(NO_DETAILS)
+    expect(editableDetails(null, 'shell', true)).toEqual(NO_DETAILS)
   })
 })
 

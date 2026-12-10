@@ -74,6 +74,12 @@
       background: var(--brand);
       color: #0b0b0b;
       font: 400 1.25rem / 1.1 var(--font-display);
+      /* The bracket is the same orange as the fill, line and caps alike */
+      --cap: var(--brand);
+      --line: var(--brand);
+    }
+    &.hot:hover:not(:disabled) {
+      --line: var(--brand);
     }
     &.hot:disabled {
       opacity: 1;
@@ -82,6 +88,7 @@
     }
     &.hot:disabled {
       --cap: var(--n10);
+      --line: var(--n10);
     }
   }
   .pbtn-why {
