@@ -5,6 +5,9 @@
 ### Patch Changes
 
 - Connect wallet opens EVE Vault instead of a Slush wallet request; when EVE Vault is not installed, the button reads "Install EVE Vault" and opens its download page
+- The Access tab's Add field always finds characters by name as well as by wallet address; of several characters on one wallet, only the most recent is listed
+- The `assembly-controller-search` flag is replaced by `assembly-character-search-indexer`: on, names are searched on the Fenris private indexer of the world tier, falling back to the character list when the indexer fails (only live has character search)
+- Adding a character whose in-game id isn't known shows an error instead of sending a transaction that fails
 
 ## 0.4.6
 

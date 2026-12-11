@@ -11,6 +11,7 @@ import {
   resolveNewController,
   resolveWalletRole,
   sameAddress,
+  withoutReplacedCharacters,
 } from '../role'
 
 const SHELL_WALLET = `0x${'a1'.repeat(32)}`
@@ -76,6 +77,53 @@ describe('findLatestCharacterByWallet', () => {
     ).toBe(second)
     expect(findLatestCharacterByWallet([first], VISITOR_WALLET)).toBeNull()
     expect(findLatestCharacterByWallet([first], null)).toBeNull()
+  })
+})
+
+describe('withoutReplacedCharacters', () => {
+  const older: CharacterSummary = {
+    characterId: '0x1',
+    name: 'Raudur',
+    keyId: '2112000427',
+    walletAddress: CONTROLLER_WALLET,
+  }
+  const newer: CharacterSummary = {
+    ...older,
+    characterId: '0x2',
+    keyId: '2112000437',
+  }
+  const other: CharacterSummary = {
+    characterId: '0x3',
+    name: 'Other',
+    keyId: '3',
+    walletAddress: SHELL_WALLET,
+  }
+
+  it("keeps only each wallet's newest character, in the given order", () => {
+    expect(
+      withoutReplacedCharacters([newer, other, older], [older, other, newer]),
+    ).toEqual([newer, other])
+  })
+
+  it('matches ids and wallets ignoring case and leading zeros', () => {
+    const directory = [
+      older,
+      {
+        ...newer,
+        characterId: '0x0002',
+        walletAddress: CONTROLLER_WALLET.toUpperCase().replace('0X', '0x'),
+      },
+    ]
+    expect(withoutReplacedCharacters([older, newer], directory)).toEqual([
+      newer,
+    ])
+  })
+
+  it('keeps a character whose wallet is not in the directory', () => {
+    expect(withoutReplacedCharacters([older, newer], [other])).toEqual([
+      older,
+      newer,
+    ])
   })
 })
 

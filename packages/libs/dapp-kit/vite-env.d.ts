@@ -14,6 +14,8 @@ interface ImportMetaEnv {
   readonly VITE_SUI_GRAPHQL_SUBSCRIPTION_URL?: string
   /** Optional bearer token sent as the Authorization header on the subscription. */
   readonly VITE_GRAPHQL_SUBSCRIPTION_AUTH_TOKEN?: string
+  /** Fenris private indexer GraphQL endpoint; defaults to the world tier's indexer */
+  readonly VITE_FENRIS_INDEXER_URL?: string
 }
 
 interface ImportMeta {

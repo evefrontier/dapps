@@ -279,7 +279,6 @@ describe('AccessView', () => {
     open: false,
     onOpen: noop,
     onClose: noop,
-    searchOn: false,
     value: '',
     onChange: noop,
     error: null,

@@ -42,9 +42,9 @@ export const FLAG_DEFINITIONS = {
     },
     defaultVariant: 'actual',
   },
-  'assembly-controller-search': {
+  'assembly-character-search-indexer': {
     description:
-      'Access tab: also find a character to add by typing its name. Picking a result fills in its wallet and adds that character. Off (default): only a pasted full wallet address is looked up, which shows the character or characters bound to it (with their in-game ids) before adding.',
+      'Access tab: search character names on the Fenris private indexer of the world tier instead of the character list built from world events, for large lists; falls back to the list when the indexer fails (only live has character search). Off (default): names are matched in that list. A pasted full wallet address is always looked up in the list, which is still downloaded either way.',
     variants: { on: 'on', off: 'off' },
     defaultVariant: 'off',
   },
