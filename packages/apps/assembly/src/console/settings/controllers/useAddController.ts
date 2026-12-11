@@ -40,7 +40,7 @@ const MAX_RESULTS = 8
  * A full wallet address typed or pasted shows the most recent character bound
  * to it, with its in-game id. Any other text finds characters by name, in the
  * character directory, or on the Fenris private indexer with
- * `assembly-character-search-indexer` on; picking a result fills in its wallet
+ * `sui-custom-indexer` on; picking a result fills in its wallet
  * and adds exactly that character.
  *
  * @param input.attached - The Assembly's attached manifest, which the
@@ -81,7 +81,7 @@ export function useAddController({
   const [addError, setAddError] = useState<string | null>(null)
   const [picked, setPicked] = useState<CharacterSummary | null>(null)
 
-  const indexerOn = useFlagVariant('assembly-character-search-indexer') === 'on'
+  const indexerOn = useFlagVariant('sui-custom-indexer') === 'on'
   const query = address.trim()
   const isWallet = isFullAddress(query)
   const showResults = addOpen && !picked && isLookupQuery(query)

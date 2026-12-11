@@ -60,7 +60,11 @@ describe('addSearchSource', () => {
   })
 
   it('searches names on the indexer with the flag on', () => {
-    expect(addSearchSource('ra', true)).toBe('indexer')
+    expect(addSearchSource('rau', true)).toBe('indexer')
+  })
+
+  it('searches names shorter than the indexer searches in the directory', () => {
+    expect(addSearchSource('ra', true)).toBe('events')
   })
 
   it('always looks a full wallet up in the directory', () => {

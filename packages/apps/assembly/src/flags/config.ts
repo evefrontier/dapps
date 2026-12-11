@@ -42,7 +42,7 @@ export const FLAG_DEFINITIONS = {
     },
     defaultVariant: 'actual',
   },
-  'assembly-character-search-indexer': {
+  'sui-custom-indexer': {
     description:
       'Access tab: search character names on the Fenris private indexer of the world tier instead of the character list built from world events, for large lists; falls back to the list when the indexer fails (only live has character search). Off (default): names are matched in that list. A pasted full wallet address is always looked up in the list, which is still downloaded either way.',
     variants: { on: 'on', off: 'off' },

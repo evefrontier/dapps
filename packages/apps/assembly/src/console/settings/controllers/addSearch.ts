@@ -8,6 +8,9 @@ import {
 /** Shortest name the Add field searches for */
 export const MIN_NAME_LENGTH = 2
 
+/** Shortest name the Fenris private indexer matches; it returns nothing below */
+const MIN_INDEXER_NAME_LENGTH = 3
+
 /** Where the Add field searches a query */
 export type AddSearchSource = 'events' | 'indexer'
 
@@ -27,9 +30,10 @@ export function isLookupQuery(query: string): boolean {
 
 /**
  * Where the Add field searches: names go to the Fenris private indexer when
- * `assembly-character-search-indexer` is on, and to the character directory
+ * `sui-custom-indexer` is on, and to the character directory
  * otherwise. A full wallet always uses the directory, since the indexer does
- * not search addresses.
+ * not search addresses, and so does a name shorter than
+ * {@link MIN_INDEXER_NAME_LENGTH}, which the indexer matches to nothing.
  *
  * @param query - The field's text, trimmed
  * @param indexerOn - The flag is on
@@ -38,7 +42,11 @@ export function addSearchSource(
   query: string,
   indexerOn: boolean,
 ): AddSearchSource {
-  return indexerOn && !isFullAddress(query) ? 'indexer' : 'events'
+  return indexerOn &&
+    !isFullAddress(query) &&
+    query.length >= MIN_INDEXER_NAME_LENGTH
+    ? 'indexer'
+    : 'events'
 }
 
 /** What {@link addSearchResults} reads */
