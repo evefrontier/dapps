@@ -26,7 +26,8 @@ export function sameAddress(
 }
 
 /**
- * The character bound to a wallet, from the character directory.
+ * The character bound to a wallet, from the character directory or the
+ * wallet's characters (`fetchWalletCharacters`).
  *
  * @category Utilities - Access
  */
@@ -43,8 +44,9 @@ export function findCharacterByWallet(
 }
 
 /**
- * The most recently created character bound to a wallet. The directory is in
- * creation order (oldest event first), so it is the last one bound. A wallet
+ * The most recently created character bound to a wallet. The directory and
+ * `fetchWalletCharacters` are in creation order (oldest first), so it is the
+ * last one bound. A wallet
  * can be bound to several characters; this is the one to use for it.
  *
  * @category Utilities - Access
@@ -86,7 +88,8 @@ export function withoutReplacedCharacters(
 }
 
 /**
- * All characters bound to a wallet, from the character directory. A wallet
+ * All characters bound to a wallet, from the character directory or the
+ * wallet's characters (`fetchWalletCharacters`). A wallet
  * can be bound to more than one character.
  *
  * @category Utilities - Access
@@ -167,7 +170,8 @@ export type NewControllerResult =
  *
  * @category Utilities - Access
  * @param input - The wallet address as typed or pasted
- * @param characters - The character directory
+ * @param characters - The wallet's characters (`fetchWalletCharacters`) or
+ *   the character directory
  * @param controllers - The entity's access list (character ids), or null
  * @param shellId - The shell's character id, when known; the shell is
  *   always a controller, so it can't be added again
@@ -231,8 +235,8 @@ export interface DirectoryNeedInput {
 }
 
 /**
- * Whether working out the wallet's role needs the character directory (every
- * character event): only when a wallet is connected, its character isn't
+ * Whether working out the wallet's role needs the wallet's characters (read
+ * from the chain, see `fetchWalletCharacters`): only when a wallet is connected, its character isn't
  * known, it isn't the shell's wallet, and the answer could depend on a
  * character (the entity has controllers, or its cap is parked on one).
  *
@@ -256,7 +260,7 @@ export interface WalletRoleInput {
   controllers: string[] | null | undefined
   /** The wallet's character id, when the caller already knows it */
   knownCharacterId: string | null | undefined
-  /** The character directory, when it was needed and has loaded */
+  /** The wallet's characters, when they were needed and have loaded */
   characters: CharacterSummary[] | undefined
   /** The attached manifest failed to load, so `controllers` may lack its characters */
   manifestFailed: boolean

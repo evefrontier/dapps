@@ -34,6 +34,8 @@ export {
 // Characters: the directory from world events, and search over it
 export {
   fetchCharacterDirectory,
+  fetchCharactersById,
+  fetchWalletCharacters,
   resolveIndexedCharacters,
   searchCharacters,
   searchIndexedCharacters,

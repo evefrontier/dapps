@@ -51,7 +51,7 @@ function useDebouncedValue<T>(value: T, delayMs: number): T {
  * Hook for searching characters by name.
  *
  * With `source: 'events'` (the default) the whole character directory is
- * fetched once and searched client-side (see {@link searchCharacters}); the
+ * fetched once the query has text, and searched client-side (see {@link searchCharacters}); the
  * query is deferred so typing stays responsive over a large list. With
  * `source: 'indexer'` each query, debounced, is sent to the Fenris private
  * indexer (see {@link searchIndexedCharacters}) and the directory is never
@@ -86,8 +86,9 @@ export function useCharacterSearch(
   const { limit, source = 'events', enabled = true } = options
   const { tenant } = useSmartObject()
 
+  // The directory is every character: fetched only once there is a query
   const directory = useCharacterDirectory({
-    enabled: enabled && source === 'events',
+    enabled: enabled && source === 'events' && !!query.trim(),
   })
   const deferredQuery = useDeferredValue(query)
   // The directory can be cached by another caller even in indexer mode, so it

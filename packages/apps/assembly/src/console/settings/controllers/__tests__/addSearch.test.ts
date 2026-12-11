@@ -67,9 +67,9 @@ describe('addSearchSource', () => {
     expect(addSearchSource('ra', true)).toBe('events')
   })
 
-  it('always looks a full wallet up in the directory', () => {
-    expect(addSearchSource(WALLET_A, true)).toBe('events')
-    expect(addSearchSource(WALLET_A, false)).toBe('events')
+  it('always looks a full wallet up on chain', () => {
+    expect(addSearchSource(WALLET_A, true)).toBe('wallet')
+    expect(addSearchSource(WALLET_A, false)).toBe('wallet')
   })
 })
 
@@ -78,6 +78,18 @@ describe('addSearchResults', () => {
     expect(
       addSearchResults(
         input({ search: { results: [newer], isLoading: false, error: null } }),
+      ),
+    ).toEqual({ results: [newer], status: 'ready' })
+  })
+
+  it("shows a wallet's character as the lookup gives it", () => {
+    expect(
+      addSearchResults(
+        input({
+          source: 'wallet',
+          search: { results: [newer], isLoading: false, error: null },
+          directory: undefined,
+        }),
       ),
     ).toEqual({ results: [newer], status: 'ready' })
   })

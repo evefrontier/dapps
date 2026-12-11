@@ -1,5 +1,17 @@
 # @evefrontier/dapp-kit
 
+## Unreleased
+
+### Minor Changes
+
+- add `fetchCharactersById` and `useCharactersById`: characters read by object id from the chain (name, wallet, in-game id), with `withDeleted` keeping deleted characters by their in-game id
+- add `fetchWalletCharacters` and `useWalletCharacters`: a wallet's characters read from the chain through the `AccessCap`s it holds, oldest first, leaving out characters the world deleted
+
+### Patch Changes
+
+- `useEntityRole` reads the connected wallet's characters from the chain instead of downloading the character directory
+- `useCharacterSearch` with `source: 'events'` downloads the character directory only once the query has text
+
 ## 0.2.1
 
 ### Minor Changes

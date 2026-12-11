@@ -8,7 +8,11 @@ import {
 import { getFenrisIndexerUrl } from '../config/constants'
 import { getWorldPackageId, getWorldType } from '../config/worldTypes'
 import type { CharacterSummary } from '../entity/types'
-import { getEventsByType } from '../graphql/client'
+import {
+  executeGraphQLQuery,
+  getEventsByType,
+  getOwnedObjectsWithJsonByType,
+} from '../graphql/client'
 import type { EventNode, GraphQLResponse } from '../graphql/types'
 
 // GraphQL JSON of the Move events read below (world-contracts)
@@ -293,4 +297,242 @@ export function matchCharacters(
     else if (index > 0) contains.push(character)
   }
   return [...prefix, ...contains].slice(0, limit)
+}
+
+// Sui GraphQL rejects a request over 5000 bytes, variables included
+const OBJECT_KEYS_PER_REQUEST = 40
+const ALIASES_PER_REQUEST = 20
+
+const GET_CHARACTER_OBJECTS = `
+  query GetCharacterObjects($keys: [ObjectKey!]!) {
+    multiGetObjects(keys: $keys) {
+      address
+      asMoveObject { contents { type { repr } json } }
+      dynamicFields(first: 50) {
+        nodes { value { ... on MoveValue { type { repr } json } } }
+      }
+    }
+  }
+`
+
+interface CharacterObjectNode {
+  address: string
+  asMoveObject: {
+    contents: { type: { repr: string }; json: { key?: { id?: string } } }
+  } | null
+  dynamicFields: {
+    nodes: {
+      value: { type: { repr: string }; json: { inner?: unknown } } | null
+    }[]
+  }
+}
+
+const ENTITY_TYPE = /::entity::Entity$/
+const COMPONENT_KIND = /::component::Component<0x[0-9a-fA-F]+::(\w+::\w+)/
+
+/** Throws a GraphQL response's errors, if any. */
+function throwOnErrors(response: GraphQLResponse<unknown>): void {
+  if (response.errors?.length) {
+    throw new Error(response.errors.map((e) => e.message).join('; '))
+  }
+}
+
+/** `items` in runs of at most `size`. */
+function chunks<T>(items: T[], size: number): T[][] {
+  const result: T[][] = []
+  for (let i = 0; i < items.length; i += size) {
+    result.push(items.slice(i, i + size))
+  }
+  return result
+}
+
+/**
+ * Runs one query per id in a single request, each under an alias, for queries
+ * Sui GraphQL has no batch form of.
+ *
+ * @param field - The aliased field, with `$id` where the id goes
+ * @returns Each id's `field` result, in order
+ */
+async function aliasedQuery<T>(ids: string[], field: string): Promise<T[]> {
+  const results: T[] = []
+  for (const chunk of chunks(ids, ALIASES_PER_REQUEST)) {
+    const params = chunk.map((_, i) => `$id${i}: SuiAddress!`).join(', ')
+    const body = chunk
+      .map((_, i) => `r${i}: ${field.split('$id').join(`$id${i}`)}`)
+      .join('\n')
+    const variables = Object.fromEntries(chunk.map((id, i) => [`id${i}`, id]))
+    const response = await executeGraphQLQuery<Record<string, T>>(
+      `query Aliased(${params}) {\n${body}\n}`,
+      variables,
+    )
+    throwOnErrors(response)
+    results.push(...chunk.map((_, i) => response.data?.[`r${i}`] as T))
+  }
+  return results
+}
+
+/** A character entity's summary, or null for any other object. */
+function parseCharacterObject(
+  node: CharacterObjectNode | null,
+): CharacterSummary | null {
+  const contents = node?.asMoveObject?.contents
+  if (!node || !contents || !ENTITY_TYPE.test(contents.type.repr)) return null
+  let walletAddress = ''
+  let name = ''
+  for (const { value } of node.dynamicFields.nodes) {
+    const kind = value && COMPONENT_KIND.exec(value.type.repr)?.[1]
+    const inner = value?.json.inner as { owner?: string; name?: string }
+    if (kind === 'identity::Identity') walletAddress = inner?.owner ?? ''
+    if (kind === 'metadata::Metadata') name = inner?.name ?? ''
+  }
+  if (!walletAddress) return null
+  return {
+    characterId: node.address,
+    keyId: contents.json.key?.id ?? '',
+    name,
+    walletAddress,
+  }
+}
+
+/**
+ * The in-game id of each deleted object, from its last version on chain.
+ * Only the object's own fields survive deletion, not its components, so the
+ * name and wallet are lost.
+ */
+async function fetchDeletedKeyIds(ids: string[]): Promise<Map<string, string>> {
+  const versions = await aliasedQuery<{
+    nodes: { asMoveObject: CharacterObjectNode['asMoveObject'] }[]
+  } | null>(
+    ids,
+    'objectVersions(last: 2, address: $id) { nodes { asMoveObject { contents { type { repr } json } } } }',
+  )
+  const keyIds = new Map<string, string>()
+  ids.forEach((id, i) => {
+    const last = versions[i]?.nodes
+      .map((node) => node.asMoveObject?.contents)
+      .filter((contents) => contents && ENTITY_TYPE.test(contents.type.repr))
+      .pop()
+    const keyId = last?.json.key?.id
+    if (keyId) keyIds.set(id, keyId)
+  })
+  return keyIds
+}
+
+/**
+ * Reads characters by object id from the chain: each `Entity`'s in-game id,
+ * and the name and wallet from its Metadata and Identity components. Ids that
+ * aren't characters are left out.
+ *
+ * A character the world has deleted (an older character of a wallet that made
+ * a new one) can still be listed on a manifest. With `withDeleted`, each one
+ * is kept with its in-game id, read from its last version, so it can still be
+ * removed, but with an empty name and wallet, which deletion loses.
+ *
+ * @category Utilities - Characters
+ * @param ids - Character object ids; duplicates are read once
+ * @param options.withDeleted - Keep deleted characters. Default false.
+ * @returns The characters, in the order of `ids`
+ * @throws If a GraphQL response has errors
+ */
+export async function fetchCharactersById(
+  ids: string[],
+  options: { withDeleted?: boolean } = {},
+): Promise<CharacterSummary[]> {
+  const unique = [...new Set(ids.map((id) => normalizeSuiAddress(id)))]
+  const found = new Map<string, CharacterSummary>()
+  const missing: string[] = []
+  for (const chunk of chunks(unique, OBJECT_KEYS_PER_REQUEST)) {
+    const response = await executeGraphQLQuery<{
+      multiGetObjects: (CharacterObjectNode | null)[]
+    }>(GET_CHARACTER_OBJECTS, {
+      keys: chunk.map((address) => ({ address })),
+    })
+    throwOnErrors(response)
+    const nodes = response.data?.multiGetObjects ?? []
+    chunk.forEach((id, i) => {
+      const node = nodes[i] ?? null
+      const character = parseCharacterObject(node)
+      if (character) found.set(id, { ...character, characterId: id })
+      else if (!node) missing.push(id)
+    })
+  }
+  if (options.withDeleted && missing.length) {
+    for (const [id, keyId] of await fetchDeletedKeyIds(missing)) {
+      found.set(id, { characterId: id, keyId, name: '', walletAddress: '' })
+    }
+  }
+  return unique.flatMap((id) => found.get(id) ?? [])
+}
+
+/**
+ * Each object's creation checkpoint: the checkpoint of the first transaction
+ * that touched it.
+ */
+async function fetchCreationCheckpoints(
+  ids: string[],
+): Promise<Map<string, number>> {
+  const first = await aliasedQuery<{
+    nodes: { effects: { checkpoint: { sequenceNumber: number } | null } }[]
+  } | null>(
+    ids,
+    'transactions(first: 1, filter: { affectedObject: $id }) { nodes { effects { checkpoint { sequenceNumber } } } }',
+  )
+  const checkpoints = new Map<string, number>()
+  ids.forEach((id, i) => {
+    const sequence = first[i]?.nodes[0]?.effects.checkpoint?.sequenceNumber
+    if (sequence !== undefined) checkpoints.set(id, Number(sequence))
+  })
+  return checkpoints
+}
+
+/**
+ * Reads a wallet's characters from the chain, oldest first, so the last one is
+ * the wallet's most recent character (see {@link findLatestCharacterByWallet}).
+ *
+ * The wallet holds the `AccessCap` of each of its characters, and of its
+ * Assemblies; the characters are the caps' entities with an Identity
+ * component bound to this wallet. A character the world deleted when the
+ * wallet made a new one is left out, though its cap stays in the wallet.
+ *
+ * @category Utilities - Characters
+ * @param walletAddress - The wallet
+ * @param tenant - Tenant whose world package the cap type is under
+ * @returns The wallet's characters, in creation order
+ * @throws If a GraphQL response has errors
+ */
+export async function fetchWalletCharacters(
+  walletAddress: string,
+  tenant?: string,
+): Promise<CharacterSummary[]> {
+  const capType = getWorldType('core::access_cap::AccessCap', tenant)
+  const entityIds: string[] = []
+  let after: string | undefined
+  do {
+    const response = await getOwnedObjectsWithJsonByType(
+      walletAddress,
+      capType,
+      after ? { after } : {},
+    )
+    throwOnErrors(response)
+    const objects = response.data?.address?.objects
+    for (const node of objects?.nodes ?? []) {
+      const entity = node.contents?.json['entity']
+      if (typeof entity === 'string') entityIds.push(entity)
+    }
+    after = objects?.pageInfo.hasNextPage
+      ? (objects.pageInfo.endCursor ?? undefined)
+      : undefined
+  } while (after)
+
+  const characters = (await fetchCharactersById(entityIds)).filter(
+    (character) => sameAddress(character.walletAddress, walletAddress),
+  )
+  if (characters.length < 2) return characters
+  const created = await fetchCreationCheckpoints(
+    characters.map((character) => character.characterId),
+  )
+  return characters.sort(
+    (a, b) =>
+      (created.get(a.characterId) ?? 0) - (created.get(b.characterId) ?? 0),
+  )
 }

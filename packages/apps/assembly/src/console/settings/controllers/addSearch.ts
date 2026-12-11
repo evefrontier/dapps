@@ -11,8 +11,12 @@ export const MIN_NAME_LENGTH = 2
 /** Shortest name the Fenris private indexer matches; it returns nothing below */
 const MIN_INDEXER_NAME_LENGTH = 3
 
-/** Where the Add field searches a query */
-export type AddSearchSource = 'events' | 'indexer'
+/**
+ * Where the Add field searches a query: names in the character directory
+ * (`events`) or on the Fenris private indexer (`indexer`), and a full wallet
+ * address among that wallet's characters on chain (`wallet`)
+ */
+export type AddSearchSource = 'events' | 'indexer' | 'wallet'
 
 /**
  * True when the Add field looks the text up: a full wallet address, or a name
@@ -31,9 +35,9 @@ export function isLookupQuery(query: string): boolean {
 /**
  * Where the Add field searches: names go to the Fenris private indexer when
  * `sui-custom-indexer` is on, and to the character directory
- * otherwise. A full wallet always uses the directory, since the indexer does
- * not search addresses, and so does a name shorter than
- * {@link MIN_INDEXER_NAME_LENGTH}, which the indexer matches to nothing.
+ * otherwise, as does a name shorter than {@link MIN_INDEXER_NAME_LENGTH},
+ * which the indexer matches to nothing. A full wallet is looked up on chain
+ * either way.
  *
  * @param query - The field's text, trimmed
  * @param indexerOn - The flag is on
@@ -42,9 +46,8 @@ export function addSearchSource(
   query: string,
   indexerOn: boolean,
 ): AddSearchSource {
-  return indexerOn &&
-    !isFullAddress(query) &&
-    query.length >= MIN_INDEXER_NAME_LENGTH
+  if (isFullAddress(query)) return 'wallet'
+  return indexerOn && query.length >= MIN_INDEXER_NAME_LENGTH
     ? 'indexer'
     : 'events'
 }
@@ -75,7 +78,7 @@ export interface AddSearchInput {
 /**
  * The Add field's search results and status.
  *
- * Directory results are shown as the search gives them. Indexer results are
+ * Directory and wallet results are shown as the search gives them. Indexer results are
  * checked against the directory once it has loaded (see
  * {@link resolveIndexedCharacters}), so a name an older character still has
  * does not show when a newer character on that wallet replaces it. When the
@@ -96,7 +99,7 @@ export function addSearchResults({
   results: CharacterSummary[]
   status: 'loading' | 'error' | 'ready'
 } {
-  if (source === 'events') {
+  if (source !== 'indexer') {
     return {
       results: search.results,
       status: search.isLoading ? 'loading' : search.error ? 'error' : 'ready',

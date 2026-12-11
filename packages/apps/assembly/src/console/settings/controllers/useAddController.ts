@@ -5,9 +5,11 @@ import {
   isFullAddress,
   resolveNewController,
   sameAddress,
+  useCharacterDirectory,
   useCharacterSearch,
   useEntityControllers,
   useSmartObject,
+  useWalletCharacters,
 } from '@evefrontier/dapp-kit'
 import type { AddControllerForm } from '@eveworld/ui-components'
 import { useMemo, useState } from 'react'
@@ -38,17 +40,16 @@ const MAX_RESULTS = 8
  * search.
  *
  * A full wallet address typed or pasted shows the most recent character bound
- * to it, with its in-game id. Any other text finds characters by name, in the
- * character directory, or on the Fenris private indexer with
- * `sui-custom-indexer` on; picking a result fills in its wallet
- * and adds exactly that character.
+ * to it, with its in-game id, read from the chain. Any other text finds
+ * characters by name, in the character directory (downloaded only for a name
+ * search), or on the Fenris private indexer with `sui-custom-indexer` on;
+ * picking a result fills in its wallet and adds exactly that character.
  *
  * @param input.attached - The Assembly's attached manifest, which the
  *   controller is added to
  * @param input.canEdit - The viewer edits the attached manifest's list
  * @param input.isShell - The viewer is the shell, the only one who searches
- * @param input.characters - The character directory; undefined until it loads
- * @param input.directoryError - The directory's load error, if any
+ * @param input.charactersError - The controllers' characters' load error, if any
  * @param input.isLoading - The controllers list is still loading
  * @param input.shellId - The Assembly's shell character, when known
  * @returns The form's props for AccessView
@@ -57,16 +58,14 @@ export function useAddController({
   attached,
   canEdit,
   isShell,
-  characters,
-  directoryError,
+  charactersError,
   isLoading,
   shellId,
 }: {
   attached: Manifest | null
   canEdit: boolean
   isShell: boolean
-  characters: CharacterSummary[] | undefined
-  directoryError: Error | null
+  charactersError: Error | null
   isLoading: boolean
   shellId: string | null
 }): AddControllerForm {
@@ -86,10 +85,25 @@ export function useAddController({
   const isWallet = isFullAddress(query)
   const showResults = addOpen && !picked && isLookupQuery(query)
   const source = addSearchSource(query, indexerOn)
-  const search = useCharacterSearch(showResults ? query : '', {
+  const nameQuery = showResults && source !== 'wallet' ? query : ''
+  const search = useCharacterSearch(nameQuery, {
     enabled: isShell,
     limit: MAX_RESULTS,
-    source,
+    source: source === 'indexer' ? 'indexer' : 'events',
+  })
+  // A pasted wallet is looked up on chain; its most recent character is the
+  // one to add
+  const wallet = useWalletCharacters(isWallet ? query : null, {
+    enabled: isShell && addOpen,
+  })
+  const walletResults = useMemo(() => {
+    const latest = wallet.data?.[wallet.data.length - 1]
+    return latest ? [latest] : []
+  }, [wallet.data])
+  // Indexer results are checked against the directory, which is also the
+  // fallback when the indexer fails; only name searches download it
+  const directory = useCharacterDirectory({
+    enabled: isShell && source === 'indexer' && !!nameQuery,
   })
   // Recomputed only when the results or the directory change: the query
   // matters only for the directory fallback after the indexer fails
@@ -99,13 +113,20 @@ export function useAddController({
       addSearchResults({
         source,
         query: fallbackQuery,
-        search: {
-          results: search.results,
-          isLoading: search.isLoading,
-          error: search.error,
-        },
-        directory: characters,
-        directoryError: directoryError ?? null,
+        search:
+          source === 'wallet'
+            ? {
+                results: walletResults,
+                isLoading: wallet.isLoading,
+                error: wallet.error,
+              }
+            : {
+                results: search.results,
+                isLoading: search.isLoading,
+                error: search.error,
+              },
+        directory: directory.data,
+        directoryError: directory.error,
         limit: MAX_RESULTS,
       }),
     [
@@ -114,8 +135,11 @@ export function useAddController({
       search.results,
       search.isLoading,
       search.error,
-      characters,
-      directoryError,
+      walletResults,
+      wallet.isLoading,
+      wallet.error,
+      directory.data,
+      directory.error,
     ],
   )
 
@@ -159,7 +183,7 @@ export function useAddController({
   }
 
   const submit = () => {
-    if (!canEdit || locked || !characters) return
+    if (!canEdit || locked) return
     // A picked search result is added exactly: a name search can find an
     // older character of a wallet, and resolving the wallet again would swap
     // it for the wallet's most recent one
@@ -177,10 +201,11 @@ export function useAddController({
       add(picked)
       return
     }
-    // A pasted wallet is its most recent character
+    // A pasted wallet is its most recent character, once its lookup is done
+    if (isWallet && !wallet.data) return
     const result = resolveNewController(
       address,
-      characters,
+      wallet.data ?? [],
       controllers,
       shellId,
     )
@@ -219,8 +244,12 @@ export function useAddController({
           }),
         }
       : null,
-    directoryError: !!directoryError,
-    canSubmit: !!query && !locked && !isLoading && !!characters,
+    directoryError: !!charactersError,
+    canSubmit:
+      !!query &&
+      !locked &&
+      !isLoading &&
+      (!isWallet || !!picked || !!wallet.data),
     onSubmit: submit,
   }
 }
