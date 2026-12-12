@@ -31,7 +31,7 @@ Further reading:
 
 ## Prerequisites
 
-- Node.js 26.13.1 (see [`.nvmrc`](./.nvmrc))
+- Node.js 26.15.0 (see [`.nvmrc`](./.nvmrc))
 - Bun 1.4.4 (see `packageManager` in [`package.json`](./package.json))
 
 This monorepo is an Nx-configured Bun workspace. Running `bun install` from the root installs dependencies for every package.
