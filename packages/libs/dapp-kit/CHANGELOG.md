@@ -12,7 +12,7 @@
 - `useCharacterSearch` takes `source`: `'events'` (default) searches the character directory as before; `'indexer'` sends each query, debounced and not retried, to the Fenris private indexer, without fetching the directory
 - add `searchIndexedCharacters`: searches names on the Fenris private indexer of the world tier (`getFenrisIndexerUrl`; `VITE_FENRIS_INDEXER_URL` overrides it, `FENRIS_INDEXER_URL` is the live fallback), with the in-game id from the indexer's `itemId` and only each wallet's newest character. Only the live tier's indexer has character search
 - add `resolveIndexedCharacters`, which drops indexer results that a newer character on the same wallet in the directory replaces, and `withoutReplacedCharacters`
-- add `resolveWorldCallPackageId`: the latest on-chain version of a world package, read from the version history of the MVR snapshot's package, so a world upgrade is called without a new dapp-kit release
+- add `resolveWorldCallPackageId`: the latest on-chain version of a world package, read from the version history of the MVR snapshot's package, so a world upgrade is called without a new dapp-kit release. A found version is reused for five minutes; a failed or empty lookup falls back to the last version found, or the snapshot's id, for 30 seconds. Concurrent callers share one lookup. The fullnode is trusted to report the package's own versions
 - Breaking: `fetchProjectedSnapshot` takes a Sui gRPC client (it needs `movePackageService`; `dAppKit.getClient()` is one) and calls the latest version of the world's power package
 
 ### Patch Changes
