@@ -12,6 +12,8 @@
 - `useCharacterSearch` takes `source`: `'events'` (default) searches the character directory as before; `'indexer'` sends each query, debounced and not retried, to the Fenris private indexer, without fetching the directory
 - add `searchIndexedCharacters`: searches names on the Fenris private indexer of the world tier (`getFenrisIndexerUrl`; `VITE_FENRIS_INDEXER_URL` overrides it, `FENRIS_INDEXER_URL` is the live fallback), with the in-game id from the indexer's `itemId` and only each wallet's newest character. Only the live tier's indexer has character search
 - add `resolveIndexedCharacters`, which drops indexer results that a newer character on the same wallet in the directory replaces, and `withoutReplacedCharacters`
+- add `resolveWorldCallPackageId`: the latest on-chain version of a world package, read from the version history of the MVR snapshot's package, so a world upgrade is called without a new dapp-kit release
+- Breaking: `fetchProjectedSnapshot` takes a Sui gRPC client (it needs `movePackageService`; `dAppKit.getClient()` is one) and calls the latest version of the world's power package
 
 ### Patch Changes
 

@@ -7,11 +7,13 @@ import {
 } from '@evefrontier/wallet-core/tenant'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
+  clearWorldCallPackageCache,
   getObjectRegistryType,
   getWorldCallPackageId,
   getWorldPackageId,
   getWorldTier,
   getWorldType,
+  resolveWorldCallPackageId,
   tryGetWorldCallPackageId,
 } from '../mvr/worldTypes'
 
@@ -99,6 +101,100 @@ describe('world type resolution', () => {
     it('is null for an unknown tenant', () => {
       vi.stubEnv('VITE_EVE_WORLD_TIER', '')
       expect(tryGetWorldCallPackageId('power', 'my-local-tenant')).toBeNull()
+    })
+  })
+
+  describe('resolveWorldCallPackageId', () => {
+    const UPGRADED = `0x${'b'.repeat(64)}`
+    const NEWEST = `0x${'c'.repeat(64)}`
+
+    type Page = {
+      versions: { packageId?: string; version?: bigint }[]
+      nextPageToken?: Uint8Array
+    }
+    const clientWith = (...pages: (Page | Error)[]) => {
+      const listPackageVersions = vi.fn()
+      for (const page of pages) {
+        if (page instanceof Error)
+          listPackageVersions.mockRejectedValueOnce(page)
+        else listPackageVersions.mockResolvedValueOnce({ response: page })
+      }
+      return {
+        client: { movePackageService: { listPackageVersions } } as never,
+        listPackageVersions,
+      }
+    }
+
+    afterEach(() => {
+      clearWorldCallPackageCache()
+      vi.useRealTimers()
+    })
+
+    it('is the highest version across every page of the history', async () => {
+      vi.stubEnv('VITE_EVE_WORLD_TIER', 'dev')
+      const snapshotId = getWorldCallPackageId('power')
+      const { client, listPackageVersions } = clientWith(
+        {
+          versions: [
+            { packageId: NEWEST, version: 3n },
+            { packageId: snapshotId, version: 1n },
+          ],
+          nextPageToken: new Uint8Array([1]),
+        },
+        { versions: [{ packageId: UPGRADED, version: 2n }] },
+      )
+      await expect(resolveWorldCallPackageId(client, 'power')).resolves.toBe(
+        NEWEST,
+      )
+      expect(listPackageVersions).toHaveBeenCalledTimes(2)
+      expect(listPackageVersions.mock.calls[0]?.[0]).toEqual({
+        packageId: snapshotId,
+      })
+      expect(listPackageVersions.mock.calls[1]?.[0]).toEqual({
+        packageId: snapshotId,
+        pageToken: new Uint8Array([1]),
+      })
+    })
+
+    it('reuses a found version for five minutes', async () => {
+      vi.stubEnv('VITE_EVE_WORLD_TIER', 'dev')
+      vi.useFakeTimers()
+      const { client, listPackageVersions } = clientWith(
+        { versions: [{ packageId: UPGRADED, version: 2n }] },
+        { versions: [{ packageId: NEWEST, version: 3n }] },
+      )
+      await resolveWorldCallPackageId(client, 'power')
+      vi.advanceTimersByTime(4 * 60_000)
+      await expect(resolveWorldCallPackageId(client, 'power')).resolves.toBe(
+        UPGRADED,
+      )
+      expect(listPackageVersions).toHaveBeenCalledTimes(1)
+      vi.advanceTimersByTime(60_000)
+      await expect(resolveWorldCallPackageId(client, 'power')).resolves.toBe(
+        NEWEST,
+      )
+    })
+
+    it('falls back to the snapshot id when the lookup fails', async () => {
+      vi.stubEnv('VITE_EVE_WORLD_TIER', 'dev')
+      const { client } = clientWith(new Error('unavailable'))
+      await expect(resolveWorldCallPackageId(client, 'power')).resolves.toBe(
+        getWorldCallPackageId('power'),
+      )
+    })
+
+    it('keeps the last found version when a later lookup fails', async () => {
+      vi.stubEnv('VITE_EVE_WORLD_TIER', 'dev')
+      vi.useFakeTimers()
+      const { client } = clientWith(
+        { versions: [{ packageId: UPGRADED, version: 2n }] },
+        new Error('unavailable'),
+      )
+      await resolveWorldCallPackageId(client, 'power')
+      vi.advanceTimersByTime(5 * 60_000)
+      await expect(resolveWorldCallPackageId(client, 'power')).resolves.toBe(
+        UPGRADED,
+      )
     })
   })
 })

@@ -4,6 +4,7 @@ import {
   TENANT_CONFIG,
   type TenantId,
   type WorldPackage,
+  type WorldPackageVersionsClient,
   type WorldTypeKey,
   getWorldPackageId as walletCoreGetWorldPackageId,
   getWorldType as walletCoreGetWorldType,
@@ -74,10 +75,11 @@ export const getWorldPackageId = (pkg: WorldPackage, tenant?: string): string =>
   walletCoreGetWorldPackageId(getWorldTier(tenant), pkg)
 
 /**
- * The id of a world package's latest version for the resolved tier: what a
- * Move call targets. Read from the same MVR snapshot as the types, so a call
- * stays on the world the types belong to even after the live MVR name moves
- * to a new deployment.
+ * The id of a world package's latest version for the resolved tier, as the
+ * MVR snapshot recorded it. Read from the same snapshot as the types, so a
+ * call stays on the world the types belong to even after the live MVR name
+ * moves to a new deployment. A world upgrade after the snapshot is not seen
+ * here; {@link resolveWorldCallPackageId} asks the chain for it.
  *
  * @param pkg - World package, e.g. `power`
  * @param tenant - Tenant whose tier to use when VITE_EVE_WORLD_TIER is unset
@@ -114,6 +116,71 @@ export function tryGetWorldCallPackageId(
     return null
   }
   return mvrPackageId(worldMvrName(pkg, tier)) ?? null
+}
+
+/** How long a looked-up latest version is reused before asking again. */
+const LATEST_VERSION_CACHE_MS = 5 * 60_000
+const LATEST_VERSION_TIMEOUT_MS = 5_000
+
+/** Latest version found per snapshot package id, with when it was found. */
+const latestVersions = new Map<string, { id: string; at: number }>()
+
+/** Empties the latest-version cache. For tests. @internal */
+export function clearWorldCallPackageCache(): void {
+  latestVersions.clear()
+}
+
+/**
+ * The id of a world package's latest on-chain version for the resolved tier:
+ * what a Move call targets. Starts from the MVR snapshot's id
+ * ({@link getWorldCallPackageId}) and reads that package's version history
+ * from the fullnode, so a world upgrade is called without a new dapp-kit
+ * release, while a call never leaves the snapshot's deployment (only the
+ * holder of a package's UpgradeCap can add a version to it). Found versions
+ * are reused for five minutes. When the lookup fails, the last version found
+ * is used, or the snapshot's id.
+ *
+ * @param client - Sui gRPC client for the world's network (testnet)
+ * @param pkg - World package, e.g. `power`
+ * @param tenant - Tenant whose tier to use when VITE_EVE_WORLD_TIER is unset
+ * @throws If the tier cannot be determined or the snapshot has no such package
+ * @category Utilities - Config
+ */
+export async function resolveWorldCallPackageId(
+  client: WorldPackageVersionsClient,
+  pkg: WorldPackage,
+  tenant?: string,
+): Promise<string> {
+  const snapshotId = getWorldCallPackageId(pkg, tenant)
+  const known = latestVersions.get(snapshotId)
+  if (known && Date.now() - known.at < LATEST_VERSION_CACHE_MS) return known.id
+  try {
+    let latest: { id: string; version: bigint } | undefined
+    let pageToken: Uint8Array | undefined
+    do {
+      const { response } = await client.movePackageService.listPackageVersions(
+        { packageId: snapshotId, ...(pageToken && { pageToken }) },
+        { timeout: LATEST_VERSION_TIMEOUT_MS },
+      )
+      for (const { packageId, version } of response.versions) {
+        if (
+          packageId &&
+          version !== undefined &&
+          version > (latest?.version ?? -1n)
+        ) {
+          latest = { id: packageId, version }
+        }
+      }
+      pageToken = response.nextPageToken?.length
+        ? response.nextPageToken
+        : undefined
+    } while (pageToken)
+    if (!latest) return known?.id ?? snapshotId
+    latestVersions.set(snapshotId, { id: latest.id, at: Date.now() })
+    return latest.id
+  } catch {
+    return known?.id ?? snapshotId
+  }
 }
 
 // Every tier's world, live included, is registered on testnet MVR.
