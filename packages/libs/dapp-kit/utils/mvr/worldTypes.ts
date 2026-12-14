@@ -120,14 +120,19 @@ export function tryGetWorldCallPackageId(
 
 /** How long a looked-up latest version is reused before asking again. */
 const LATEST_VERSION_CACHE_MS = 5 * 60_000
+/** How long a fallback is reused after a failed or empty lookup. */
+const RETRY_AFTER_FAILURE_MS = 30_000
 const LATEST_VERSION_TIMEOUT_MS = 5_000
 
-/** Latest version found per snapshot package id, with when it was found. */
-const latestVersions = new Map<string, { id: string; at: number }>()
+/** Id to call per snapshot package id, and until when to reuse it. */
+const latestVersions = new Map<string, { id: string; until: number }>()
+/** The lookup in progress per snapshot package id, shared by its callers. */
+const inFlight = new Map<string, Promise<string>>()
 
 /** Empties the latest-version cache. For tests. @internal */
 export function clearWorldCallPackageCache(): void {
   latestVersions.clear()
+  inFlight.clear()
 }
 
 /**
@@ -137,8 +142,13 @@ export function clearWorldCallPackageCache(): void {
  * from the fullnode, so a world upgrade is called without a new dapp-kit
  * release, while a call never leaves the snapshot's deployment (only the
  * holder of a package's UpgradeCap can add a version to it). Found versions
- * are reused for five minutes. When the lookup fails, the last version found
- * is used, or the snapshot's id.
+ * are reused for five minutes. When the lookup fails or finds nothing, the
+ * last version found is used, or the snapshot's id, and the lookup is retried
+ * after 30 seconds. Concurrent callers share one lookup.
+ *
+ * The fullnode is trusted: the returned id is not checked against the
+ * snapshot package, so a dishonest fullnode could name another package. Use
+ * a fullnode you trust when the id is the target of a call users sign.
  *
  * @param client - Sui gRPC client for the world's network (testnet)
  * @param pkg - World package, e.g. `power`
@@ -153,34 +163,47 @@ export async function resolveWorldCallPackageId(
 ): Promise<string> {
   const snapshotId = getWorldCallPackageId(pkg, tenant)
   const known = latestVersions.get(snapshotId)
-  if (known && Date.now() - known.at < LATEST_VERSION_CACHE_MS) return known.id
-  try {
-    let latest: { id: string; version: bigint } | undefined
-    let pageToken: Uint8Array | undefined
-    do {
-      const { response } = await client.movePackageService.listPackageVersions(
-        { packageId: snapshotId, ...(pageToken && { pageToken }) },
-        { timeout: LATEST_VERSION_TIMEOUT_MS },
-      )
-      for (const { packageId, version } of response.versions) {
-        if (
-          packageId &&
-          version !== undefined &&
-          version > (latest?.version ?? -1n)
-        ) {
-          latest = { id: packageId, version }
-        }
-      }
-      pageToken = response.nextPageToken?.length
-        ? response.nextPageToken
-        : undefined
-    } while (pageToken)
-    if (!latest) return known?.id ?? snapshotId
-    latestVersions.set(snapshotId, { id: latest.id, at: Date.now() })
-    return latest.id
-  } catch {
-    return known?.id ?? snapshotId
+  if (known && Date.now() < known.until) return known.id
+  const pending = inFlight.get(snapshotId)
+  if (pending) return pending
+  const remember = (id: string, forMs: number) => {
+    latestVersions.set(snapshotId, { id, until: Date.now() + forMs })
+    return id
   }
+  const fallBack = () =>
+    remember(known?.id ?? snapshotId, RETRY_AFTER_FAILURE_MS)
+  const lookup = lookUpLatestVersion(client, snapshotId)
+    .then((latest) =>
+      latest ? remember(latest, LATEST_VERSION_CACHE_MS) : fallBack(),
+    )
+    .catch(fallBack)
+    .finally(() => inFlight.delete(snapshotId))
+  inFlight.set(snapshotId, lookup)
+  return lookup
+}
+
+/** The highest version's id in a package's version history, if it has any. */
+async function lookUpLatestVersion(
+  client: WorldPackageVersionsClient,
+  packageId: string,
+): Promise<string | undefined> {
+  let latest: { id: string; version: bigint } | undefined
+  let pageToken: Uint8Array | undefined
+  do {
+    const { response } = await client.movePackageService.listPackageVersions(
+      { packageId, ...(pageToken && { pageToken }) },
+      { timeout: LATEST_VERSION_TIMEOUT_MS },
+    )
+    for (const { packageId: id, version } of response.versions) {
+      if (id && version !== undefined && version > (latest?.version ?? -1n)) {
+        latest = { id, version }
+      }
+    }
+    pageToken = response.nextPageToken?.length
+      ? response.nextPageToken
+      : undefined
+  } while (pageToken)
+  return latest?.id
 }
 
 // Every tier's world, live included, is registered on testnet MVR.

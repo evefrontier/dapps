@@ -1,7 +1,6 @@
+import type { WorldPackageVersionsClient } from '@evefrontier/wallet-core/tenant'
 // Types only: the SDK's entry point also loads Node-only config code
 // (`node:fs`, `node:url`), which throws in the browser
-
-import type { WorldPackageVersionsClient } from '@evefrontier/wallet-core/tenant'
 import type {
   FuelAmount,
   PowerStatus,

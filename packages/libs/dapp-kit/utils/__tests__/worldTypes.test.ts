@@ -183,6 +183,50 @@ describe('world type resolution', () => {
       )
     })
 
+    it('retries a failed lookup only after 30 seconds', async () => {
+      vi.stubEnv('VITE_EVE_WORLD_TIER', 'dev')
+      vi.useFakeTimers()
+      const { client, listPackageVersions } = clientWith(
+        new Error('unavailable'),
+        { versions: [{ packageId: UPGRADED, version: 2n }] },
+      )
+      await resolveWorldCallPackageId(client, 'power')
+      vi.advanceTimersByTime(29_000)
+      await expect(resolveWorldCallPackageId(client, 'power')).resolves.toBe(
+        getWorldCallPackageId('power'),
+      )
+      expect(listPackageVersions).toHaveBeenCalledTimes(1)
+      vi.advanceTimersByTime(1_000)
+      await expect(resolveWorldCallPackageId(client, 'power')).resolves.toBe(
+        UPGRADED,
+      )
+    })
+
+    it('retries an empty history only after 30 seconds', async () => {
+      vi.stubEnv('VITE_EVE_WORLD_TIER', 'dev')
+      vi.useFakeTimers()
+      const { client, listPackageVersions } = clientWith({ versions: [] })
+      await expect(resolveWorldCallPackageId(client, 'power')).resolves.toBe(
+        getWorldCallPackageId('power'),
+      )
+      await resolveWorldCallPackageId(client, 'power')
+      expect(listPackageVersions).toHaveBeenCalledTimes(1)
+    })
+
+    it('shares one lookup between concurrent callers', async () => {
+      vi.stubEnv('VITE_EVE_WORLD_TIER', 'dev')
+      const { client, listPackageVersions } = clientWith({
+        versions: [{ packageId: UPGRADED, version: 2n }],
+      })
+      await expect(
+        Promise.all([
+          resolveWorldCallPackageId(client, 'power'),
+          resolveWorldCallPackageId(client, 'power'),
+        ]),
+      ).resolves.toEqual([UPGRADED, UPGRADED])
+      expect(listPackageVersions).toHaveBeenCalledTimes(1)
+    })
+
     it('keeps the last found version when a later lookup fails', async () => {
       vi.stubEnv('VITE_EVE_WORLD_TIER', 'dev')
       vi.useFakeTimers()
