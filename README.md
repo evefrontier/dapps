@@ -44,7 +44,7 @@ To install all dependencies, run:
 bun install
 ```
 
-Bun only installs package versions that were published at least 24 hours ago (`minimumReleaseAge` in `bunfig.toml`).
+Bun only installs package versions that were published at least 24 hours ago (`minimumReleaseAge` in `bunfig.toml`), except `@evefrontier/wallet-core`, which it installs as soon as it is published. wallet-core's own dependencies are still gated.
 
 To run the assembly dApp locally, follow the steps in its [README](./packages/apps/assembly/README.md#getting-started).
 
