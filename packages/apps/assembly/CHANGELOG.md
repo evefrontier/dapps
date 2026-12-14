@@ -9,7 +9,7 @@
 ### Patch Changes
 
 - Updated dependencies
-  - @evefrontier/dapp-kit@0.2.0-alpha.4 (wallet-core 0.2.1-alpha.6)
+  - @evefrontier/dapp-kit@0.2.0 (wallet-core 0.3.0)
 
 ## 0.4.7
 
