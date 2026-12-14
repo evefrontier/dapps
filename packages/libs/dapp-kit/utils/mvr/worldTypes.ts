@@ -4,6 +4,7 @@ import {
   TENANT_CONFIG,
   type TenantId,
   type WorldPackage,
+  type WorldPackageVersionsClient,
   type WorldTypeKey,
   getWorldPackageId as walletCoreGetWorldPackageId,
   getWorldType as walletCoreGetWorldType,
@@ -74,10 +75,11 @@ export const getWorldPackageId = (pkg: WorldPackage, tenant?: string): string =>
   walletCoreGetWorldPackageId(getWorldTier(tenant), pkg)
 
 /**
- * The id of a world package's latest version for the resolved tier: what a
- * Move call targets. Read from the same MVR snapshot as the types, so a call
- * stays on the world the types belong to even after the live MVR name moves
- * to a new deployment.
+ * The id of a world package's latest version for the resolved tier, as the
+ * MVR snapshot recorded it. Read from the same snapshot as the types, so a
+ * call stays on the world the types belong to even after the live MVR name
+ * moves to a new deployment. A world upgrade after the snapshot is not seen
+ * here; {@link resolveWorldCallPackageId} asks the chain for it.
  *
  * @param pkg - World package, e.g. `power`
  * @param tenant - Tenant whose tier to use when VITE_EVE_WORLD_TIER is unset
@@ -90,7 +92,7 @@ export function getWorldCallPackageId(
 ): string {
   const tier = getWorldTier(tenant)
   const name = worldMvrName(pkg, tier)
-  const id = mvrPackageId(name, tier)
+  const id = mvrPackageId(name)
   if (!id) throw new Error(`No MVR resolution for "${name}".`)
   return id
 }
@@ -113,13 +115,101 @@ export function tryGetWorldCallPackageId(
   } catch {
     return null
   }
-  return mvrPackageId(worldMvrName(pkg, tier), tier) ?? null
+  return mvrPackageId(worldMvrName(pkg, tier)) ?? null
 }
 
-const mvrPackageId = (name: string, tier: ApiTier): string | undefined => {
-  const packages: Record<string, string | undefined> = getMvrCache(
-    tier === 'live' ? 'mainnet' : 'testnet',
-  ).packages
+/** How long a looked-up latest version is reused before asking again. */
+const LATEST_VERSION_CACHE_MS = 5 * 60_000
+/** How long a fallback is reused after a failed or empty lookup. */
+const RETRY_AFTER_FAILURE_MS = 30_000
+const LATEST_VERSION_TIMEOUT_MS = 5_000
+
+/** Id to call per snapshot package id, and until when to reuse it. */
+const latestVersions = new Map<string, { id: string; until: number }>()
+/** The lookup in progress per snapshot package id, shared by its callers. */
+const inFlight = new Map<string, Promise<string>>()
+
+/** Empties the latest-version cache. For tests. @internal */
+export function clearWorldCallPackageCache(): void {
+  latestVersions.clear()
+  inFlight.clear()
+}
+
+/**
+ * The id of a world package's latest on-chain version for the resolved tier:
+ * what a Move call targets. Starts from the MVR snapshot's id
+ * ({@link getWorldCallPackageId}) and reads that package's version history
+ * from the fullnode, so a world upgrade is called without a new dapp-kit
+ * release, while a call never leaves the snapshot's deployment (only the
+ * holder of a package's UpgradeCap can add a version to it). Found versions
+ * are reused for five minutes. When the lookup fails or finds nothing, the
+ * last version found is used, or the snapshot's id, and the lookup is retried
+ * after 30 seconds. Concurrent callers share one lookup.
+ *
+ * The fullnode is trusted: the returned id is not checked against the
+ * snapshot package, so a dishonest fullnode could name another package. Use
+ * a fullnode you trust when the id is the target of a call users sign.
+ *
+ * @param client - Sui gRPC client for the world's network (testnet)
+ * @param pkg - World package, e.g. `power`
+ * @param tenant - Tenant whose tier to use when VITE_EVE_WORLD_TIER is unset
+ * @throws If the tier cannot be determined or the snapshot has no such package
+ * @category Utilities - Config
+ */
+export async function resolveWorldCallPackageId(
+  client: WorldPackageVersionsClient,
+  pkg: WorldPackage,
+  tenant?: string,
+): Promise<string> {
+  const snapshotId = getWorldCallPackageId(pkg, tenant)
+  const known = latestVersions.get(snapshotId)
+  if (known && Date.now() < known.until) return known.id
+  const pending = inFlight.get(snapshotId)
+  if (pending) return pending
+  const remember = (id: string, forMs: number) => {
+    latestVersions.set(snapshotId, { id, until: Date.now() + forMs })
+    return id
+  }
+  const fallBack = () =>
+    remember(known?.id ?? snapshotId, RETRY_AFTER_FAILURE_MS)
+  const lookup = lookUpLatestVersion(client, snapshotId)
+    .then((latest) =>
+      latest ? remember(latest, LATEST_VERSION_CACHE_MS) : fallBack(),
+    )
+    .catch(fallBack)
+    .finally(() => inFlight.delete(snapshotId))
+  inFlight.set(snapshotId, lookup)
+  return lookup
+}
+
+/** The highest version's id in a package's version history, if it has any. */
+async function lookUpLatestVersion(
+  client: WorldPackageVersionsClient,
+  packageId: string,
+): Promise<string | undefined> {
+  let latest: { id: string; version: bigint } | undefined
+  let pageToken: Uint8Array | undefined
+  do {
+    const { response } = await client.movePackageService.listPackageVersions(
+      { packageId, ...(pageToken && { pageToken }) },
+      { timeout: LATEST_VERSION_TIMEOUT_MS },
+    )
+    for (const { packageId: id, version } of response.versions) {
+      if (id && version !== undefined && version > (latest?.version ?? -1n)) {
+        latest = { id, version }
+      }
+    }
+    pageToken = response.nextPageToken?.length
+      ? response.nextPageToken
+      : undefined
+  } while (pageToken)
+  return latest?.id
+}
+
+// Every tier's world, live included, is registered on testnet MVR.
+const mvrPackageId = (name: string): string | undefined => {
+  const packages: Record<string, string | undefined> =
+    getMvrCache('testnet').packages
   return packages[name]
 }
 

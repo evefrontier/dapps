@@ -1,6 +1,6 @@
 # @evefrontier/dapp-kit
 
-## 0.2.0-alpha.4
+## 0.2.0
 
 ### Minor Changes
 
@@ -12,6 +12,8 @@
 - `useCharacterSearch` takes `source`: `'events'` (default) searches the character directory as before; `'indexer'` sends each query, debounced and not retried, to the Fenris private indexer, without fetching the directory
 - add `searchIndexedCharacters`: searches names on the Fenris private indexer of the world tier (`getFenrisIndexerUrl`; `VITE_FENRIS_INDEXER_URL` overrides it, `FENRIS_INDEXER_URL` is the live fallback), with the in-game id from the indexer's `itemId` and only each wallet's newest character. Only the live tier's indexer has character search
 - add `resolveIndexedCharacters`, which drops indexer results that a newer character on the same wallet in the directory replaces, and `withoutReplacedCharacters`
+- add `resolveWorldCallPackageId`: the latest on-chain version of a world package, read from the version history of the MVR snapshot's package, so a world upgrade is called without a new dapp-kit release. A found version is reused for five minutes; a failed or empty lookup falls back to the last version found, or the snapshot's id, for 30 seconds. Concurrent callers share one lookup. The fullnode is trusted to report the package's own versions
+- Breaking: `fetchProjectedSnapshot` takes a Sui gRPC client (it needs `movePackageService`; `dAppKit.getClient()` is one) and calls the latest version of the world's power package
 
 ### Patch Changes
 
@@ -21,6 +23,9 @@
 - `searchCharacters` returns only each wallet's most recent character for a name search too, as it already did for a wallet address: an older character's name no longer matches
 - `useCharacterSearch` with `source: 'indexer'` no longer reports `isLoading` while `enabled` is false, and no longer searches a directory another caller has cached
 - wallet-core 0.2.1-alpha.5: sponsored-transaction verification accepts upgrades of pinned world packages
+- wallet-core 0.2.1-alpha.6: Stillness (live) world types, package ids and ObjectRegistry, and its new EVE coin type
+- wallet-core 0.3.0: the dev world's MVR snapshot after its upgrade
+- `getWorldCallPackageId` and `tryGetWorldCallPackageId` resolve the live tier: they read the testnet MVR snapshot, where every tier's world is registered, instead of the empty mainnet one
 
 ## 0.2.0-alpha.3
 

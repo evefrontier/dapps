@@ -1,3 +1,4 @@
+import type { WorldPackageVersionsClient } from '@evefrontier/wallet-core/tenant'
 // Types only: the SDK's entry point also loads Node-only config code
 // (`node:fs`, `node:url`), which throws in the browser
 import type {
@@ -10,7 +11,7 @@ import type {
 import { type BcsType, bcs } from '@mysten/sui/bcs'
 import type { ClientWithCoreApi } from '@mysten/sui/client'
 import { Transaction } from '@mysten/sui/transactions'
-import { getWorldCallPackageId } from './mvr/worldTypes'
+import { resolveWorldCallPackageId } from './mvr/worldTypes'
 
 /** Any address will do: the read is simulated, so nothing signs or pays. */
 const READ_SENDER = '0x0'
@@ -186,20 +187,22 @@ export function parseProjectedSnapshot(bytes: Uint8Array): ProjectedSnapshot {
  * and needs no wallet.
  *
  * @category Utilities - Power
- * @param client - Sui client for the entity's network
+ * @param client - Sui gRPC client for the entity's network; it also finds the
+ *   latest version of the world's power package
  * @param entityId - The entity's object id; it must have a power grid
  * @param tenant - Tenant whose world tier to call
  * @throws If the call fails, e.g. the entity has no power grid
  */
 export async function fetchProjectedSnapshot(
-  client: ClientWithCoreApi,
+  client: ClientWithCoreApi & WorldPackageVersionsClient,
   entityId: string,
   tenant?: string,
 ): Promise<ProjectedSnapshot> {
+  const packageId = await resolveWorldCallPackageId(client, 'power', tenant)
   const tx = new Transaction()
   tx.setSender(READ_SENDER)
   tx.moveCall({
-    target: `${getWorldCallPackageId('power', tenant)}::power_grid::projected_snapshot`,
+    target: `${packageId}::power_grid::projected_snapshot`,
     arguments: [tx.object(entityId), tx.object.clock()],
   })
   const res = await client.core.simulateTransaction({

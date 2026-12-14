@@ -1,3 +1,4 @@
+import { getWorldType } from '@evefrontier/wallet-core/tenant'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { State } from '../../types'
 import { parseStatus } from '../mapping'
@@ -199,9 +200,11 @@ describe('mapping utilities', () => {
       vi.stubEnv('VITE_EVE_WORLD_TIER', '')
       const { getObjectId } = await import('../mapping')
 
-      // stillness runs the live tier, which has no world packages registered yet
-      await expect(getObjectId('12345', 'stillness')).rejects.toThrow(
-        'MVR cache has no type-origin entry',
+      await getObjectId('12345', 'stillness')
+
+      // stillness runs the live tier
+      expect(getSingletonObjectByType).toHaveBeenCalledWith(
+        getWorldType('live', 'core::object_registry::ObjectRegistry'),
       )
     })
   })

@@ -1,5 +1,16 @@
 # @eveworld/assembly
 
+## 0.5.0
+
+### Minor Changes
+
+- Stillness (live) support: live world call packages resolve, so the grid snapshot finds the live `power` package
+
+### Patch Changes
+
+- Updated dependencies
+  - @evefrontier/dapp-kit@0.2.0 (wallet-core 0.3.0)
+
 ## 0.4.7
 
 ### Patch Changes
