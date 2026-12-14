@@ -5,7 +5,7 @@
 #     --build-arg VITE_EVE_WORLD_TIER=uat .
 
 # The bundle is architecture-independent: build it once on the build platform.
-FROM --platform=$BUILDPLATFORM node:25.8.1-slim AS build
+FROM --platform=$BUILDPLATFORM node:26.15.0-slim AS build
 RUN npm install -g bun@1.4.5
 WORKDIR /src
 COPY . .
