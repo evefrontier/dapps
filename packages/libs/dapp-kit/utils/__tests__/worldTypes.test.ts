@@ -1,4 +1,10 @@
-import { TENANT_CONFIG, TenantId } from '@evefrontier/wallet-core/tenant'
+import {
+  getMvrCache,
+  TENANT_CONFIG,
+  TenantId,
+  getWorldType as walletCoreGetWorldType,
+  worldMvrName,
+} from '@evefrontier/wallet-core/tenant'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   getObjectRegistryType,
@@ -63,12 +69,12 @@ describe('world type resolution', () => {
     })
   })
 
-  it('throws for a tenant whose tier is not in the MVR snapshot', () => {
+  it("resolves a tenant's types on its tier", () => {
     vi.stubEnv('VITE_EVE_WORLD_TIER', '')
-    // stillness runs the live tier, which has no world packages registered yet
-    expect(() =>
+    // stillness runs the live tier
+    expect(
       getWorldType('core::entity_key::EntityKey', TenantId.STILLNESS),
-    ).toThrow('MVR cache has no type-origin entry')
+    ).toBe(walletCoreGetWorldType('live', 'core::entity_key::EntityKey'))
   })
 
   describe('tryGetWorldCallPackageId', () => {
@@ -79,9 +85,19 @@ describe('world type resolution', () => {
       )
     })
 
-    it('is null for a tier not in the MVR snapshot, or an unknown tenant', () => {
+    it('resolves the live tier from the testnet snapshot', () => {
       vi.stubEnv('VITE_EVE_WORLD_TIER', '')
-      expect(tryGetWorldCallPackageId('power', TenantId.STILLNESS)).toBeNull()
+      const packages: Record<string, string> = getMvrCache('testnet').packages
+      expect(tryGetWorldCallPackageId('power', TenantId.STILLNESS)).toBe(
+        packages[worldMvrName('power', 'live')],
+      )
+      expect(getWorldCallPackageId('power', TenantId.STILLNESS)).toBe(
+        packages[worldMvrName('power', 'live')],
+      )
+    })
+
+    it('is null for an unknown tenant', () => {
+      vi.stubEnv('VITE_EVE_WORLD_TIER', '')
       expect(tryGetWorldCallPackageId('power', 'my-local-tenant')).toBeNull()
     })
   })

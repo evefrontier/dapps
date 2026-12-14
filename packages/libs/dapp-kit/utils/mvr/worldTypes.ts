@@ -90,7 +90,7 @@ export function getWorldCallPackageId(
 ): string {
   const tier = getWorldTier(tenant)
   const name = worldMvrName(pkg, tier)
-  const id = mvrPackageId(name, tier)
+  const id = mvrPackageId(name)
   if (!id) throw new Error(`No MVR resolution for "${name}".`)
   return id
 }
@@ -113,13 +113,13 @@ export function tryGetWorldCallPackageId(
   } catch {
     return null
   }
-  return mvrPackageId(worldMvrName(pkg, tier), tier) ?? null
+  return mvrPackageId(worldMvrName(pkg, tier)) ?? null
 }
 
-const mvrPackageId = (name: string, tier: ApiTier): string | undefined => {
-  const packages: Record<string, string | undefined> = getMvrCache(
-    tier === 'live' ? 'mainnet' : 'testnet',
-  ).packages
+// Every tier's world, live included, is registered on testnet MVR.
+const mvrPackageId = (name: string): string | undefined => {
+  const packages: Record<string, string | undefined> =
+    getMvrCache('testnet').packages
   return packages[name]
 }
 
