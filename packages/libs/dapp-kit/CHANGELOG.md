@@ -24,6 +24,7 @@
 - `useCharacterSearch` with `source: 'indexer'` no longer reports `isLoading` while `enabled` is false, and no longer searches a directory another caller has cached
 - wallet-core 0.2.1-alpha.5: sponsored-transaction verification accepts upgrades of pinned world packages
 - wallet-core 0.2.1-alpha.6: Stillness (live) world types, package ids and ObjectRegistry, and its new EVE coin type
+- wallet-core 0.3.0: the dev world's MVR snapshot after its upgrade
 - `getWorldCallPackageId` and `tryGetWorldCallPackageId` resolve the live tier: they read the testnet MVR snapshot, where every tier's world is registered, instead of the empty mainnet one
 
 ## 0.2.0-alpha.3
