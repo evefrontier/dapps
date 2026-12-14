@@ -1,6 +1,6 @@
 # @evefrontier/dapp-kit
 
-## 0.2.0-alpha.4
+## 0.2.0
 
 ### Minor Changes
 
