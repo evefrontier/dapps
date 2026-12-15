@@ -13,6 +13,7 @@ const entries = {
   './providers': () => import('../providers'),
   './types': () => import('../types'),
   './utils': () => import('../utils'),
+  './wallet': () => import('../wallet'),
 }
 
 describe('public exports', () => {

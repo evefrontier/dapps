@@ -159,6 +159,7 @@ exports[`public exports > keeps the exports of . 1`] = `
   "sharedBurnImpulse",
   "shouldAutoConnect",
   "snapshotExpiresAt",
+  "supportsSponsoredTransaction",
   "tryGetWorldCallPackageId",
   "typeNamesFrom",
   "useCharacterDirectory",
@@ -382,5 +383,13 @@ exports[`public exports > keeps the exports of ./utils 1`] = `
   "usedMw",
   "volatilityShare",
   "withoutReplacedCharacters",
+]
+`;
+
+exports[`public exports > keeps the exports of ./wallet 1`] = `
+[
+  "getSponsoredTransactionFeature",
+  "supportsSponsoredTransaction",
+  "walletSupportsSponsoredTransaction",
 ]
 `;
