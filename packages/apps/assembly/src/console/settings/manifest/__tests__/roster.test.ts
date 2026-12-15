@@ -2,7 +2,9 @@ import { QueryClient } from '@tanstack/react-query'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('@evefrontier/dapp-kit', () => ({
-  ENTITY_MANIFEST_QUERY_KEY: 'entityManifest',
+  manifestQueryKeys: {
+    byId: (manifestId: string) => ['entityManifest', manifestId],
+  },
 }))
 
 import { waitForCachedRoster, waitForRoster } from '../roster'

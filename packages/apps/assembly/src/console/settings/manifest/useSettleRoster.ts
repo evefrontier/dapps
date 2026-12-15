@@ -1,6 +1,6 @@
 import {
-  ENTITY_MANIFEST_QUERY_KEY,
   fetchManifest,
+  manifestQueryKeys,
   useSmartObject,
 } from '@evefrontier/dapp-kit'
 import { useQueryClient } from '@tanstack/react-query'
@@ -48,12 +48,12 @@ export function useSettleRoster(): (
     })
     if (manifest) {
       queryClient.setQueriesData(
-        { queryKey: [ENTITY_MANIFEST_QUERY_KEY, manifestId] },
+        { queryKey: manifestQueryKeys.byId(manifestId) },
         manifest,
       )
     } else {
       await queryClient.invalidateQueries({
-        queryKey: [ENTITY_MANIFEST_QUERY_KEY, manifestId],
+        queryKey: manifestQueryKeys.byId(manifestId),
       })
     }
   }

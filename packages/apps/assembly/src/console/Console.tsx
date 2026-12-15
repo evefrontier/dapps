@@ -1,21 +1,20 @@
 import {
   abbreviateAddress,
   canManage,
+  liveGrid,
   useConnection,
+  useGridSnapshot,
   useSmartObject,
 } from '@evefrontier/dapp-kit'
 import { type ConsoleTab, ConsoleView } from '@eveworld/ui-components'
 import { useMemo, useState } from 'react'
-
 import { isPanelEnabled, useFlagVariant, useViewRole } from '../flags'
 import AirlockTab from './airlock/AirlockTab'
 import { consoleNote, consoleTabs, roleChip } from './consoleFrame'
 import DappTab from './dapp/DappTab'
 import IdentityPanel from './identity/IdentityPanel'
-import { liveGrid } from './liveGrid'
 import OverviewTab from './overview/OverviewTab'
 import SettingsTab from './settings/SettingsTab'
-import { useGridSnapshot } from './useGridSnapshot'
 import { useNow } from './useNow'
 
 /**

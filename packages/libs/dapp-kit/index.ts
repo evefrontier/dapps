@@ -17,12 +17,14 @@ export type {
 // Hook error types and sponsored transaction types
 export {
   ENTITY_MANIFEST_QUERY_KEY,
+  manifestQueryKeys,
   useCharacterDirectory,
   useCharacterSearch,
   useConnection,
   useEntityControllers,
   useEntityManifest,
   useEntityRole,
+  useGridSnapshot,
   useMemberManifests,
   useNotification,
   useOwnedManifests,

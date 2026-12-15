@@ -6,7 +6,6 @@ const graphql = vi.hoisted(() => vi.fn())
 vi.mock('@evefrontier/dapp-kit', () => ({
   createLogger: () => ({ info: vi.fn(), error: vi.fn() }),
   executeGraphQLQuery: graphql,
-  ENTITY_MANIFEST_QUERY_KEY: 'entityManifest',
   SponsoredTransactionActions: {
     MANIFEST_CREATE: 'manifest-create',
     MANIFEST_ATTACH: 'manifest-attach',

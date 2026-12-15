@@ -1,4 +1,4 @@
-import type { PowerOnCheck } from '../liveGrid'
+import type { PowerOnCheck } from '@evefrontier/dapp-kit'
 
 /** Sample `PowerOnCheck`s for each `assembly-preview-power-on` case. */
 const PREVIEW_CASES: Record<string, PowerOnCheck> = {

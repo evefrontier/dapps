@@ -2,7 +2,7 @@ import { type UseQueryResult, useQuery } from '@tanstack/react-query'
 import type { EntityManifest } from '../types'
 import { fetchOwnedManifests } from '../utils/entity'
 import { useConnection } from './useConnection'
-import { ENTITY_MANIFEST_QUERY_KEY } from './useEntityManifest'
+import { manifestQueryKeys } from './useEntityManifest'
 import { useSmartObject } from './useSmartObject'
 
 /**
@@ -27,7 +27,7 @@ export function useOwnedManifests(
   const address = currentAccount?.address ?? null
 
   return useQuery({
-    queryKey: [ENTITY_MANIFEST_QUERY_KEY, 'owned', address, tenant],
+    queryKey: [...manifestQueryKeys.owned, address, tenant],
     queryFn: () =>
       address ? fetchOwnedManifests(address, tenant || undefined) : [],
     enabled: !!address && (options.enabled ?? true),

@@ -9,6 +9,9 @@
   - utilities: `isOwner`, `getDappUrl`, `findOwnerByAddress`, `getAdjustedBurnRate` (and `AdjustedBurnRate`; the fuel maths in `fuelBurn` and `projectGrid` replaces it), `getEnv` and `getCommonItems`
   - the deprecated `assemblyOwner` on `SmartObjectContextType` / `useSmartObject()`, always `null` since 0.2.0-alpha.0
   - the deprecated `linked_gate_id`, `energy_source_id` and `owner_cap_id` fields of `RawSuiObjectData`
+- add `liveGrid`: the power grid now, for display, from the chain's projection (`power_grid::projected_snapshot`) when there is one, otherwise projected locally from the grid as last settled; with `PowerOnCheck`, what switching the grid on would meet (it would trip straight back off, or the generators make nothing). Also `LiveGrid`, `LiveGenerator`, `TimedSnapshot` and `snapshotExpiresAt`. Moved from the assembly dapp
+- add `useGridSnapshot(entity, tenant)`: the chain's projection of the entity's grid, read again on every grid change, at the earliest pool run-out and on a 60 s backstop; null for a `fuelFactor` grid, on a tier with no power call package, or after a failed read. Moved from the assembly dapp
+- add `manifestQueryKeys`: `byId(manifestId)`, `owned` and `member`, the key prefixes of `useEntityManifest`, `useOwnedManifests` and `useMemberManifests`, to invalidate or update them without spelling out the key shapes
 
 ### Patch Changes
 

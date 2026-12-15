@@ -1,8 +1,7 @@
-import type { EntityData } from '@evefrontier/dapp-kit'
+import type { EntityData, PowerOnCheck } from '@evefrontier/dapp-kit'
 import { MainBreakerView } from '@eveworld/ui-components'
 import { useSponsoredAction } from '../../actions/useSponsoredAction'
 import { isPanelEnabled, useFlagVariant } from '../../flags'
-import type { PowerOnCheck } from '../liveGrid'
 import { powerOnNote, previewPowerOn } from './powerOn'
 import { setGridPower } from './setGridPower'
 

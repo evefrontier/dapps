@@ -1,7 +1,4 @@
-import {
-  ENTITY_MANIFEST_QUERY_KEY,
-  useSmartObject,
-} from '@evefrontier/dapp-kit'
+import { manifestQueryKeys, useSmartObject } from '@evefrontier/dapp-kit'
 import { type QueryClient, useQueryClient } from '@tanstack/react-query'
 
 /**
@@ -25,16 +22,17 @@ export function refreshManifests({
   manifestsChanged?: boolean
 }): Promise<unknown> {
   if (manifestsChanged) {
-    for (const kind of ['owned', 'member']) {
-      void queryClient.invalidateQueries({
-        queryKey: [ENTITY_MANIFEST_QUERY_KEY, kind],
-      })
+    for (const queryKey of [
+      manifestQueryKeys.owned,
+      manifestQueryKeys.member,
+    ]) {
+      void queryClient.invalidateQueries({ queryKey })
     }
   }
   if (settle) return settle()
   if (!manifestId) return Promise.resolve()
   return queryClient.invalidateQueries({
-    queryKey: [ENTITY_MANIFEST_QUERY_KEY, manifestId],
+    queryKey: manifestQueryKeys.byId(manifestId),
   })
 }
 

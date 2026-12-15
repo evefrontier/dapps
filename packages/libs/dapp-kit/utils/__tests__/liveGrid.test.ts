@@ -1,12 +1,12 @@
 import type {
-  EntityPowerGrid,
   GeneratorSnapshot,
   ModuleSnapshot,
   ProjectedPool,
   ProjectedSnapshot,
-} from '@evefrontier/dapp-kit'
+} from '@evefrontier/world-sdk'
 import { describe, expect, it } from 'vitest'
 
+import type { EntityPowerGrid } from '../../types'
 import { liveGrid, snapshotExpiresAt } from '../liveGrid'
 
 /** Power and fuel on a `pools` grid are at 1e9; the console shows them at 1e4. */

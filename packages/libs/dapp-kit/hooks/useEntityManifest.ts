@@ -18,6 +18,22 @@ import { useSmartObject } from './useSmartObject'
 export const ENTITY_MANIFEST_QUERY_KEY = 'entityManifest'
 
 /**
+ * Query keys of the manifest reads, each a prefix to invalidate or update them
+ * by: `byId(manifestId)` for one manifest ({@link useEntityManifest}),
+ * `owned` for the manifests a wallet authors ({@link useOwnedManifests}) and
+ * `member` for those listing its characters ({@link useMemberManifests}), the
+ * last two for every wallet and tenant.
+ *
+ * @category Hooks - Access
+ */
+export const manifestQueryKeys = {
+  byId: (manifestId: string | null) =>
+    [ENTITY_MANIFEST_QUERY_KEY, manifestId] as const,
+  owned: [ENTITY_MANIFEST_QUERY_KEY, 'owned'] as const,
+  member: [ENTITY_MANIFEST_QUERY_KEY, 'member'] as const,
+}
+
+/**
  * Hook for the manifest attached to the selected entity (its Policy's
  * `manifest`): the name and every character on it.
  *
@@ -43,7 +59,7 @@ export function useEntityManifest(): UseQueryResult<
   const refetchOnEvent = useCallback(
     () =>
       queryClient.invalidateQueries({
-        queryKey: [ENTITY_MANIFEST_QUERY_KEY, manifestId],
+        queryKey: manifestQueryKeys.byId(manifestId),
       }),
     [queryClient, manifestId],
   )
@@ -57,7 +73,7 @@ export function useEntityManifest(): UseQueryResult<
   })
 
   return useQuery({
-    queryKey: [ENTITY_MANIFEST_QUERY_KEY, manifestId],
+    queryKey: manifestQueryKeys.byId(manifestId),
     queryFn: () => (manifestId ? fetchManifest(manifestId) : null),
     enabled: !!manifestId,
     refetchInterval:

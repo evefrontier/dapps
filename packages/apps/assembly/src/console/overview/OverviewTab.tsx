@@ -1,8 +1,7 @@
+import type { LiveGrid } from '@evefrontier/dapp-kit'
 import { type EntityData, useTypeNames } from '@evefrontier/dapp-kit'
 import { OverviewView } from '@eveworld/ui-components'
 import { useMemo } from 'react'
-
-import type { LiveGrid } from '../liveGrid'
 import { buildBoard } from './board'
 import MainBreaker from './MainBreaker'
 import { fuelPanel, gridReadouts, overviewSections } from './overviewView'

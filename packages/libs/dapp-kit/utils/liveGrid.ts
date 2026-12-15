@@ -1,6 +1,8 @@
+import type { PowerStatus, ProjectedSnapshot } from '@evefrontier/world-sdk'
+
+import type { EntityPowerGrid } from '../types'
+import { burnBreakdown, normalizeFuel, normalizeMw, projectGrid } from './fuel'
 import {
-  burnBreakdown,
-  type EntityPowerGrid,
   type GeneratorState,
   type GeneratorStatus,
   type GridSummary,
@@ -9,15 +11,10 @@ import {
   type ModuleState,
   moduleStates,
   type NoPowerReason,
-  normalizeFuel,
-  normalizeMw,
-  type PowerStatus,
-  type ProjectedSnapshot,
-  projectGrid,
-} from '@evefrontier/dapp-kit'
+} from './grid'
 
 /**
- * The grid as it stands now, for everything the console draws. From the
+ * The grid as it stands now, for display. From the
  * chain's own projection (`power_grid::projected_snapshot`) when there is
  * one; otherwise from dapp-kit's port of the contract maths, which is all a
  * `fuelFactor` grid or a failed read has.
@@ -28,17 +25,31 @@ import {
  * is fetched again at the run-out and on every grid event.
  */
 
-/** A snapshot and when it was read (ms since the epoch, local clock). */
+/**
+ * A snapshot and when it was read (ms since the epoch, local clock).
+ *
+ * @category Utilities - Power
+ */
 export interface TimedSnapshot {
   snapshot: ProjectedSnapshot
   atMs: number
 }
 
+/**
+ * A generator as {@link liveGrid} sees it now.
+ *
+ * @category Utilities - Power
+ */
 export interface LiveGenerator extends GeneratorState {
   /** What it sends out now, fixed point at 10^4; 0 unless running */
   outputMw: bigint
 }
 
+/**
+ * The grid now, as {@link liveGrid} returns it.
+ *
+ * @category Utilities - Power
+ */
 export interface LiveGrid {
   /** Whether the grid is on now, a trip included */
   on: boolean
@@ -59,7 +70,9 @@ export interface LiveGrid {
 /**
  * What Power on would meet, decided on the grid's raw MW: `normalizeMw`
  * truncates, so a need just over the output, or an output under 10^-4 MW,
- * would read as a fit or as zero at the console's scale.
+ * would read as a fit or as zero at display scale.
+ *
+ * @category Utilities - Power
  */
 export interface PowerOnCheck {
   /**
@@ -76,8 +89,8 @@ const U64_MAX = (1n << 64n) - 1n
 
 /**
  * `desired_firm_mw`: what the Firm modules switched on need, raw, saturating
- * at `U64_MAX` like the contract. dapp-kit keeps its own port private; this
- * one also takes the snapshot's module shape.
+ * at `U64_MAX` like the contract. `fuel.ts` has a private port for the
+ * parsed grid; this one also takes the snapshot's module shape.
  */
 function desiredFirmMw(
   modules: { desiredOnline: boolean; firm: boolean; powerReq: bigint }[],
@@ -108,6 +121,8 @@ const max = (a: bigint, b: bigint) => (a > b ? a : b)
 /**
  * The grid now: from `timed` when it is set and the grid follows the `pools`
  * maths, otherwise projected locally from the grid as last settled.
+ *
+ * @category Utilities - Power
  */
 export function liveGrid(
   grid: EntityPowerGrid,
@@ -360,6 +375,8 @@ function gridState(
 /**
  * When the snapshot stops holding: the earliest pool run-out after `nowMs`, in
  * ms since the epoch; null when no pool runs out after it.
+ *
+ * @category Utilities - Power
  */
 export function snapshotExpiresAt(
   snapshot: ProjectedSnapshot,

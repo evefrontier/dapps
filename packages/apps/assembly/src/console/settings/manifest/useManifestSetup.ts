@@ -1,7 +1,4 @@
-import {
-  ENTITY_MANIFEST_QUERY_KEY,
-  type EntityData,
-} from '@evefrontier/dapp-kit'
+import { type EntityData, manifestQueryKeys } from '@evefrontier/dapp-kit'
 import type { ManifestSetupData } from '@eveworld/ui-components'
 import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
@@ -56,7 +53,7 @@ function useAwaitCreatedManifest(
         return
       }
       void queryClient.invalidateQueries({
-        queryKey: [ENTITY_MANIFEST_QUERY_KEY, 'owned'],
+        queryKey: manifestQueryKeys.owned,
       })
     }, CREATED_REFRESH_MS)
     return () => clearInterval(timer)
@@ -173,7 +170,7 @@ export function useManifestSetup({
             }
             // A failed send skips the refresh: list the new manifest anyway
             void queryClient.invalidateQueries({
-              queryKey: [ENTITY_MANIFEST_QUERY_KEY, 'owned'],
+              queryKey: manifestQueryKeys.owned,
             })
           }
           throw error

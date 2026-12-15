@@ -1,9 +1,7 @@
-import type { EntityData, ModuleStatus } from '@evefrontier/dapp-kit'
-
+import type { EntityData, LiveGrid, ModuleStatus } from '@evefrontier/dapp-kit'
 import { shortCode } from '../format'
 import type { Lamp } from '../lamp'
 import { sectionName } from '../layout'
-import type { LiveGrid } from '../liveGrid'
 
 /**
  * What the console draws, worked out from the parsed entity. Display names

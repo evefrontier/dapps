@@ -1,8 +1,7 @@
 import type { EntityData } from '@evefrontier/dapp-kit'
+import { liveGrid } from '@evefrontier/dapp-kit'
 import { describe, expect, it } from 'vitest'
-
 import { entity } from '../../__tests__/fixtures'
-import { liveGrid } from '../../liveGrid'
 import { buildBoard } from '../board'
 
 /** The board with the grid projected locally at time 0 */

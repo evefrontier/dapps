@@ -1,7 +1,4 @@
-import {
-  ENTITY_MANIFEST_QUERY_KEY,
-  type EntityManifest,
-} from '@evefrontier/dapp-kit'
+import { type EntityManifest, manifestQueryKeys } from '@evefrontier/dapp-kit'
 import type { QueryClient } from '@tanstack/react-query'
 
 /** The indexer can lag the execution that just returned its digest. */
@@ -76,7 +73,7 @@ export function waitForCachedRoster({
   const shows = () =>
     queryClient
       .getQueriesData<EntityManifest | null>({
-        queryKey: [ENTITY_MANIFEST_QUERY_KEY, manifestId],
+        queryKey: manifestQueryKeys.byId(manifestId),
       })
       .some(
         ([, manifest]) =>

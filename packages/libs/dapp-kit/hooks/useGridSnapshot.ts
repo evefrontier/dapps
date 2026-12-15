@@ -1,12 +1,10 @@
-import {
-  dAppKit,
-  type EntityData,
-  fetchProjectedSnapshot,
-  tryGetWorldCallPackageId,
-} from '@evefrontier/dapp-kit'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 
-import { snapshotExpiresAt, type TimedSnapshot } from './liveGrid'
+import { dAppKit } from '../config/dapp-kit'
+import type { EntityData } from '../types'
+import { fetchProjectedSnapshot } from '../utils/gridSnapshot'
+import { snapshotExpiresAt, type TimedSnapshot } from '../utils/liveGrid'
+import { tryGetWorldCallPackageId } from '../utils/mvr/worldTypes'
 
 /** Read again at least this often, in case a grid event is missed. */
 const BACKSTOP_MS = 60_000
@@ -18,8 +16,10 @@ const RUN_OUT_MARGIN_MS = 2_000
  * changes (the entity is refetched on every grid event), when the earliest
  * pool runs out, and on a slow backstop. Null while loading, for a grid with
  * no snapshot (`fuelFactor` maths), on a tier with no call package in the MVR
- * snapshot, and when the last read failed; the console then projects the grid
- * itself.
+ * snapshot, and when the last read failed; {@link liveGrid} then projects
+ * the grid locally.
+ *
+ * @category Hooks - Power
  */
 export function useGridSnapshot(
   entity: EntityData | null,

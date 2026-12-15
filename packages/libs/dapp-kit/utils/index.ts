@@ -83,6 +83,15 @@ export {
   type NoPowerReason,
 } from './grid'
 export { fetchProjectedSnapshot, parseProjectedSnapshot } from './gridSnapshot'
+// Power grid now: the chain's projection when read, else the local one
+export {
+  type LiveGenerator,
+  type LiveGrid,
+  liveGrid,
+  type PowerOnCheck,
+  snapshotExpiresAt,
+  type TimedSnapshot,
+} from './liveGrid'
 // Logging
 export * from './logger'
 export {

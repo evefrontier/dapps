@@ -1,7 +1,7 @@
 import { type UseQueryResult, useQuery } from '@tanstack/react-query'
 import type { EntityManifest } from '../types'
 import { fetchManifestsListing } from '../utils/entity'
-import { ENTITY_MANIFEST_QUERY_KEY } from './useEntityManifest'
+import { manifestQueryKeys } from './useEntityManifest'
 import { useSmartObject } from './useSmartObject'
 
 /**
@@ -25,7 +25,7 @@ export function useMemberManifests(
   const ids = characterIds ? [...characterIds].sort() : []
 
   return useQuery({
-    queryKey: [ENTITY_MANIFEST_QUERY_KEY, 'member', ids, tenant],
+    queryKey: [...manifestQueryKeys.member, ids, tenant],
     queryFn: () => fetchManifestsListing(ids, tenant || undefined),
     enabled: ids.length > 0 && (options.enabled ?? true),
     staleTime: 60_000,
