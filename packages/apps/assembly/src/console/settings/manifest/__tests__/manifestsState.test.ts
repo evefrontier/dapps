@@ -1,14 +1,7 @@
 import type { EntityManifest } from '@evefrontier/dapp-kit'
 import { describe, expect, it } from 'vitest'
 
-import {
-  getManifestSnapshot,
-  manifestScope,
-  manifestsFor,
-  resetManifests,
-  scopeManifests,
-} from '../manifests'
-import { deriveManifests, fromChain } from '../useManifests'
+import { deriveManifests, fromChain, mergeManifests } from '../manifestsState'
 
 const SHELL = `0x${'1'.repeat(64)}`
 const OLDER = `0x${'2'.repeat(64)}`
@@ -162,25 +155,20 @@ describe('deriveManifests', () => {
   })
 })
 
-describe('session manifests by scope', () => {
-  it('shows nothing of the previous wallet before the store is rescoped', () => {
-    const walletA = manifestScope('0xa', 'stillness')
-    const walletB = manifestScope('0xb', 'stillness')
-    scopeManifests(walletA)
-    resetManifests()
-    // Rescoping happens in an effect; the first render for B still reads A's store
-    const stale = getManifestSnapshot()
-    expect(stale.scope).toBe(walletA)
-    expect(manifestsFor(stale, walletB)).toEqual([])
-    expect(manifestsFor(stale, walletA)).toBe(stale.manifests)
-    scopeManifests(walletB)
-    expect(getManifestSnapshot().scope).toBe(walletB)
+describe('mergeManifests', () => {
+  const m = (id: string, controllers: number | null) => ({
+    id,
+    name: `name-${id}`,
+    controllers,
   })
 
-  it('keys a wallet to its tenant, and nothing without a wallet', () => {
-    expect(manifestScope('0xa', 'utopia')).not.toBe(
-      manifestScope('0xa', 'stillness'),
-    )
-    expect(manifestScope(null, 'utopia')).toBeNull()
+  it('lists the chain manifests, then session ones the chain lacks', () => {
+    expect(
+      mergeManifests([m('0xa', 3), m('0xb', 1)], [m('0xc', 0), m('0xb', 0)]),
+    ).toEqual([m('0xa', 3), m('0xb', 1), m('0xc', 0)])
+  })
+
+  it('keeps the session ones when the chain read gave none', () => {
+    expect(mergeManifests([], [m('0xc', 0)])).toEqual([m('0xc', 0)])
   })
 })

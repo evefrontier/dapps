@@ -8,7 +8,7 @@ import {
 import type { CandidateData, ControllerRowData } from '@eveworld/ui-components'
 
 import { characterCode } from '../../format'
-import type { ControllerRow } from './useControllerRows'
+import type { ControllerRow } from './controllerRows'
 
 /**
  * The Controllers list as the Access tab draws it. When the viewer is the

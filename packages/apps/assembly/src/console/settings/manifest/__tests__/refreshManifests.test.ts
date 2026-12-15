@@ -2,7 +2,7 @@ import { ENTITY_MANIFEST_QUERY_KEY } from '@evefrontier/dapp-kit'
 import { QueryClient } from '@tanstack/react-query'
 import { describe, expect, it, vi } from 'vitest'
 
-import { refreshManifests } from '../useSponsoredAction'
+import { refreshManifests } from '../refreshManifests'
 
 const ATTACHED = [ENTITY_MANIFEST_QUERY_KEY, '0xattached']
 const OWNED = [ENTITY_MANIFEST_QUERY_KEY, 'owned', '0xwallet', 'stillness']

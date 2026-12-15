@@ -110,14 +110,16 @@ const DetailsForm = ({
           details: result.details,
           sendSponsoredTransaction,
         }),
-      // The form stays open: start over from what was saved, which may differ
-      // from what was typed (a URL gains `https://`). Otherwise the refetched
-      // details would look like somebody else's edit
-      () => {
-        setDraft(result.details)
-        setBase(result.details)
-        setConflict(false)
-        setUrlError(null)
+      {
+        // The form stays open: start over from what was saved, which may
+        // differ from what was typed (a URL gains `https://`). Otherwise the
+        // refetched details would look like somebody else's edit
+        onSent: () => {
+          setDraft(result.details)
+          setBase(result.details)
+          setConflict(false)
+          setUrlError(null)
+        },
       },
     ).finally(() => setSaving(false))
   }

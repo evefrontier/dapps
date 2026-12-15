@@ -1,7 +1,7 @@
 import type { EntityData, EntityRole } from '@evefrontier/dapp-kit'
 
 import { useFlagVariant } from '../../flags'
-import AccessTab from './controllers/AccessTab'
+import ControllersSection from './controllers/ControllersSection'
 import DetailsForm from './details/DetailsForm'
 import { editableDetails } from './details/details'
 
@@ -28,7 +28,7 @@ const SettingsTab = ({
       {editable && (
         <DetailsForm key={entity.id} entity={entity} metadata={editable} />
       )}
-      <AccessTab />
+      <ControllersSection />
     </div>
   )
 }

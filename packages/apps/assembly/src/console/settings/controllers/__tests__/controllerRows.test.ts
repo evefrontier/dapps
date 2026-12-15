@@ -1,7 +1,7 @@
 import type { CharacterSummary, EntityOwner } from '@evefrontier/dapp-kit'
 import { describe, expect, it } from 'vitest'
 
-import { buildControllerRows } from '../useControllerRows'
+import { buildControllerRows } from '../controllerRows'
 
 const id = (pair: string) => `0x${pair.repeat(32)}`
 

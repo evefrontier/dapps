@@ -1,46 +1,24 @@
 import {
-  ENTITY_MANIFEST_QUERY_KEY,
   type SendSponsoredTransactionFn,
   type SponsoredTransactionOutput,
   useSmartObject,
   useSponsoredTransaction,
 } from '@evefrontier/dapp-kit'
-import { type QueryClient, useQueryClient } from '@tanstack/react-query'
+
+import { useActionLock } from './ActionLock'
 import { useToast } from './toast/ToastContext'
 import { type ActionLabels, performAction } from './toast/toastModel'
 
-/**
- * The manifest reads to refresh after a console action. A manifest is
- * shared, so an edit to its list doesn't change the entity's version: the
- * attached one is read again (or `settle` waits for the edit to show), and
- * the returned promise waits for that. The wallet's own manifests are slow
- * to read (the listed ones page every `CharactersAdded` event) and nothing
- * in the console waits on them, so with `manifestsChanged` they refresh in
- * the background; without it they are left alone.
- */
-export function refreshManifests({
-  queryClient,
-  manifestId,
-  settle,
-  manifestsChanged = false,
-}: {
-  queryClient: QueryClient
-  manifestId: string | null
-  settle?: () => Promise<void>
-  manifestsChanged?: boolean
-}): Promise<unknown> {
-  if (manifestsChanged) {
-    for (const kind of ['owned', 'member']) {
-      void queryClient.invalidateQueries({
-        queryKey: [ENTITY_MANIFEST_QUERY_KEY, kind],
-      })
-    }
-  }
-  if (settle) return settle()
-  if (!manifestId) return Promise.resolve()
-  return queryClient.invalidateQueries({
-    queryKey: [ENTITY_MANIFEST_QUERY_KEY, manifestId],
-  })
+/** What else `run` does after a successful send. */
+export interface ActionOptions {
+  /** Runs once the entity (and `refresh`) has been refetched */
+  onSent?: () => void
+  /**
+   * More to refetch alongside the entity, e.g. a manifest, which an edit to
+   * its list doesn't touch the entity for; the console stays locked until it
+   * settles
+   */
+  refresh?: () => Promise<unknown>
 }
 
 /**
@@ -51,14 +29,9 @@ export function refreshManifests({
  * lands, so nothing in the console shows or unlocks on the old state.
  *
  * @returns
- *   - `run(labels, send, onSent?, settle?, options?)` - `labels` are the toast's
- *     Sending, Done and Failed titles; `send` gets the wallet's
- *     sponsored-transaction function; `onSent` runs after a successful send,
- *     once the entity is refetched; `settle` replaces the plain refetch of the
- *     attached manifest, for an edit that has to be seen in the manifest
- *     before the console unlocks; `options.manifestsChanged` also refreshes
- *     the wallet's manifests (after a create, attach or detach), without
- *     waiting for them
+ *   - `run(labels, send, options?)` - `labels` are the toast's Sending, Done
+ *     and Failed titles; `send` gets the wallet's sponsored-transaction
+ *     function; `options` are {@link ActionOptions}
  *   - `pending` - True while any console action is being sent or refetched
  */
 export function useSponsoredAction(): {
@@ -67,26 +40,21 @@ export function useSponsoredAction(): {
     send: (
       sendSponsoredTransaction: SendSponsoredTransactionFn,
     ) => Promise<SponsoredTransactionOutput>,
-    onSent?: () => void,
-    settle?: () => Promise<void>,
-    options?: { manifestsChanged?: boolean },
+    options?: ActionOptions,
   ) => Promise<void>
   pending: boolean
 } {
-  const { entity, refetch } = useSmartObject()
-  const queryClient = useQueryClient()
-  const { show, pending, lock, unlock } = useToast()
+  const { refetch } = useSmartObject()
+  const { show } = useToast()
+  const { pending, lock, unlock } = useActionLock()
   const { mutateAsync: sendSponsoredTransaction } = useSponsoredTransaction()
-  const manifestId = entity?.manifestId ?? null
 
   const run = async (
     labels: ActionLabels,
     send: (
       sendSponsoredTransaction: SendSponsoredTransactionFn,
     ) => Promise<SponsoredTransactionOutput>,
-    onSent?: () => void,
-    settle?: () => Promise<void>,
-    options: { manifestsChanged?: boolean } = {},
+    { onSent, refresh }: ActionOptions = {},
   ) => {
     if (!lock()) return
     try {
@@ -95,15 +63,7 @@ export function useSponsoredAction(): {
         send: () => send(sendSponsoredTransaction),
         show,
         refetch: async () => {
-          await Promise.all([
-            refetch(),
-            refreshManifests({
-              queryClient,
-              manifestId,
-              settle,
-              manifestsChanged: options.manifestsChanged,
-            }),
-          ])
+          await Promise.all([refetch(), refresh?.()])
         },
       })
       if (sent) onSent?.()
