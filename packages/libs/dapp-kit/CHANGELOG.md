@@ -1,5 +1,16 @@
 # @evefrontier/dapp-kit
 
+## Unreleased
+
+### Minor Changes
+
+- Breaking: `parseEntity` reads inventory items as world v1 stores them, a `LinkedTable<VariantKey, Balance>` with `Balance { quantity, unit_volume, decimals }`. Before, every item had `typeId` `"[object Object]"` and `volume` `undefined`
+- Breaking: `EntityInventoryItem.volume` is the stack's volume in nano-m³, as counted toward the inventory's `used`, instead of a per-unit volume. New fields: `variantId`, `decimals` (0 for items, 9 for mass in kg) and `unitVolume` (nano-m³ per item, or per kg)
+- `EntityInventory` and `EntityInventoryItem` document their units: `capacity`, `used` and `volume` are nano-m³ (10^-9 m³)
+- Breaking: `formatM3` converts nano-m³ to m³ (divides by 10^9, not 1000), the unit of every world volume
+- Breaking: `getVolumeM3(quantity, unitVolume, decimals = 0)` returns a stack's volume in m³ as the contract computes it; before, it returned `quantity × volume` unconverted
+- add `getStackVolume`: a stack's volume in nano-m³, `ceil(unitVolume × quantity / 10^decimals)`
+
 ## 0.2.1
 
 ### Minor Changes

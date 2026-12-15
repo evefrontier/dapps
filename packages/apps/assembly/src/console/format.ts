@@ -1,4 +1,4 @@
-import { fromFixed } from '@evefrontier/dapp-kit'
+import { formatM3, fromFixed } from '@evefrontier/dapp-kit'
 
 /**
  * The locale numbers are shown in: the viewer's in a browser, so `1.000,00`
@@ -30,9 +30,9 @@ export const fuelAmount = (
   unit: 'units' | 'kg',
 ): string => (unit === 'kg' ? kg(raw) : units(raw))
 
-/** m³ from hundredths of a m³, up to two decimals, with grouping: `250` → `2.5`. */
+/** m³ from nano-m³ (world volumes), up to two decimals, with grouping: `260100000000` → `260.1`. */
 export const m3 = (raw: bigint | string): string =>
-  (Number(raw) / 100).toLocaleString(displayLocale(), {
+  formatM3(raw).toLocaleString(displayLocale(), {
     maximumFractionDigits: 2,
   })
 

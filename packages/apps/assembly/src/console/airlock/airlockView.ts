@@ -24,10 +24,12 @@ export function airlockCards(
         capacity: m3(inventory.capacity),
         fraction: capacity > 0 ? Number(inventory.used) / capacity : 0,
         items: inventory.items.map((item) => ({
-          id: item.typeId,
+          // Variants of one type are separate stacks
+          id: `${item.typeId}:${item.variantId}`,
           name: names[item.typeId] || `Type ${item.typeId}`,
-          quantity: count(item.quantity),
-          volume: m3(BigInt(item.quantity) * BigInt(item.volume)),
+          // Mass quantities are 10^-9 kg; show kg
+          quantity: count(Number(item.quantity) / 10 ** item.decimals),
+          volume: m3(item.volume),
         })),
       }
     },

@@ -1,6 +1,7 @@
 import { normalizeSuiAddress } from '@mysten/sui/utils'
 import { sameAddress } from '../access/role'
 import { getWorldPackageId } from '../config/worldTypes'
+import { getStackVolume } from '../core/format'
 import { createLogger } from '../core/logger'
 import {
   getEntity,
@@ -112,8 +113,10 @@ interface InventoryJson {
   capacity: string
   used: string
 }
+// A type, not an interface, so a table entry's `Record<string, unknown>` name casts to it
+type VariantKeyJson = { tenant: string; type_id: string; variant_id: string }
 interface LinkedTableNodeJson {
-  value: { quantity: string; volume: string }
+  value: { quantity: string; unit_volume: string; decimals: number }
 }
 interface GenericModuleJson {
   type_id: string
@@ -434,17 +437,26 @@ function parseInventory(
     typeId: inner.type_id,
     capacity: inner.capacity,
     used: inner.used,
-    // LinkedTable nodes: { prev, next, value: Balance { quantity, volume } }.
+    // LinkedTable<VariantKey, Balance>: names are VariantKey { tenant, type_id,
+    // variant_id }, values are nodes { prev, next, value: Balance }.
     // Entries without a readable balance are skipped rather than failing the entity.
     items: (table ?? []).flatMap((entry) => {
+      const key = entry.name.json as VariantKeyJson
       const balance = (entry.value?.json as LinkedTableNodeJson | undefined)
         ?.value
       return balance
         ? [
             {
-              typeId: String(entry.name.json),
+              typeId: key.type_id,
+              variantId: key.variant_id,
               quantity: balance.quantity,
-              volume: balance.volume,
+              decimals: balance.decimals,
+              unitVolume: balance.unit_volume,
+              volume: getStackVolume(
+                BigInt(balance.quantity),
+                BigInt(balance.unit_volume),
+                balance.decimals,
+              ).toString(),
             },
           ]
         : []

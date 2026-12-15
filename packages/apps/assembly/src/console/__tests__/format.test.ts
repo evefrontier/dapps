@@ -21,11 +21,11 @@ describe('format', () => {
     expect(mw('0')).toBe('0')
   })
 
-  it('turns hundredths of a m³ into m³ with up to two decimals', () => {
-    expect(m3('100000')).toBe('1,000')
-    expect(m3('250')).toBe('2.5')
-    expect(m3(10n)).toBe('0.1')
-    expect(m3('1234500')).toBe('12,345')
+  it('turns nano-m³ into m³ with up to two decimals', () => {
+    expect(m3('260100000000')).toBe('260.1')
+    expect(m3('352834018')).toBe('0.35')
+    expect(m3(10_000_000n)).toBe('0.01')
+    expect(m3('12345000000000')).toBe('12,345')
   })
 
   it('turns fixed-point fuel into whole units with separators', () => {
@@ -90,7 +90,7 @@ describe('displayLocale', () => {
     expect(kg('10000000')).toBe('1.000,00')
     expect(mw(2500n)).toBe('0,25')
     expect(units('12345678')).toBe('1.235')
-    expect(m3('1234500')).toBe('12.345')
+    expect(m3('12345000000000')).toBe('12.345')
     expect(count(1234)).toBe('1.234')
   })
 })

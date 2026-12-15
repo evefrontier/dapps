@@ -155,21 +155,40 @@ export interface EntityLayout {
   sections: EntityLayoutSection[]
 }
 
-/** @category Types */
+/**
+ * One stack in an inventory: the balance of one item variant. Volumes are in
+ * nano-m³ (10^-9 m³); {@link formatM3} converts them to m³.
+ *
+ * @category Types
+ */
 export interface EntityInventoryItem {
   typeId: string
+  /** Game variant id; `0` for none. Variants of one type are separate stacks */
+  variantId: string
+  /** In base units: items when `decimals` is 0, 10^-9 kg when it is 9 (mass) */
   quantity: string
-  /** Volume per unit */
+  /** Decimals of `quantity`: 0 for items, 9 for mass in kg */
+  decimals: number
+  /** nano-m³ per item, or per kg for mass */
+  unitVolume: string
+  /** The stack's volume in nano-m³, as counted toward `used` ({@link getStackVolume}) */
   volume: string
 }
 
-/** @category Types */
+/**
+ * An inventory component. Volumes are in nano-m³ (10^-9 m³);
+ * {@link formatM3} converts them to m³.
+ *
+ * @category Types
+ */
 export interface EntityInventory {
   componentId: string
   name: string | null
   /** Kind of inventory, not an item type */
   typeId: string
+  /** Volume cap in nano-m³ */
   capacity: string
+  /** Volume of every stack together, in nano-m³ */
   used: string
   items: EntityInventoryItem[]
 }
