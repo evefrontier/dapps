@@ -397,16 +397,6 @@ export interface RawSuiObjectData {
   type_id: string
   extension: unknown
   inventory_keys?: string[]
-  /**
-   * Linked gate ID for Smart Gates
-   * @deprecated `linked_gate_id` does not exist in the entity model.
-   */
-  linked_gate_id?: string
-  /**
-   * Energy source ID for linked assemblies of network nodes
-   * @deprecated `energy_source_id` does not exist in the entity model; power lives in the `PowerGrid` component.
-   */
-  energy_source_id?: string
   key?: {
     item_id: string
     tenant: string
@@ -421,8 +411,6 @@ export interface RawSuiObjectData {
     name: string
     url: string
   }
-  /** @deprecated `owner_cap_id` does not exist in the entity model; ownership is held by an `AccessCap`. */
-  owner_cap_id?: string
   status?: {
     assembly_id?: string
     item_id?: string

@@ -1,11 +1,11 @@
-/** Mysten dapp-kit wallet connection status. */
+/** Mysten dapp-kit wallet connection status. @category Utilities - Connection */
 export type WalletConnectionStatus =
   | 'disconnected'
   | 'connecting'
   | 'reconnecting'
   | 'connected'
 
-/** Inputs to {@link shouldAutoConnect}. @category Utils */
+/** Inputs to {@link shouldAutoConnect}. @category Utilities - Connection */
 export interface AutoConnectState {
   /** Connect the in-game client wallet on load (the `autoConnect` provider prop) */
   autoConnect: boolean
@@ -29,7 +29,7 @@ export interface AutoConnectState {
  *
  * Waits for Mysten's own restore to finish (status `'disconnected'`), so the
  * two never connect at once.
- * @category Utils
+ * @category Utilities - Connection
  */
 export const shouldAutoConnect = ({
   autoConnect,

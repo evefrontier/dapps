@@ -14,12 +14,11 @@ import { usePollingBackstop } from './smartObject/usePollingBackstop'
 
 export type { FetchObjectDataInput } from '../utils/smartObject'
 
-/** @category Providers */
+/** Context behind {@link useSmartObject}; provided by {@link SmartObjectProvider}. @category Providers */
 export const SmartObjectContext = createContext<SmartObjectContextType>({
   tenant: DEFAULT_TENANT,
   entity: null,
   entityOwner: null,
-  assemblyOwner: null,
   loading: true,
   error: null,
   refetch: async () => {},
@@ -102,7 +101,6 @@ const SmartObjectProvider = ({
         tenant: selection?.tenant ?? '',
         entity,
         entityOwner,
-        assemblyOwner: null,
         loading,
         error,
         refetch,

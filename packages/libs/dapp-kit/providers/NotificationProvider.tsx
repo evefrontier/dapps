@@ -6,7 +6,7 @@ import {
   Severity,
 } from '../types'
 
-/** @category Providers */
+/** Context behind {@link useNotification}; provided by {@link NotificationProvider}. @category Providers */
 export const NotificationContext = createContext<NotificationContextType>({
   notify: () => {},
   notification: {

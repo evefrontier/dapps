@@ -14,7 +14,7 @@ import {
 } from '../utils/events/entityEvents'
 import { useSmartObject } from './useSmartObject'
 
-/** Prefix of every manifest query key, for invalidating or updating them. */
+/** Prefix of every manifest query key, for invalidating or updating them. @category Hooks - Access */
 export const ENTITY_MANIFEST_QUERY_KEY = 'entityManifest'
 
 /**

@@ -1,7 +1,7 @@
 import type { WalletAccount } from '@mysten/wallet-standard'
 import type { UpdateTransport } from '../utils/constants'
 import type { EntityData, EntityOwner } from './entity'
-import { type DetailedSmartCharacterResponse, Severity } from './types'
+import { Severity } from './types'
 
 /**
  * Vault context: account, connection state, and connect/disconnect handlers.
@@ -18,6 +18,7 @@ export interface VaultContextType {
   handleDisconnect: () => void
 }
 
+/** Names of the wallets dapp-kit connects. @category Wallet */
 export enum SupportedWallets {
   EVE_VAULT = 'Eve Vault',
   EVE_FRONTIER_CLIENT_WALLET = 'EVE Frontier Client Wallet',
@@ -33,8 +34,6 @@ export interface SmartObjectContextType {
   entity: EntityData | null
   /** Who controls the entity, resolved from its AccessCap */
   entityOwner: EntityOwner | null
-  /** @deprecated Always null; the provider now reads world entities. Use `entityOwner`. */
-  assemblyOwner: DetailedSmartCharacterResponse | null
   loading: boolean
   error: string | null
   refetch: () => Promise<void>
@@ -42,13 +41,17 @@ export interface SmartObjectContextType {
   updateTransport: UpdateTransport
 }
 
+/** A success notification for {@link NotificationContextType.notify}. @category Types */
 export interface NotifySuccess {
   type: Severity.Success
+  /** Digest of the transaction that succeeded */
   txHash?: string
   message?: string
+  /** Called when the notification is closed */
   onSuccess?: () => void
 }
 
+/** An error, warning or info notification for {@link NotificationContextType.notify}. @category Types */
 export interface NotifyOther {
   type: Severity.Error | Severity.Warning | Severity.Info
   message?: string

@@ -7,8 +7,8 @@ VITE_PORT=3000
 
 # EVE World tier (dev | test | uat | ptu | live)
 # Selects the @evefrontier/world-<package>-<tier> packages resolved through
-# @evefrontier/wallet-core. Overrides the tier of the ?tenant= query param;
-# only dev is registered so far.
+# @evefrontier/wallet-core. Overrides the tier of the ?tenant= query param.
+# Unset, the tier is the tenant's, and with no ?tenant= that is live.
 VITE_EVE_WORLD_TIER="dev"
 
 # ============================================================================

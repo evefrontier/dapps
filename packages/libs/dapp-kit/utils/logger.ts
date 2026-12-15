@@ -27,7 +27,7 @@ const getProcessObject = (): GlobalProcess | undefined => {
   }
 }
 
-/** Inputs for {@link resolveLogLevelFromEnv} (mirrors Vite `import.meta.env`). */
+/** Inputs for {@link resolveLogLevelFromEnv} (mirrors Vite `import.meta.env`). @category Logging */
 export type ResolveLogLevelFromEnvOptions = {
   /** `import.meta.env.VITE_LOG_LEVEL` — when set to a valid level, overrides mode. */
   viteLogLevel?: string | undefined
@@ -38,6 +38,7 @@ export type ResolveLogLevelFromEnvOptions = {
 /**
  * Resolves log level from `VITE_LOG_LEVEL` (if a valid level) and Vite `MODE`.
  * Exported for unit tests; {@link createLogger} uses the snapshot at module load.
+ * @category Logging
  */
 export function resolveLogLevelFromEnv(
   options: ResolveLogLevelFromEnvOptions,
@@ -264,6 +265,7 @@ const prependLogPrefix = (prefix: string, args: unknown[]): unknown[] => {
  * Create a logger scoped to the current module. If no scope is provided, the
  * logger automatically derives the filename (plus parent folder) from the call
  * site so logs stay consistent without manual strings.
+ * @category Logging
  */
 export const createLogger = ({
   scope,
@@ -308,5 +310,6 @@ export const createLogger = ({
 /**
  * Default logger instance scoped to the application root. Prefer using
  * module-level loggers (via `createLogger()`) for better call-site context.
+ * @category Logging
  */
 export const logger = createLogger()

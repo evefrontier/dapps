@@ -289,7 +289,7 @@ export enum TYPEIDS {
   REFUGE = 87160,
 }
 
-/** @category Constants */
+/** Type IDs of portable structures, which dapps leave out of assembly lists. @category Constants */
 export const EXCLUDED_TYPEIDS = [
   TYPEIDS.PORTABLE_REFINERY,
   TYPEIDS.PORTABLE_PRINTER,

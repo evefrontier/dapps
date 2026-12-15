@@ -3,6 +3,8 @@ name: Documentation
 on:
   release:
     types: [published]
+  # Redeploy the docs from main without cutting a release
+  workflow_dispatch:
   pull_request:
     branches: [main]
     paths:
@@ -63,7 +65,7 @@ jobs:
 
   deploy-docs:
     needs: build-docs
-    if: github.event_name == 'release' # Only deploy on release
+    if: github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') # Releases, or a manual run on main
     runs-on: ubuntu-latest
     permissions:
       pages: write

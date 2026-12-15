@@ -104,7 +104,11 @@ const NUMERIC_ERRORS = {
   },
 } satisfies Record<number, ErrorType>
 
-/** @category Utilities - Error helpers */
+/**
+ * Known transaction and network errors, keyed by numeric code, plus named
+ * aliases such as `UNKNOWN_ERROR` and `CONTRACT_CALL`.
+ * @category Utilities - Error helpers
+ */
 export const ERRORS: Record<number | string, ErrorType> = {
   ...NUMERIC_ERRORS,
   UNKNOWN_ERROR: NUMERIC_ERRORS[1001],
@@ -113,14 +117,18 @@ export const ERRORS: Record<number | string, ErrorType> = {
   LENS_UNAVAILABLE: NUMERIC_ERRORS[5001],
 }
 
-/** @category Constants */
+/** User-facing message for each numeric code in {@link ERRORS} (empty where there is none). @category Constants */
 export const ERROR_MESSAGES: Record<number, string> = Object.fromEntries(
   Object.entries(ERRORS)
     .filter(([key]) => /^\d+$/.test(key))
     .map(([key, value]) => [Number(key), value.message]),
 )
 
-/** @category Utilities - Error helpers */
+/**
+ * Classify an error message: the first entry of {@link ERRORS} with a pattern
+ * that matches it (case-insensitive regex), or Unknown Error (1001).
+ * @category Utilities - Error helpers
+ */
 export const parseErrorFromMessage = (
   errorMessage: string,
 ): {
