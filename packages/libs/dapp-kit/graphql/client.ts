@@ -1,4 +1,4 @@
-import { GRAPHQL_CLIENT_ID, getSuiGraphqlEndpoint } from '../utils/constants'
+import { GRAPHQL_CLIENT_ID, getSuiGraphqlEndpoint } from '../config/constants'
 import {
   GET_ENTITY,
   GET_EVENTS_BY_TYPE,

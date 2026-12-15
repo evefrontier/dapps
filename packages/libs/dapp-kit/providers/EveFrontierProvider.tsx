@@ -1,12 +1,11 @@
 import { DAppKitProvider } from '@mysten/dapp-kit-react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
+import type { UpdateTransport } from '../config/constants'
 import { dAppKit } from '../config/dapp-kit'
-import type { UpdateTransport } from '../utils/constants'
-
-import NotificationProvider from './NotificationProvider'
-import SmartObjectProvider from './SmartObjectProvider'
-import VaultProvider from './VaultProvider'
+import SmartObjectProvider from '../entity/SmartObjectProvider'
+import NotificationProvider from '../notifications/NotificationProvider'
+import VaultProvider from '../wallet/VaultProvider'
 
 /**
  * EveFrontierProvider wraps the application with all necessary providers

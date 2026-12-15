@@ -1,7 +1,7 @@
 import { createDAppKit } from '@mysten/dapp-kit-react'
 import { SuiGrpcClient } from '@mysten/sui/grpc'
 
-import { SUI_GRPC_URLS } from '../utils/constants'
+import { SUI_GRPC_URLS } from './constants'
 
 type SupportedNetwork = keyof typeof SUI_GRPC_URLS
 const SUPPORTED_NETWORKS = Object.keys(SUI_GRPC_URLS) as SupportedNetwork[]

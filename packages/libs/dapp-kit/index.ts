@@ -1,6 +1,22 @@
 // Main provider
 
 // =========================================
+// Constants & Configuration
+// =========================================
+export {
+  getObjectRegistryType,
+  getPollingInterval,
+  getSuiGraphqlEndpoint,
+  getWorldCallPackageId,
+  getWorldPackageId,
+  getWorldTier,
+  getWorldType,
+  POLLING_INTERVAL,
+  resolveWorldCallPackageId,
+  STORAGE_KEYS,
+  tryGetWorldCallPackageId,
+} from './config/constants'
+// =========================================
 // Config
 // =========================================
 export { dAppKit } from './config/dapp-kit'
@@ -52,23 +68,6 @@ export * from './types'
 // Utils (re-exported from ./utils)
 // =========================================
 export * from './utils'
-
-// =========================================
-// Constants & Configuration
-// =========================================
-export {
-  getObjectRegistryType,
-  getPollingInterval,
-  getSuiGraphqlEndpoint,
-  getWorldCallPackageId,
-  getWorldPackageId,
-  getWorldTier,
-  getWorldType,
-  POLLING_INTERVAL,
-  resolveWorldCallPackageId,
-  STORAGE_KEYS,
-  tryGetWorldCallPackageId,
-} from './utils/constants'
 export type {
   EveFrontierSponsoredTransactionFeature,
   SponsoredTransactionArgs,

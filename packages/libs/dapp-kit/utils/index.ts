@@ -11,24 +11,49 @@ export type {
   ProjectedPool,
   ProjectedSnapshot,
 } from '@evefrontier/world-sdk'
+// Roles on an entity: shell, controller, visitor
 export {
-  type AutoConnectState,
-  shouldAutoConnect,
-  type WalletConnectionStatus,
-} from './autoConnect'
+  canManage,
+  type DirectoryNeedInput,
+  type EntityRole,
+  type EntityRoleInput,
+  findCharacterByWallet,
+  findCharactersByWallet,
+  findLatestCharacterByWallet,
+  getEntityRole,
+  isController,
+  isFullAddress,
+  type NewControllerResult,
+  needsCharacterDirectory,
+  resolveNewController,
+  resolveWalletRole,
+  sameAddress,
+  type WalletRoleInput,
+  withoutReplacedCharacters,
+} from '../access/role'
 // Characters: the directory from world events, and search over it
 export {
   fetchCharacterDirectory,
   resolveIndexedCharacters,
   searchCharacters,
   searchIndexedCharacters,
-} from './characters'
-// Wallet picked by handleConnect: the client wallet or EVE Vault only
-export { pickConnectWallet } from './connectWallet'
+} from '../characters/characters'
 // Constants
-export * from './constants'
+export * from '../config/constants'
+export type { ErrorType } from '../core/errors'
+// Error handling
+export { ERROR_MESSAGES, ERRORS, parseErrorFromMessage } from '../core/errors'
+// General utilities
+export * from '../core/format'
+// Logging
+export {
+  createLogger,
+  logger,
+  type ResolveLogLevelFromEnvOptions,
+  resolveLogLevelFromEnv,
+} from '../core/logger'
 // Datahub utilities
-export { getDatahubGameInfo, typeNamesFrom } from './datahub'
+export { getDatahubGameInfo, typeNamesFrom } from '../datahub/datahub'
 // World entity utilities
 export {
   fetchEntity,
@@ -39,10 +64,12 @@ export {
   isEntity,
   parseEntity,
   type RawEntity,
-} from './entity'
-export type { ErrorType } from './errors'
-// Error handling
-export { ERROR_MESSAGES, ERRORS, parseErrorFromMessage } from './errors'
+} from '../entity/entity'
+export {
+  getObjectId,
+  getRegistryAddress,
+  parseStatus,
+} from '../entity/mapping'
 // Power grid: fuel burn (port of power::fuel_math) and display state
 export {
   type BurnBreakdown,
@@ -69,7 +96,7 @@ export {
   sharedBurnImpulse,
   usedMw,
   volatilityShare,
-} from './fuel'
+} from '../grid/fuel'
 export {
   type GeneratorState,
   type GeneratorStatus,
@@ -81,8 +108,11 @@ export {
   type ModuleStatus,
   moduleStates,
   type NoPowerReason,
-} from './grid'
-export { fetchProjectedSnapshot, parseProjectedSnapshot } from './gridSnapshot'
+} from '../grid/grid'
+export {
+  fetchProjectedSnapshot,
+  parseProjectedSnapshot,
+} from '../grid/gridSnapshot'
 // Power grid now: the chain's projection when read, else the local one
 export {
   type LiveGenerator,
@@ -91,33 +121,11 @@ export {
   type PowerOnCheck,
   snapshotExpiresAt,
   type TimedSnapshot,
-} from './liveGrid'
-// Logging
-export * from './logger'
+} from '../grid/liveGrid'
 export {
-  getObjectId,
-  getRegistryAddress,
-  parseStatus,
-} from './mapping'
-// Roles on an entity: shell, controller, visitor
-export {
-  canManage,
-  type DirectoryNeedInput,
-  type EntityRole,
-  type EntityRoleInput,
-  findCharacterByWallet,
-  findCharactersByWallet,
-  findLatestCharacterByWallet,
-  getEntityRole,
-  isController,
-  isFullAddress,
-  type NewControllerResult,
-  needsCharacterDirectory,
-  resolveNewController,
-  resolveWalletRole,
-  sameAddress,
-  type WalletRoleInput,
-  withoutReplacedCharacters,
-} from './role'
-// General utilities
-export * from './utils'
+  type AutoConnectState,
+  shouldAutoConnect,
+  type WalletConnectionStatus,
+} from '../wallet/autoConnect'
+// Wallet picked by handleConnect: the client wallet or EVE Vault only
+export { pickConnectWallet } from '../wallet/connectWallet'
