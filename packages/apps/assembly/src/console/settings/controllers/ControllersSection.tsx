@@ -11,7 +11,7 @@ import {
 } from '@eveworld/ui-components'
 import React from 'react'
 
-import { useSponsoredAction } from '../../../actions/useSponsoredAction'
+import { useActionLock } from '../../../actions/ActionLock'
 import { useViewRole } from '../../../flags'
 import { useManifestSetup } from '../manifest/useManifestSetup'
 import { useManifests } from '../manifest/useManifests'
@@ -36,7 +36,7 @@ import { useRemoveController } from './useRemoveController'
 const ControllersSection = React.memo((): React.JSX.Element | null => {
   const { entity } = useSmartObject()
   const { role, characterId: viewerId } = useViewRole()
-  const { pending } = useSponsoredAction()
+  const { pending } = useActionLock()
 
   // The shell and controllers see the list; only the shell edits it
   const canManage = canManageRole(role)
