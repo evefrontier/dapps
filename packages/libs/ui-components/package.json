@@ -11,13 +11,18 @@
     "build": "tsc --noEmit",
     "ts:clean": "tsc --build --clean",
     "lint": "biome check .",
-    "lint:fix": "biome check --write ."
+    "lint:fix": "biome check --write .",
+    "test": "vitest",
+    "test:run": "vitest run"
   },
   "dependencies": {
     "react": "^19.2.4"
   },
   "devDependencies": {
     "@types/react": "^19.2.14",
-    "typescript": "^7.0.2"
+    "@types/react-dom": "^19.3.0",
+    "react-dom": "^19.3.1",
+    "typescript": "^7.0.2",
+    "vitest": "^4.1.12"
   }
 }

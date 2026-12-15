@@ -1,3 +1,5 @@
+import { renderToStaticMarkup } from 'react-dom/server'
+import { describe, expect, it } from 'vitest'
 import {
   AccessView,
   ConsoleView,
@@ -9,9 +11,7 @@ import {
   ManifestSetup,
   OverviewView,
   ToastView,
-} from '@eveworld/ui-components'
-import { renderToStaticMarkup } from 'react-dom/server'
-import { describe, expect, it } from 'vitest'
+} from '..'
 
 const noop = () => {}
 
