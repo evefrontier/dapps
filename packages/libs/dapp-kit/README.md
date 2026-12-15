@@ -50,7 +50,7 @@ Choose the object via `VITE_OBJECT_ID` (a Sui object ID) or URL params (`?itemId
 
 ### Environment variables
 
-Set `VITE_EVE_WORLD_TIER` (`dev` | `test` | `uat` | `ptu` | `live`) unless every page URL carries a known `?tenant=`. Without it, the world tier is the tenant's, and with no `?tenant=` that is the default tenant's, which is **live**. The hooks that need a tier (character directory and manifests) throw until an object is selected, and an unknown `?tenant=` throws. The other variables are optional.
+Set `VITE_EVE_WORLD_TIER` (`dev` | `test` | `uat` | `ptu` | `live`) unless every page URL carries a known `?tenant=`. Without it, the world tier is the tenant's, and with no `?tenant=` that is the default tenant's, which is **live**. Until an object is selected, the queries of the hooks that need a tier (character directory and manifests) fail, and an unknown `?tenant=` fails them too. The other variables are optional.
 
 | Variable                               | Effect                                                                                            |
 | -------------------------------------- | ------------------------------------------------------------------------------------------------- |

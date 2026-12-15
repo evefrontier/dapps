@@ -70,8 +70,8 @@ export const removeTrailingZeros = (number: string) => {
 
 /**
  * Total volume of a stack: unit quantity times volume per unit, in the unit of
- * `volume` (litres). It does not convert to m³: pass the result to
- * {@link formatM3} for that.
+ * `volume` (litres). It does not convert to m³: divide the result by 1000 for
+ * that ({@link formatM3} does the same for a `string` or `bigint`).
  * @param quantity - Unit quantity of the item
  * @param volume - Volume per unit in litres
  * @returns Total volume in litres
