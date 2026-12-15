@@ -1,6 +1,6 @@
 # @evefrontier/dapp-kit
 
-## Unreleased
+## 0.2.1
 
 ### Minor Changes
 
@@ -17,6 +17,7 @@
 
 ### Patch Changes
 
+- `@evefrontier/world-sdk` minimum raised from `^1.1.23` to `^1.1.27`
 - docs: `useSponsoredTransaction` lists every wallet-core 0.3.0 action with its fields, the manifest actions included
 - docs: the README lists every `VITE_*` variable dapp-kit reads, no longer says `VITE_SUI_GRAPHQL_SUBSCRIPTION_URL` overrides the query endpoint, and names the real peer dependency (`@wallet-standard/ui`)
 - docs: `getVolumeM3` returns litres, not m³, as it always has; the `abbreviateAddress` example shows the real output
