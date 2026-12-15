@@ -54,6 +54,8 @@ jobs:
       - name: Test
         run: |
           bun --filter @evefrontier/dapp-kit test:coverage
+          bun --filter @eveworld/ui-components test:run
+          bun --filter @eveworld/assembly test:run
         env:
           CI: true
 
