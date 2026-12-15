@@ -1,6 +1,6 @@
 import type { Wallet } from '@mysten/wallet-standard'
-import { EVEFRONTIER_SPONSORED_TRANSACTION } from '../../types'
 import type { SponsoredTransactionMethod } from '../features'
+import { EVEFRONTIER_SPONSORED_TRANSACTION } from '../sponsoredTransaction'
 
 export const SIGN_FN: SponsoredTransactionMethod = async () => ({
   digest: '0xtest',

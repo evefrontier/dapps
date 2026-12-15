@@ -77,17 +77,18 @@ By default, `EveFrontierProvider` only restores a previous session (Mysten dapp-
 
 ## Subpaths
 
-Install the package once; then import only what you need via subpaths.
+Install the package once; then import only what you need via subpaths. Each subpath exports part of the root; the root exports everything.
 
-| Subpath                           | Use when you need                           |
-| --------------------------------- | ------------------------------------------- |
-| `@evefrontier/dapp-kit`           | Default: providers, hooks, types, utils     |
-| `@evefrontier/dapp-kit/graphql`   | GraphQL client, queries, and response types |
-| `@evefrontier/dapp-kit/types`     | Type definitions only                       |
-| `@evefrontier/dapp-kit/utils`     | Utilities (parsing, transforms, config)     |
-| `@evefrontier/dapp-kit/hooks`     | Hooks only                                  |
-| `@evefrontier/dapp-kit/providers` | Providers only                              |
-| `@evefrontier/dapp-kit/config`    | Config / dApp kit setup                     |
+| Subpath                           | Use when you need                             |
+| --------------------------------- | --------------------------------------------- |
+| `@evefrontier/dapp-kit`           | Default: providers, hooks, types, utils       |
+| `@evefrontier/dapp-kit/graphql`   | GraphQL client, queries, and response types   |
+| `@evefrontier/dapp-kit/types`     | Type definitions only                         |
+| `@evefrontier/dapp-kit/utils`     | Utilities (parsing, transforms, config)       |
+| `@evefrontier/dapp-kit/hooks`     | Hooks only                                    |
+| `@evefrontier/dapp-kit/providers` | Providers only                                |
+| `@evefrontier/dapp-kit/config`    | Config / dApp kit setup                       |
+| `@evefrontier/dapp-kit/wallet`    | Wallet-standard sponsored transaction feature |
 
 ## More
 

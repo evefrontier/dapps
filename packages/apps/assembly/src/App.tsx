@@ -1,9 +1,9 @@
 import { createLogger, useSmartObject } from '@evefrontier/dapp-kit'
 import { useEffect } from 'react'
-
-import Console from './components/console/Console'
-import Toast from './components/console/Toast'
-import { ToastProvider } from './components/console/ToastContext'
+import { ActionLockProvider } from './actions/ActionLock'
+import Toast from './actions/toast/Toast'
+import { ToastProvider } from './actions/toast/ToastContext'
+import Console from './console/Console'
 
 const log = createLogger()
 
@@ -22,8 +22,10 @@ const App = () => {
 
   return (
     <ToastProvider>
-      <Console />
-      <Toast />
+      <ActionLockProvider>
+        <Console />
+        <Toast />
+      </ActionLockProvider>
     </ToastProvider>
   )
 }

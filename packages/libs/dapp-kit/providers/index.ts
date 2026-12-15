@@ -1,10 +1,10 @@
-export { default as EveFrontierProvider } from './EveFrontierProvider'
-export {
-  default as NotificationProvider,
-  NotificationContext,
-} from './NotificationProvider'
 export {
   default as SmartObjectProvider,
   SmartObjectContext,
-} from './SmartObjectProvider'
-export { default as VaultProvider, VaultContext } from './VaultProvider'
+} from '../entity/SmartObjectProvider'
+export {
+  default as NotificationProvider,
+  NotificationContext,
+} from '../notifications/NotificationProvider'
+export { default as VaultProvider, VaultContext } from '../wallet/VaultProvider'
+export { default as EveFrontierProvider } from './EveFrontierProvider'

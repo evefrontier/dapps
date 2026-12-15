@@ -6,7 +6,7 @@
  */
 
 import type { SponsoredTransactionInput as WalletCoreSponsoredTransactionInput } from '@evefrontier/wallet-core/sponsored-transaction'
-import { EVEFRONTIER_SPONSORED_TRANSACTION } from '../types'
+import { EVEFRONTIER_SPONSORED_TRANSACTION } from './sponsoredTransaction'
 
 /**
  * Input for a sponsored transaction request.

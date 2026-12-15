@@ -1,11 +1,11 @@
 import type { UiWalletHandle } from '@wallet-standard/ui'
 import { getWalletFeature } from '@wallet-standard/ui'
-import { EVEFRONTIER_SPONSORED_TRANSACTION } from '../types'
 import {
   type EveFrontierSponsoredTransactionFeature,
   type SponsoredTransactionMethod,
   supportsSponsoredTransaction,
 } from './features'
+import { EVEFRONTIER_SPONSORED_TRANSACTION } from './sponsoredTransaction'
 
 /**
  * Check if a wallet supports the EVE Frontier sponsored transaction feature.
