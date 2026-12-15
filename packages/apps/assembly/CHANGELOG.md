@@ -1,12 +1,5 @@
 # @eveworld/assembly
 
-## 0.5.1
-
-### Patch Changes
-
-- Updated dependencies
-  - @evefrontier/dapp-kit@0.2.1 (world-sdk ^1.1.27)
-
 ## 0.5.0
 
 ### Minor Changes
