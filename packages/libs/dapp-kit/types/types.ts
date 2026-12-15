@@ -26,15 +26,6 @@ export enum State {
   DESTROYED = 'destroyed',
 }
 
-/** @category Types */
-export enum ActionTypes {
-  UNANCHOR = 'Unanchor',
-  ANCHOR = 'Anchor',
-  BRING_ONLINE = 'Online unit',
-  BRING_OFFLINE = 'Offline unit',
-  DESTROY = 'Destroy',
-}
-
 // =========================================
 // UI Related Types
 // =========================================
@@ -54,23 +45,6 @@ export interface Notify {
   name?: string
   namespace?: string
   namespaceLabel?: string
-}
-
-// =========================================
-// Assembly Types
-// =========================================
-
-// =========================================
-// Character Related Types
-// =========================================
-
-/** @category Types */
-export interface DetailedSmartCharacterResponse {
-  address: string
-  name: string
-  id: string
-  tribeId: number
-  portrait: string
 }
 
 // =========================================
@@ -116,25 +90,31 @@ export interface DatahubGameInfo {
 // Logger Types
 // =========================================
 
+/** Log levels, from quietest to loudest. @category Logging */
 export type LogLevel = 'silent' | 'error' | 'warn' | 'info' | 'debug'
 
+/** @internal */
 export type GlobalProcess = {
   env?: Record<string, string | undefined>
   cwd?: () => string
 }
 
+/** @internal */
 export type GlobalWithProcess = typeof globalThis & {
   process?: GlobalProcess
 }
 
+/** @internal */
 export interface StackFrame {
   filePath: string
   lineNumber?: number
   columnNumber?: number
 }
 
+/** A logger method; takes the same arguments as `console.log`. @category Logging */
 export type LoggerFn = (...args: unknown[]) => void
 
+/** A scoped logger that drops messages below its level. @category Logging */
 export interface Logger {
   debug: LoggerFn
   info: LoggerFn
@@ -146,7 +126,10 @@ export interface Logger {
   child: (scope: string) => Logger
 }
 
+/** Options for {@link createLogger}. @category Logging */
 export interface CreateLoggerOptions {
+  /** Label printed with each message; derived from the call site when omitted */
   scope?: string
+  /** Lowest level to print; defaults to the level from {@link resolveLogLevelFromEnv} */
   level?: LogLevel
 }

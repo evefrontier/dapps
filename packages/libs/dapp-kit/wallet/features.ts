@@ -15,7 +15,10 @@ import { EVEFRONTIER_SPONSORED_TRANSACTION } from '../types'
  */
 export type SponsoredTransactionInput = WalletCoreSponsoredTransactionInput
 
-/** Sponsored tx args; `account` and `tenant` are resolved by the hook and not sent to the wallet. */
+/**
+ * Sponsored tx args; `account` and `tenant` are resolved by the hook and not sent to the wallet.
+ * @category Types
+ */
 export type SponsoredTransactionArgs = SponsoredTransactionInput & {
   account?: string
   tenant?: string

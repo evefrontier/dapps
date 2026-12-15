@@ -13,7 +13,7 @@ import { pickConnectWallet } from '../utils/connectWallet'
 
 const log = createLogger()
 
-/** @category Providers */
+/** Context behind {@link useConnection}; provided by {@link VaultProvider}. @category Providers */
 export const VaultContext = createContext<VaultContextType>({
   currentAccount: null,
   walletAddress: undefined,

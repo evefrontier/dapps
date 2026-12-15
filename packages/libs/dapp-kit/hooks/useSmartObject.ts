@@ -18,7 +18,8 @@ import type { SmartObjectContextType } from '../types'
  *   - `loading` - Boolean indicating if data is being fetched
  *   - `error` - Error message string (or null)
  *   - `refetch` - Function to manually refresh entity data with retries
- *   - `assembly` / `assemblyOwner` - Deprecated, always null
+ *   - `tenant` - Tenant of the selected entity
+ *   - `updateTransport` - How the entity is kept up to date (`'subscription'` or `'polling'`)
  * @throws {Error} If used outside of `EveFrontierProvider`
  *
  * @example Basic usage

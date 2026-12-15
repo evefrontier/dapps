@@ -31,8 +31,8 @@ type ResolvableWallet = {
 /**
  * Error thrown when the connected wallet doesn't support EVE Frontier sponsored transactions.
  *
- * This occurs when the wallet doesn't implement the `evefrontier:sponsoredTransaction` feature.
- * Currently, only EVE Vault wallet supports this feature.
+ * This occurs when the wallet doesn't implement the `evefrontier:sponsoredTransaction` feature,
+ * as EVE Vault does.
  *
  * @category Errors
  */
@@ -112,8 +112,8 @@ export type UseSponsoredTransactionError =
   | Error
 
 /**
- * Arguments passed to {@link useSponsoredTransaction} mutate/mutateAsync.
- * With assembly object (id and type derived).
+ * Arguments passed to {@link useSponsoredTransaction} mutate/mutateAsync: a
+ * {@link SponsoredTransactionInput}, plus the optional `account` and `tenant`.
  *
  * @category Hooks - Sponsored Transaction
  */
@@ -229,7 +229,7 @@ async function signWithRetries(
  * This mutation hook enables dApps to send transactions where gas fees are paid
  * by the EVE Frontier backend service, eliminating the need for users to have SUI
  * tokens for gas. The wallet must support the `evefrontier:sponsoredTransaction` feature
- * (currently only EVE Vault).
+ * (EVE Vault does).
  *
  * Transient server errors (e.g. 502 Bad Gateway) are retried automatically with the same
  * payload a limited number of times with a delay between attempts.
@@ -238,10 +238,26 @@ async function signWithRetries(
  * and handles wallet feature detection and validation.
  *
  * **Input** (passed to `mutate` / `mutateAsync`):
- * - `txAction` (required) – The sponsored action to run (`UPDATE_METADATA` or `SET_POWER_GRID`).
- * - `entityId` (required) – In-game entity id (`EntityKey.id`), uint64 decimal string.
- * - `metadata` (required for `UPDATE_METADATA`) – `{ name, description, url }`. All three are required; send `''` to clear one.
- * - `on` (required for `SET_POWER_GRID`) – `true` to switch the power grid on, `false` to switch it off.
+ * - `txAction` (required) – The sponsored action to run, a {@link SponsoredTransactionActions} value.
+ *   Each action takes its own fields:
+ *
+ * | `txAction`                   | Fields                       |
+ * | ---------------------------- | ---------------------------- |
+ * | `UPDATE_METADATA`            | `entityId`, `metadata`       |
+ * | `SET_POWER_GRID`             | `entityId`, `on`             |
+ * | `MANIFEST_CREATE`            | `name`                       |
+ * | `MANIFEST_ATTACH`            | `entityId`, `manifestId`     |
+ * | `MANIFEST_DETACH`            | `entityId`                   |
+ * | `MANIFEST_ADD_CHARACTERS`    | `manifestId`, `characterIds` |
+ * | `MANIFEST_REMOVE_CHARACTERS` | `manifestId`, `characterIds` |
+ *
+ * - `entityId` – In-game entity id (`EntityKey.id`), uint64 decimal string.
+ * - `metadata` – `{ name, description, url }`. All three are required; send `''` to clear one.
+ * - `on` – `true` to switch the power grid on, `false` to switch it off.
+ * - `name` – Name of the new manifest: non-empty, at most 64 UTF-8 bytes. The signer becomes its
+ *   author; the new manifest's id is in the `ManifestCreated` event of the executed transaction.
+ * - `manifestId` – Object id of the manifest (0x-prefixed Sui address).
+ * - `characterIds` – Characters to add or remove, by in-game item id (positive uint32).
  * - `tenant` (optional) – Not sent in the wire payload; reserved for future use.
  * - `account` (optional) – Signer address. If omitted, the currently connected wallet account is used.
  *
@@ -314,6 +330,17 @@ async function signWithRetries(
  *     },
  *   }
  * );
+ * ```
+ *
+ * @example Add characters to a manifest
+ * ```tsx
+ * const { mutateAsync: sendTx } = useSponsoredTransaction();
+ *
+ * await sendTx({
+ *   txAction: SponsoredTransactionActions.MANIFEST_ADD_CHARACTERS,
+ *   manifestId: "0x5a6b...",
+ *   characterIds: [3000010, 3000011],
+ * });
  * ```
  *
  * @see {@link SponsoredTransactionActions} for available transaction actions

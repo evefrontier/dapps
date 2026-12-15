@@ -1,5 +1,22 @@
 # @evefrontier/dapp-kit
 
+## Unreleased
+
+### Minor Changes
+
+- Breaking: remove the API left from the archived world package, which nothing in the entity model returns:
+  - types: `InventoryItem`, `EphemeralInventory`, `StorageModule`, `TurretModule`, `GateModule`, `NetworkNodeModule`, `FuelResponse`, `BurnResponse`, `SolarSystem`, `SmartCharacterResponse`, `SmartAssemblyResponse`, `DetailedAssemblyResponse`, `DetailedSmartCharacterResponse` and `ActionTypes`
+  - utilities: `isOwner`, `getDappUrl`, `findOwnerByAddress`, `getAdjustedBurnRate` (and `AdjustedBurnRate`; the fuel maths in `fuelBurn` and `projectGrid` replaces it), `getEnv` and `getCommonItems`
+  - the deprecated `assemblyOwner` on `SmartObjectContextType` / `useSmartObject()`, always `null` since 0.2.0-alpha.0
+  - the deprecated `linked_gate_id`, `energy_source_id` and `owner_cap_id` fields of `RawSuiObjectData`
+
+### Patch Changes
+
+- docs: `useSponsoredTransaction` lists every wallet-core 0.3.0 action with its fields, the manifest actions included
+- docs: the README lists every `VITE_*` variable dapp-kit reads, no longer says `VITE_SUI_GRAPHQL_SUBSCRIPTION_URL` overrides the query endpoint, and names the real peer dependency (`@wallet-standard/ui`)
+- docs: `getVolumeM3` returns litres, not m³, as it always has; the `abbreviateAddress` example shows the real output
+- docs: every export has a TypeDoc category, the logger API under the new `Logging`
+
 ## 0.2.0
 
 ### Minor Changes

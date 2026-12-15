@@ -1,8 +1,4 @@
 import type { SuiChain } from '@mysten/wallet-standard'
-import {
-  type DetailedAssemblyResponse,
-  type SmartAssemblyResponse,
-} from '../types'
 
 /**
  * Abbreviate a Sui address or hex string for display.
@@ -18,7 +14,7 @@ import {
  *
  * @example
  * ```typescript
- * abbreviateAddress("0x1234567890abcdef1234567890abcdef"); // "0x123...cdef"
+ * abbreviateAddress("0x1234567890abcdef1234567890abcdef"); // "0x123...bcdef"
  * abbreviateAddress("0x1234567890abcdef", 3);              // "0x1...def"
  * abbreviateAddress("0x1234567890abcdef", 5, true);        // Full address
  * ```
@@ -32,33 +28,6 @@ export const abbreviateAddress = (
   if (expanded) return string
   if (string.length <= precision * 2) return string
   return `${string.slice(0, precision)}...${string.slice(-precision)}`
-}
-
-/**
- * Check if an account is the owner of a smart assembly.
- *
- * Compares the assembly's owner address with the provided account address
- * to determine ownership.
- *
- * @category Utilities - Assembly
- * @param assembly - The assembly object to check ownership of
- * @param account - The account address to check against
- * @returns True if the account owns the assembly, false otherwise
- *
- * @example
- * ```typescript
- * // assembly is a DetailedAssemblyResponse from the World API
- * if (isOwner(assembly, currentAccount?.address)) {
- *   // Show owner-only actions
- * }
- * ```
- */
-export const isOwner = (
-  assembly: DetailedAssemblyResponse | SmartAssemblyResponse | null,
-  account?: `0x${string}` | string,
-): boolean => {
-  if (!assembly?.character?.address || account == '0x') return false
-  return assembly.character.address === (account ?? '')
 }
 
 /**
@@ -94,38 +63,18 @@ export const clickToCopy = (string: string) => {
   return navigator.clipboard.writeText(string)
 }
 
-/** Returns elements that appear in both arrays. @category Utilities - Formatting */
-export const getCommonItems = (array1: any[], array2: any[]) => {
-  const commonItems: any[] = []
-  const set: Set<any> = new Set([])
-
-  for (let i = 0; i < array1.length; i++) {
-    const value = array1[i]
-    if (!set.has(value)) set.add(value)
-  }
-  for (let i = 0; i < array2.length; i++) {
-    const value = array2[i]
-    if (set.has(value)) commonItems.push(value)
-  }
-  return commonItems
-}
-
 /** Removes trailing zeros after the last significant decimal. @category Utilities - Formatting */
 export const removeTrailingZeros = (number: string) => {
   return number.replace(/(\.\d*?[1-9])0+$|\.0*$/, '$1')
 }
 
-/** Returns the env value or fallback if empty. @category Utilities - Config */
-export const getEnv = (env: string, fallback: string): string => {
-  if (!env) return fallback
-  return env
-}
-
 /**
- * Volume in m³ from unit quantity and volume per unit (litres, 10^3).
+ * Total volume of a stack: unit quantity times volume per unit, in the unit of
+ * `volume` (litres). It does not convert to m³: pass the result to
+ * {@link formatM3} for that.
  * @param quantity - Unit quantity of the item
- * @param volume - Volume per unit in litres (10^3)
- * @returns Volume in m³
+ * @param volume - Volume per unit in litres
+ * @returns Total volume in litres
  * @category Utilities - Formatting
  */
 export const getVolumeM3 = (quantity: bigint, volume: bigint): number => {
@@ -147,50 +96,6 @@ export const getVolumeM3 = (quantity: bigint, volume: bigint): number => {
  */
 export const formatM3 = (quantity: string | bigint): number => {
   return Number(quantity) / 1000
-}
-
-/**
- * Get the dApp URL for an assembly, ensuring it has a protocol prefix.
- *
- * @category Utilities - Assembly
- * @param assembly - The assembly object
- * @param fallbackUrl - Used when the assembly has no `dappURL` of its own.
- * @returns The full dApp URL with https:// prefix if needed
- *
- * @example
- * ```typescript
- * // assembly is a DetailedAssemblyResponse from the World API
- * const dappUrl = getDappUrl(assembly);
- * if (dappUrl) {
- *   window.open(dappUrl, '_blank');
- * }
- * ```
- */
-export const getDappUrl = (
-  assembly: Pick<DetailedAssemblyResponse, 'dappURL'> | null,
-  fallbackUrl?: string,
-): string => {
-  const url = assembly?.dappURL?.trim() || fallbackUrl?.trim()
-  if (!url) return ''
-
-  const hasProtocol = /^((http|https|ftp):\/\/)/i.test(url)
-  return hasProtocol ? url : 'https://' + url
-}
-
-/**
- * Check if two addresses match.
- *
- * @category Utilities - Assembly
- * @param address1 - First address to compare
- * @param address2 - Second address to compare
- * @returns True if addresses match, false otherwise
- */
-export const findOwnerByAddress = (
-  address1: string | undefined,
-  address2: string | undefined,
-): boolean => {
-  if (!address2 || !address1 || address1 == '' || address2 == '') return false
-  return address1 === address2
 }
 
 /**
