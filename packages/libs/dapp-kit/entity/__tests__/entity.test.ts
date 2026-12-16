@@ -11,6 +11,7 @@ import {
   parseEntity,
   resetManifestListingIndex,
 } from '../entity'
+import testnetInventoryEntity from './fixtures/entity.inventory.testnet.json'
 import testnetEntity from './fixtures/entity.testnet.json'
 
 // Real GetEntity response for a dev-deployment entity on testnet
@@ -250,6 +251,66 @@ describe('parseEntity (testnet entity)', () => {
   })
 })
 
+describe('parseEntity (testnet entity with items)', () => {
+  // Real GetEntity response for a test-tier (tetra) entity on testnet,
+  // trimmed to its inventory component
+  it('parses the item stacks with their volumes in nano-m³', async () => {
+    mockGraphql({ GetEntity: () => testnetInventoryEntity })
+    const raw = await fetchEntity(
+      '0x6b1febbfb8f3318d1c9e394b36b1b64615156730ad1420e52ac238a45a4a3b89',
+    )
+    if (!raw) throw new Error('fixture did not load')
+
+    const [inventory] = parseEntity(raw).inventories
+    expect(inventory).toMatchObject({
+      componentId: '1000000057609',
+      typeId: '98662',
+      capacity: '260100000000',
+      used: '352834018',
+    })
+    expect(inventory?.items).toEqual([
+      {
+        typeId: '98214',
+        variantId: '869',
+        quantity: '80',
+        decimals: 0,
+        unitVolume: '1245073',
+        volume: '99605840',
+      },
+      {
+        typeId: '95340',
+        variantId: '77',
+        quantity: '2',
+        decimals: 0,
+        unitVolume: '10000000',
+        volume: '20000000',
+      },
+      {
+        typeId: '96715',
+        variantId: '1192',
+        quantity: '592000000000',
+        decimals: 9,
+        unitVolume: '311526',
+        volume: '184423392',
+      },
+      {
+        typeId: '98210',
+        variantId: '656',
+        quantity: '6',
+        decimals: 0,
+        unitVolume: '8134131',
+        volume: '48804786',
+      },
+    ])
+    // The stacks add up to the inventory's used volume, as on chain
+    const total = (inventory?.items ?? []).reduce(
+      (sum, item) => sum + BigInt(item.volume),
+      0n,
+    )
+    expect(String(total)).toBe(inventory?.used)
+  })
+})
+
 // ============================================================================
 // parseEntity component parsers
 // ============================================================================
@@ -296,13 +357,16 @@ describe('parseEntity', () => {
           { type_id: '5', capacity: '100', used: '30' },
           [
             {
-              name: { type: { repr: 'u64' }, json: '77' } as never,
+              name: {
+                type: { repr: 'VariantKey' },
+                json: { tenant: 't', type_id: '77', variant_id: '0' },
+              },
               value: {
                 type: { repr: 'LinkedTableNode' },
                 json: {
                   prev: null,
                   next: null,
-                  value: { quantity: '3', volume: '10' },
+                  value: { quantity: '3', unit_volume: '10', decimals: 0 },
                 },
               },
             },
@@ -317,7 +381,16 @@ describe('parseEntity', () => {
       typeId: '5',
       capacity: '100',
       used: '30',
-      items: [{ typeId: '77', quantity: '3', volume: '10' }],
+      items: [
+        {
+          typeId: '77',
+          variantId: '0',
+          quantity: '3',
+          decimals: 0,
+          unitVolume: '10',
+          volume: '30',
+        },
+      ],
     })
   })
 
@@ -330,17 +403,45 @@ describe('parseEntity', () => {
           { type_id: '5', capacity: '100', used: '30' },
           [
             {
-              name: { type: { repr: 'u64' }, json: '76' },
+              name: {
+                type: { repr: 'VariantKey' },
+                json: { tenant: 't', type_id: '76', variant_id: '0' },
+              },
               value: null,
             } as never,
+            // A balance without unit_volume, and a key that is not a VariantKey
             {
-              name: { type: { repr: 'u64' }, json: '77' } as never,
+              name: {
+                type: { repr: 'VariantKey' },
+                json: { tenant: 't', type_id: '75', variant_id: '0' },
+              },
+              value: {
+                type: { repr: 'LinkedTableNode' },
+                json: { prev: null, next: null, value: { quantity: '3' } },
+              },
+            },
+            {
+              name: { type: { repr: 'u64' }, json: '74' } as never,
               value: {
                 type: { repr: 'LinkedTableNode' },
                 json: {
                   prev: null,
                   next: null,
-                  value: { quantity: '3', volume: '10' },
+                  value: { quantity: '3', unit_volume: '10', decimals: 0 },
+                },
+              },
+            },
+            {
+              name: {
+                type: { repr: 'VariantKey' },
+                json: { tenant: 't', type_id: '77', variant_id: '0' },
+              },
+              value: {
+                type: { repr: 'LinkedTableNode' },
+                json: {
+                  prev: null,
+                  next: null,
+                  value: { quantity: '3', unit_volume: '10', decimals: 0 },
                 },
               },
             },
@@ -350,7 +451,14 @@ describe('parseEntity', () => {
     )
 
     expect(entity.inventories[0]?.items).toEqual([
-      { typeId: '77', quantity: '3', volume: '10' },
+      {
+        typeId: '77',
+        variantId: '0',
+        quantity: '3',
+        decimals: 0,
+        unitVolume: '10',
+        volume: '30',
+      },
     ])
   })
 

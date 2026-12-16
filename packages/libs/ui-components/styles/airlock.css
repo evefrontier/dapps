@@ -66,7 +66,7 @@
     font-variant-numeric: tabular-nums;
     & li {
       display: grid;
-      grid-template-columns: 3.0625rem minmax(0, 1fr) auto;
+      grid-template-columns: minmax(3.0625rem, max-content) minmax(0, 1fr) auto;
       gap: 1rem;
       align-items: center;
     }

@@ -34,7 +34,7 @@ const eventsPage = (jsons: unknown[], endCursor: string | null = null) => ({
 
 const created = (id: string, wallet: string) => ({
   character_id: id,
-  key: { id: '1', tenant: 'test' },
+  key: { id: '1', tenant: 'stillness' },
   character_address: wallet,
 })
 
@@ -118,6 +118,24 @@ describe('fetchCharacterDirectory', () => {
     const characters = await fetchCharacterDirectory()
 
     expect(characters.map((c) => c.keyId)).toEqual(['2112000164', ''])
+  })
+
+  it('leaves out characters of other tenants on the tier', async () => {
+    mockEvents({
+      created: {
+        '': eventsPage([
+          created('0xc1', '0xw1'),
+          { ...created('0xc2', '0xw1'), key: { id: '1', tenant: 'utopia' } },
+          { ...created('0xc3', '0xw1'), key: { id: '1', tenant: 'umbra' } },
+        ]),
+      },
+      renamed: { '': eventsPage([]) },
+    })
+    const ids = async (tenant?: string) =>
+      (await fetchCharacterDirectory(tenant)).map((c) => c.characterId)
+
+    expect(await ids('utopia')).toEqual(['0xc2'])
+    expect(await ids()).toEqual(['0xc1'])
   })
 
   it('ignores metadata of entities that are not characters', async () => {

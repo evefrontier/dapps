@@ -1,4 +1,4 @@
-import { fromFixed } from '@evefrontier/dapp-kit'
+import { formatM3, fromFixed } from '@evefrontier/dapp-kit'
 
 /**
  * The locale numbers are shown in: the viewer's in a browser, so `1.000,00`
@@ -30,11 +30,26 @@ export const fuelAmount = (
   unit: 'units' | 'kg',
 ): string => (unit === 'kg' ? kg(raw) : units(raw))
 
-/** m³ from hundredths of a m³, up to two decimals, with grouping: `250` → `2.5`. */
-export const m3 = (raw: bigint | string): string =>
-  (Number(raw) / 100).toLocaleString(displayLocale(), {
-    maximumFractionDigits: 2,
-  })
+/**
+ * Up to two decimals, with grouping; two significant digits for an amount too
+ * small for that, so it never shows as 0: `260.1`, `0.0012`.
+ */
+const amount = (n: number): string =>
+  n.toLocaleString(
+    displayLocale(),
+    n > 0 && n < 0.005
+      ? { maximumSignificantDigits: 2 }
+      : { maximumFractionDigits: 2 },
+  )
+
+/** m³ from nano-m³ (world volumes): `260100000000` → `260.1`, `1245073` → `0.0012`. */
+export const m3 = (raw: bigint | string): string => amount(formatM3(raw))
+
+/** An item stack's quantity: a count, or kg for mass (which has decimals): `592000000000`, 9 → `592 kg`. */
+export const stackQuantity = (quantity: string, decimals: number): string =>
+  decimals === 0
+    ? count(quantity)
+    : `${amount(Number(quantity) / 10 ** decimals)} kg`
 
 /** A count with grouping. */
 export const count = (n: number | bigint | string): string =>

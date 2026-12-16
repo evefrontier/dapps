@@ -1,0 +1,256 @@
+{
+  "data": {
+    "latestVersion": {
+      "nodes": [
+        {
+          "version": 1126590635
+        }
+      ]
+    },
+    "object": {
+      "asMoveObject": {
+        "contents": {
+          "type": {
+            "repr": "0x166726fbe5f17c9aee617da7f6f62ad9c384cb48133f473742fa4f4aac533e7b::entity::Entity"
+          },
+          "json": {
+            "id": "0x6b1febbfb8f3318d1c9e394b36b1b64615156730ad1420e52ac238a45a4a3b89",
+            "version": "1",
+            "key": {
+              "id": "1000000057572",
+              "tenant": "tetra"
+            },
+            "access_cap_id": "0xf65b0ab7e6798e4e796d2ca7b0ac6bfd58da5ac7a4844ecfeac2382058529591",
+            "component_ids": {
+              "contents": [
+                "13330415371254569694",
+                "1000000057587",
+                "1000000057588",
+                "1000000057589",
+                "1000000057590",
+                "1000000057591",
+                "1000000057573",
+                "1000000057575",
+                "1000000057576",
+                "1000000057577",
+                "1000000057578",
+                "1000000057582",
+                "1000000057583",
+                "1000000057584",
+                "1000000057585",
+                "1000000057586",
+                "1000000057592",
+                "1000000057593",
+                "1000000057574",
+                "1000000057579",
+                "1000000057580",
+                "1000000057581",
+                "1000000057594",
+                "1000000057595",
+                "1000000057596",
+                "2632340997307143199",
+                "1966263651105608803",
+                "1000000057609",
+                "1000000057727",
+                "1000000058118"
+              ]
+            }
+          }
+        }
+      },
+      "dynamicFields": {
+        "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": null
+        },
+        "nodes": [
+          {
+            "contents": {
+              "name": {
+                "type": {
+                  "repr": "0x166726fbe5f17c9aee617da7f6f62ad9c384cb48133f473742fa4f4aac533e7b::entity::ComponentKey"
+                },
+                "json": {
+                  "pos0": "1000000057609"
+                }
+              },
+              "value": {
+                "type": {
+                  "repr": "0x166726fbe5f17c9aee617da7f6f62ad9c384cb48133f473742fa4f4aac533e7b::component::Component<0x13e80d1cca248905909931c6e25484edbcc0bacd0ba4b81c0c60500e705211e8::inventory::Inventory>"
+                },
+                "json": {
+                  "version": "1",
+                  "inner": {
+                    "type_id": "98662",
+                    "capacity": "260100000000",
+                    "used": "352834018",
+                    "items": {
+                      "balances": {
+                        "id": "0xffa897d5cd96c263889367f44ea527d7efdeddeabc6fbf15a0ff36dba431e7c1",
+                        "size": "4",
+                        "head": {
+                          "tenant": "tetra",
+                          "type_id": "95340",
+                          "variant_id": "77"
+                        },
+                        "tail": {
+                          "tenant": "tetra",
+                          "type_id": "98210",
+                          "variant_id": "656"
+                        }
+                      }
+                    }
+                  },
+                  "name": null
+                },
+                "sections": null,
+                "items": {
+                  "asAddress": {
+                    "addressAt": {
+                      "dynamicFields": {
+                        "pageInfo": {
+                          "hasNextPage": false,
+                          "endCursor": "QTTtGAAAAAC5AwH/qJfVzZbCY4iTZ/ROpSfX797d6rxvvxWg/zbbpDHnwQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAAAAAAAAAA1keW5hbWljX2ZpZWxkAAAAAAAAAAVGaWVsZAAAAAAAAAACAAAAB2AMTlZcXOIE8Tvs/xFNTFmoATGC9yujI6SKJVQwIewWAAAAAAAAAAd2YXJpYW50AAAAAAAAAApWYXJpYW50S2V5AAAAAAAAAAAAAAAHAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIAAAAAAAAADGxpbmtlZF90YWJsZQAAAAAAAAAETm9kZQAAAAAAAAACAAAAB2AMTlZcXOIE8Tvs/xFNTFmoATGC9yujI6SKJVQwIewWAAAAAAAAAAd2YXJpYW50AAAAAAAAAApWYXJpYW50S2V5AAAAAAAAAAAAAAAHE+gNHMokiQWQmTHG4lSE7bzAus0LpLgcDGBQDnBSEegAAAAAAAAABGl0ZW0AAAAAAAAAB0JhbGFuY2UAAAAAAAAAAACcTGS6Y7DHyJG54H4sMiq2AoYgNIgiHBGMa6D24bWjFw=="
+                        },
+                        "nodes": [
+                          {
+                            "name": {
+                              "type": {
+                                "repr": "0x600c4e565c5ce204f13becff114d4c59a8013182f72ba323a48a25543021ec16::variant::VariantKey"
+                              },
+                              "json": {
+                                "tenant": "tetra",
+                                "type_id": "98214",
+                                "variant_id": "869"
+                              }
+                            },
+                            "value": {
+                              "type": {
+                                "repr": "0x0000000000000000000000000000000000000000000000000000000000000002::linked_table::Node<0x600c4e565c5ce204f13becff114d4c59a8013182f72ba323a48a25543021ec16::variant::VariantKey,0x13e80d1cca248905909931c6e25484edbcc0bacd0ba4b81c0c60500e705211e8::item::Balance>"
+                              },
+                              "json": {
+                                "prev": {
+                                  "tenant": "tetra",
+                                  "type_id": "95340",
+                                  "variant_id": "77"
+                                },
+                                "next": {
+                                  "tenant": "tetra",
+                                  "type_id": "96715",
+                                  "variant_id": "1192"
+                                },
+                                "value": {
+                                  "quantity": "80",
+                                  "unit_volume": "1245073",
+                                  "decimals": 0
+                                }
+                              }
+                            }
+                          },
+                          {
+                            "name": {
+                              "type": {
+                                "repr": "0x600c4e565c5ce204f13becff114d4c59a8013182f72ba323a48a25543021ec16::variant::VariantKey"
+                              },
+                              "json": {
+                                "tenant": "tetra",
+                                "type_id": "95340",
+                                "variant_id": "77"
+                              }
+                            },
+                            "value": {
+                              "type": {
+                                "repr": "0x0000000000000000000000000000000000000000000000000000000000000002::linked_table::Node<0x600c4e565c5ce204f13becff114d4c59a8013182f72ba323a48a25543021ec16::variant::VariantKey,0x13e80d1cca248905909931c6e25484edbcc0bacd0ba4b81c0c60500e705211e8::item::Balance>"
+                              },
+                              "json": {
+                                "prev": null,
+                                "next": {
+                                  "tenant": "tetra",
+                                  "type_id": "98214",
+                                  "variant_id": "869"
+                                },
+                                "value": {
+                                  "quantity": "2",
+                                  "unit_volume": "10000000",
+                                  "decimals": 0
+                                }
+                              }
+                            }
+                          },
+                          {
+                            "name": {
+                              "type": {
+                                "repr": "0x600c4e565c5ce204f13becff114d4c59a8013182f72ba323a48a25543021ec16::variant::VariantKey"
+                              },
+                              "json": {
+                                "tenant": "tetra",
+                                "type_id": "96715",
+                                "variant_id": "1192"
+                              }
+                            },
+                            "value": {
+                              "type": {
+                                "repr": "0x0000000000000000000000000000000000000000000000000000000000000002::linked_table::Node<0x600c4e565c5ce204f13becff114d4c59a8013182f72ba323a48a25543021ec16::variant::VariantKey,0x13e80d1cca248905909931c6e25484edbcc0bacd0ba4b81c0c60500e705211e8::item::Balance>"
+                              },
+                              "json": {
+                                "prev": {
+                                  "tenant": "tetra",
+                                  "type_id": "98214",
+                                  "variant_id": "869"
+                                },
+                                "next": {
+                                  "tenant": "tetra",
+                                  "type_id": "98210",
+                                  "variant_id": "656"
+                                },
+                                "value": {
+                                  "quantity": "592000000000",
+                                  "unit_volume": "311526",
+                                  "decimals": 9
+                                }
+                              }
+                            }
+                          },
+                          {
+                            "name": {
+                              "type": {
+                                "repr": "0x600c4e565c5ce204f13becff114d4c59a8013182f72ba323a48a25543021ec16::variant::VariantKey"
+                              },
+                              "json": {
+                                "tenant": "tetra",
+                                "type_id": "98210",
+                                "variant_id": "656"
+                              }
+                            },
+                            "value": {
+                              "type": {
+                                "repr": "0x0000000000000000000000000000000000000000000000000000000000000002::linked_table::Node<0x600c4e565c5ce204f13becff114d4c59a8013182f72ba323a48a25543021ec16::variant::VariantKey,0x13e80d1cca248905909931c6e25484edbcc0bacd0ba4b81c0c60500e705211e8::item::Balance>"
+                              },
+                              "json": {
+                                "prev": {
+                                  "tenant": "tetra",
+                                  "type_id": "96715",
+                                  "variant_id": "1192"
+                                },
+                                "next": null,
+                                "value": {
+                                  "quantity": "6",
+                                  "unit_volume": "8134131",
+                                  "decimals": 0
+                                }
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+}

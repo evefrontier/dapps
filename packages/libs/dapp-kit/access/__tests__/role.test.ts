@@ -7,7 +7,7 @@ import {
   getEntityRole,
   isController,
   isFullAddress,
-  needsCharacterDirectory,
+  needsWalletCharacters,
   resolveNewController,
   resolveWalletRole,
   sameAddress,
@@ -266,7 +266,7 @@ describe('isController', () => {
   })
 })
 
-describe('needsCharacterDirectory', () => {
+describe('needsWalletCharacters', () => {
   const base = {
     walletAddress: CONTROLLER_WALLET,
     entityOwner: walletOwner,
@@ -275,18 +275,16 @@ describe('needsCharacterDirectory', () => {
   }
 
   it('is needed to tell a controller from a visitor', () => {
-    expect(needsCharacterDirectory(base)).toBe(true)
+    expect(needsWalletCharacters(base)).toBe(true)
   })
 
   it('is not needed without a wallet, for the shell, or with a known character', () => {
-    expect(needsCharacterDirectory({ ...base, walletAddress: null })).toBe(
-      false,
-    )
+    expect(needsWalletCharacters({ ...base, walletAddress: null })).toBe(false)
     expect(
-      needsCharacterDirectory({ ...base, walletAddress: SHELL_WALLET }),
+      needsWalletCharacters({ ...base, walletAddress: SHELL_WALLET }),
     ).toBe(false)
     expect(
-      needsCharacterDirectory({
+      needsWalletCharacters({
         ...base,
         knownCharacterId: CONTROLLER_CHARACTER,
       }),
@@ -294,9 +292,9 @@ describe('needsCharacterDirectory', () => {
   })
 
   it('is not needed when no character could change the answer', () => {
-    expect(needsCharacterDirectory({ ...base, controllers: [] })).toBe(false)
+    expect(needsWalletCharacters({ ...base, controllers: [] })).toBe(false)
     expect(
-      needsCharacterDirectory({
+      needsWalletCharacters({
         ...base,
         controllers: [],
         entityOwner: characterOwner,

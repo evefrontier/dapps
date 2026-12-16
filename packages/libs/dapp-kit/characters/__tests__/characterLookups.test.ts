@@ -33,12 +33,13 @@ const character = (
   keyId: string,
   name: string,
   wallet: string,
+  tenant = 'stillness',
 ) => ({
   address: id,
   asMoveObject: {
     contents: {
       type: { repr: '0x1::entity::Entity' },
-      json: { key: { id: keyId, tenant: 'test' } },
+      json: { key: { id: keyId, tenant } },
     },
   },
   dynamicFields: {
@@ -220,9 +221,9 @@ describe('fetchWalletCharacters', () => {
       caps([addr(1), addr(2), addr(3), addr(4)]),
     )
     mockChain({
-      [addr(1)]: character(addr(1), '42', 'Raudur', WALLET),
+      [addr(1)]: character(addr(1), '42', 'Raudur', WALLET, 'utopia'),
       [addr(2)]: assembly(addr(2)),
-      [addr(4)]: character(addr(4), '43', 'Someone', OTHER_WALLET),
+      [addr(4)]: character(addr(4), '43', 'Someone', OTHER_WALLET, 'utopia'),
     })
 
     const characters = await fetchWalletCharacters(WALLET, 'utopia')
@@ -235,6 +236,27 @@ describe('fetchWalletCharacters', () => {
     expect(queries().some((query) => query.includes('transactions'))).toBe(
       false,
     )
+  })
+
+  it("leaves out the wallet's characters of other tenants on the tier", async () => {
+    vi.mocked(getOwnedObjectsWithJsonByType).mockResolvedValue(
+      caps([addr(1), addr(2), addr(3)]),
+    )
+    mockChain(
+      {
+        [addr(1)]: character(addr(1), '42', 'Mine', WALLET, 'utopia'),
+        [addr(2)]: character(addr(2), '42', 'Newer', WALLET, 'umbra'),
+        [addr(3)]: character(addr(3), '44', 'Default', WALLET),
+      },
+      {},
+      { [addr(1)]: 100, [addr(2)]: 200, [addr(3)]: 300 },
+    )
+    const names = async (tenant?: string) =>
+      (await fetchWalletCharacters(WALLET, tenant)).map((c) => c.name)
+
+    expect(await names('utopia')).toEqual(['Mine'])
+    expect(await names('umbra')).toEqual(['Newer'])
+    expect(await names()).toEqual(['Default'])
   })
 
   it('orders several characters oldest first, even when created in one checkpoint', async () => {

@@ -14,7 +14,6 @@ export type {
 // Roles on an entity: shell, controller, visitor
 export {
   canManage,
-  type DirectoryNeedInput,
   type EntityRole,
   type EntityRoleInput,
   findCharacterByWallet,
@@ -24,10 +23,11 @@ export {
   isController,
   isFullAddress,
   type NewControllerResult,
-  needsCharacterDirectory,
+  needsWalletCharacters,
   resolveNewController,
   resolveWalletRole,
   sameAddress,
+  type WalletCharactersNeedInput,
   type WalletRoleInput,
   withoutReplacedCharacters,
 } from '../access/role'

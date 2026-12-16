@@ -1,6 +1,6 @@
 import type { AirlockData } from '@eveworld/ui-components'
 
-import { count, m3 } from '../format'
+import { m3, stackQuantity } from '../format'
 import type { AirlockRow } from './airlocks'
 
 /**
@@ -24,10 +24,11 @@ export function airlockCards(
         capacity: m3(inventory.capacity),
         fraction: capacity > 0 ? Number(inventory.used) / capacity : 0,
         items: inventory.items.map((item) => ({
-          id: item.typeId,
+          // Variants of one type are separate stacks
+          id: `${item.typeId}:${item.variantId}`,
           name: names[item.typeId] || `Type ${item.typeId}`,
-          quantity: count(item.quantity),
-          volume: m3(BigInt(item.quantity) * BigInt(item.volume)),
+          quantity: stackQuantity(item.quantity, item.decimals),
+          volume: m3(item.volume),
         })),
       }
     },

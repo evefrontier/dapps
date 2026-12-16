@@ -4,8 +4,15 @@
 
 ### Minor Changes
 
+- Breaking: `parseEntity` reads inventory items as world v1 stores them, a `LinkedTable<VariantKey, Balance>` with `Balance { quantity, unit_volume, decimals }`. Before, every item had `typeId` `"[object Object]"` and `volume` `undefined`
+- Breaking: `EntityInventoryItem.volume` is the stack's volume in nano-m³, as counted toward the inventory's `used`, instead of a per-unit volume. New fields: `variantId`, `decimals` (0 for items, 9 for mass in kg) and `unitVolume` (nano-m³ per item, or per kg)
+- `EntityInventory` and `EntityInventoryItem` document their units: `capacity`, `used` and `volume` are nano-m³ (10^-9 m³)
+- Breaking: `formatM3` converts nano-m³ to m³ (divides by 10^9, not 1000), the unit of every world volume
+- Breaking: `getVolumeM3(quantity, unitVolume, decimals = 0)` returns a stack's volume in m³ as the contract computes it; before, it returned `quantity × volume` unconverted
+- add `getStackVolume`: a stack's volume in nano-m³, `ceil(unitVolume × quantity / 10^decimals)`
 - add `fetchCharactersById` and `useCharactersById`: characters read by object id from the chain (name, wallet, in-game id), with `withDeleted` keeping deleted characters by their in-game id
-- add `fetchWalletCharacters` and `useWalletCharacters`: a wallet's characters read from the chain through the `AccessCap`s it holds, oldest first, leaving out characters the world deleted
+- add `fetchWalletCharacters` and `useWalletCharacters`: a wallet's characters read from the chain through the `AccessCap`s it holds, on the given tenant (default stillness), oldest first, leaving out characters the world deleted
+- Breaking: `needsCharacterDirectory` is renamed `needsWalletCharacters`, and its input type `DirectoryNeedInput` is renamed `WalletCharactersNeedInput`: the role needs the wallet's characters, no longer the character directory
 
 ### Patch Changes
 
@@ -13,6 +20,7 @@
 - `searchIndexedCharacters` leaves out a character that a newer one on its wallet replaces even when the search did not find the newer one, so its results no longer need checking with `resolveIndexedCharacters`
 - `useEntityRole` reads the connected wallet's characters from the chain instead of downloading the character directory
 - `useCharacterSearch` with `source: 'events'` downloads the character directory only once the query has text
+- `fetchCharacterDirectory` (and `useCharacterDirectory` and `useCharacterSearch` with `source: 'events'`) returns only the given tenant's characters, stillness's without one; it returned those of every tenant on the tier, so a search could pick another server's character
 
 ## 0.2.1
 

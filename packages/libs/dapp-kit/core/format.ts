@@ -69,33 +69,54 @@ export const removeTrailingZeros = (number: string) => {
 }
 
 /**
- * Total volume of a stack: unit quantity times volume per unit, in the unit of
- * `volume` (litres). It does not convert to m³: divide the result by 1000 for
- * that ({@link formatM3} does the same for a `string` or `bigint`).
- * @param quantity - Unit quantity of the item
- * @param volume - Volume per unit in litres
- * @returns Total volume in litres
+ * Volume of an inventory stack in nano-m³ (10^-9 m³), as world v1 counts it
+ * toward an inventory's `used`: `ceil(unitVolume × quantity / 10^decimals)`.
+ *
  * @category Utilities - Formatting
+ * @param quantity - Stack quantity in base units (items, or 10^-9 kg for mass)
+ * @param unitVolume - nano-m³ per item, or per kg for mass
+ * @param decimals - Decimals of `quantity`: 0 for items, 9 for mass
+ * @returns Volume in nano-m³
  */
-export const getVolumeM3 = (quantity: bigint, volume: bigint): number => {
-  const totalVolume = Number(quantity) * Number(volume)
-  return totalVolume
+export const getStackVolume = (
+  quantity: bigint,
+  unitVolume: bigint,
+  decimals: number,
+): bigint => {
+  const scale = 10n ** BigInt(decimals)
+  return (quantity * unitVolume + scale - 1n) / scale
 }
 
 /**
- * Format from cubic decimeters/litres (dm³\l) to cubic meters (m³).
+ * Volume of an inventory stack in m³; see {@link getStackVolume}.
  *
  * @category Utilities - Formatting
- * @param quantity - The raw volume value as string or bigint in cubic decimeters/litres (dm³/l)
- * @returns Volume in cubic meters
+ * @param quantity - Stack quantity in base units (items, or 10^-9 kg for mass)
+ * @param unitVolume - nano-m³ per item, or per kg for mass
+ * @param decimals - Decimals of `quantity`: 0 (default) for items, 9 for mass
+ * @returns Volume in m³
+ */
+export const getVolumeM3 = (
+  quantity: bigint,
+  unitVolume: bigint,
+  decimals = 0,
+): number => formatM3(getStackVolume(quantity, unitVolume, decimals))
+
+/**
+ * Converts a world volume from nano-m³ (10^-9 m³), the unit of inventory
+ * `capacity`, `used` and item volumes, to m³.
+ *
+ * @category Utilities - Formatting
+ * @param quantity - Volume in nano-m³
+ * @returns Volume in m³
  *
  * @example
  * ```typescript
- * const m3 = formatM3(BigInt("1000")); // 1.0 m³
+ * const m3 = formatM3("260100000000"); // 260.1
  * ```
  */
 export const formatM3 = (quantity: string | bigint): number => {
-  return Number(quantity) / 1000
+  return Number(quantity) / 1e9
 }
 
 /**

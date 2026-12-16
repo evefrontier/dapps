@@ -4,6 +4,7 @@ import {
   clickToCopy,
   formatDuration,
   formatM3,
+  getStackVolume,
   getTxUrl,
   getVolumeM3,
   parseURL,
@@ -96,24 +97,31 @@ describe('removeTrailingZeros', () => {
   })
 })
 
-describe('getVolumeM3', () => {
-  it('computes volume from quantity and volume per unit', () => {
-    expect(getVolumeM3(10n, 1000n)).toBe(10000)
+describe('getStackVolume', () => {
+  it('multiplies item quantities by the volume per item', () => {
+    expect(getStackVolume(80n, 1245073n, 0)).toBe(99605840n)
   })
 
-  it('handles single unit', () => {
-    expect(getVolumeM3(1n, 500n)).toBe(500)
+  it('scales mass quantities by their decimals and rounds up, as the contract does', () => {
+    // 592 kg at 311526 nano-m³ per kg (a real testnet stack)
+    expect(getStackVolume(592000000000n, 311526n, 9)).toBe(184423392n)
+    expect(getStackVolume(1n, 311526n, 9)).toBe(1n)
+    expect(getStackVolume(0n, 311526n, 9)).toBe(0n)
+  })
+})
+
+describe('getVolumeM3', () => {
+  it('returns a stack volume in m³', () => {
+    expect(getVolumeM3(2n, 10000000n)).toBe(0.02)
+    expect(getVolumeM3(592000000000n, 311526n, 9)).toBe(0.184423392)
   })
 })
 
 describe('formatM3', () => {
-  it('converts litres (1000) to 1 m³', () => {
-    expect(formatM3('1000')).toBe(1)
-    expect(formatM3(BigInt('1000'))).toBe(1)
-  })
-
-  it('converts string input', () => {
-    expect(formatM3('2500')).toBe(2.5)
+  it('converts nano-m³ to m³', () => {
+    expect(formatM3('260100000000')).toBe(260.1)
+    expect(formatM3(BigInt('1000000000'))).toBe(1)
+    expect(formatM3('352834018')).toBe(0.352834018)
   })
 })
 
