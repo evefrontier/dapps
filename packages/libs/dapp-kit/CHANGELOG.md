@@ -12,6 +12,7 @@
 - add `getStackVolume`: a stack's volume in nano-m³, `ceil(unitVolume × quantity / 10^decimals)`
 - add `fetchCharactersById` and `useCharactersById`: characters read by object id from the chain (name, wallet, in-game id), with `withDeleted` keeping deleted characters by their in-game id
 - add `fetchWalletCharacters` and `useWalletCharacters`: a wallet's characters read from the chain through the `AccessCap`s it holds, on the given tenant (default stillness), oldest first, leaving out characters the world deleted
+- Breaking: `needsCharacterDirectory` is renamed `needsWalletCharacters`, and its input type `DirectoryNeedInput` is renamed `WalletCharactersNeedInput`: the role needs the wallet's characters, no longer the character directory
 
 ### Patch Changes
 

@@ -225,8 +225,8 @@ export function getEntityRole(input: EntityRoleInput): EntityRole {
   return 'visitor'
 }
 
-/** Inputs of {@link needsCharacterDirectory}. @category Utilities - Access */
-export interface DirectoryNeedInput {
+/** Inputs of {@link needsWalletCharacters}. @category Utilities - Access */
+export interface WalletCharactersNeedInput {
   walletAddress: string | null | undefined
   entityOwner: EntityOwner | null | undefined
   controllers: string[] | null | undefined
@@ -243,7 +243,9 @@ export interface DirectoryNeedInput {
  *
  * @category Utilities - Access
  */
-export function needsCharacterDirectory(input: DirectoryNeedInput): boolean {
+export function needsWalletCharacters(
+  input: WalletCharactersNeedInput,
+): boolean {
   const { walletAddress, entityOwner, controllers, knownCharacterId } = input
   return (
     !knownCharacterId &&

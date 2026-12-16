@@ -4,7 +4,7 @@ import { useSmartObject } from '../entity/useSmartObject'
 import { useConnection } from '../wallet/useConnection'
 import {
   type EntityRole,
-  needsCharacterDirectory,
+  needsWalletCharacters,
   resolveWalletRole,
 } from './role'
 import { useEntityControllers } from './useEntityControllers'
@@ -49,14 +49,14 @@ export function useEntityRole(options: { characterId?: string | null } = {}): {
   } = useEntityControllers()
   const knownCharacterId = options.characterId ?? null
 
-  const needsDirectory = needsCharacterDirectory({
+  const needsCharacters = needsWalletCharacters({
     walletAddress,
     entityOwner,
     controllers,
     knownCharacterId,
   })
   const walletCharacters = useWalletCharacters(walletAddress, {
-    enabled: needsDirectory,
+    enabled: needsCharacters,
   })
 
   return useMemo(() => {
@@ -65,19 +65,19 @@ export function useEntityRole(options: { characterId?: string | null } = {}): {
       entityOwner,
       controllers,
       knownCharacterId,
-      characters: needsDirectory ? walletCharacters.data : undefined,
+      characters: needsCharacters ? walletCharacters.data : undefined,
       manifestFailed: !!controllersError,
     })
     return {
       role,
       characterId,
       isLoading:
-        controllersLoading || (needsDirectory && walletCharacters.isLoading),
+        controllersLoading || (needsCharacters && walletCharacters.isLoading),
       error: error ? controllersError : null,
     }
   }, [
     knownCharacterId,
-    needsDirectory,
+    needsCharacters,
     walletCharacters.data,
     walletCharacters.isLoading,
     controllersLoading,
