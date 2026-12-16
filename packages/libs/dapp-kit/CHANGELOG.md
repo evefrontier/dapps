@@ -11,7 +11,7 @@
 - Breaking: `getVolumeM3(quantity, unitVolume, decimals = 0)` returns a stack's volume in m³ as the contract computes it; before, it returned `quantity × volume` unconverted
 - add `getStackVolume`: a stack's volume in nano-m³, `ceil(unitVolume × quantity / 10^decimals)`
 - add `fetchCharactersById` and `useCharactersById`: characters read by object id from the chain (name, wallet, in-game id), with `withDeleted` keeping deleted characters by their in-game id
-- add `fetchWalletCharacters` and `useWalletCharacters`: a wallet's characters read from the chain through the `AccessCap`s it holds, oldest first, leaving out characters the world deleted
+- add `fetchWalletCharacters` and `useWalletCharacters`: a wallet's characters read from the chain through the `AccessCap`s it holds, on the given tenant (default stillness), oldest first, leaving out characters the world deleted
 
 ### Patch Changes
 
@@ -19,6 +19,7 @@
 - `searchIndexedCharacters` leaves out a character that a newer one on its wallet replaces even when the search did not find the newer one, so its results no longer need checking with `resolveIndexedCharacters`
 - `useEntityRole` reads the connected wallet's characters from the chain instead of downloading the character directory
 - `useCharacterSearch` with `source: 'events'` downloads the character directory only once the query has text
+- `fetchCharacterDirectory` (and `useCharacterDirectory` and `useCharacterSearch` with `source: 'events'`) returns only the given tenant's characters, stillness's without one; it returned those of every tenant on the tier, so a search could pick another server's character
 
 ## 0.2.1
 

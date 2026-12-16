@@ -18,7 +18,7 @@ import type { EventNode, GraphQLResponse } from '../graphql/types'
 // GraphQL JSON of the Move events read below (world-contracts)
 interface CharacterCreatedJson {
   character_id: string
-  key?: { id?: string }
+  key?: { id?: string; tenant?: string }
   character_address: string
 }
 interface MetadataChangedJson {
@@ -46,18 +46,19 @@ async function fetchAllEvents(eventType: string): Promise<EventNode[]> {
 }
 
 /**
- * Builds the list of every character from world events: `CharacterCreated`
+ * Builds the list of a tenant's characters from world events: `CharacterCreated`
  * gives the character's wallet, and the latest `MetadataChanged`
  * for that character gives its name. There is no on-chain name index, so the
  * whole list is fetched and searched client-side.
  *
  * @category Utilities - Characters
- * @param tenant - Tenant whose tier to use when VITE_EVE_WORLD_TIER is unset
- * @returns Every character, in creation order
+ * @param tenant - The characters' tenant (tenants can share a tier), and the
+ *   tier to use when VITE_EVE_WORLD_TIER is unset. Default stillness.
+ * @returns The tenant's characters, in creation order
  * @throws If a GraphQL response has errors
  */
 export async function fetchCharacterDirectory(
-  tenant?: string,
+  tenant: string = DEFAULT_TENANT,
 ): Promise<CharacterSummary[]> {
   // TODO(wallet-core): use getWorldType once MetadataChanged is in WORLD_TYPE_KEYS
   const metadataChangedType = `${getWorldPackageId('metadata', tenant)}::metadata::MetadataChanged`
@@ -78,6 +79,7 @@ export async function fetchCharacterDirectory(
   for (const event of created) {
     const json = event.contents?.json as CharacterCreatedJson | undefined
     if (!json) continue
+    if (json.key?.tenant && json.key.tenant !== tenant) continue
     characters.push({
       characterId: json.character_id,
       keyId: json.key?.id ?? '',
@@ -377,7 +379,10 @@ const GET_CHARACTER_OBJECTS = `
 interface CharacterObjectNode {
   address: string
   asMoveObject: {
-    contents: { type: { repr: string }; json: { key?: { id?: string } } }
+    contents: {
+      type: { repr: string }
+      json: { key?: { id?: string; tenant?: string } }
+    }
   } | null
   dynamicFields: {
     nodes: {
@@ -476,6 +481,22 @@ async function fetchDeletedKeyIds(ids: string[]): Promise<Map<string, string>> {
   return keyIds
 }
 
+/** The objects at `ids`, in order; null for one that doesn't exist. */
+async function fetchCharacterObjects(
+  ids: string[],
+): Promise<(CharacterObjectNode | null)[]> {
+  const requests = chunks(ids, IDS_PER_REQUEST).map(async (chunk) => {
+    const response = await executeGraphQLQuery<{
+      multiGetObjects: (CharacterObjectNode | null)[]
+    }>(GET_CHARACTER_OBJECTS, {
+      keys: chunk.map((address) => ({ address })),
+    })
+    throwOnErrors(response)
+    return chunk.map((_, i) => response.data?.multiGetObjects[i] ?? null)
+  })
+  return (await Promise.all(requests)).flat()
+}
+
 /**
  * Reads characters by object id from the chain: each `Entity`'s in-game id,
  * and the name and wallet from its Metadata and Identity components. Ids that
@@ -499,16 +520,7 @@ export async function fetchCharactersById(
   const unique = [...new Set(ids.map((id) => normalizeSuiAddress(id)))]
   const found = new Map<string, CharacterSummary>()
   const missing: string[] = []
-  const requests = chunks(unique, IDS_PER_REQUEST).map(async (chunk) => {
-    const response = await executeGraphQLQuery<{
-      multiGetObjects: (CharacterObjectNode | null)[]
-    }>(GET_CHARACTER_OBJECTS, {
-      keys: chunk.map((address) => ({ address })),
-    })
-    throwOnErrors(response)
-    return chunk.map((_, i) => response.data?.multiGetObjects[i] ?? null)
-  })
-  const nodes = (await Promise.all(requests)).flat()
+  const nodes = await fetchCharacterObjects(unique)
   unique.forEach((id, i) => {
     const node = nodes[i] ?? null
     const character = parseCharacterObject(node)
@@ -558,13 +570,14 @@ async function fetchCreationVersions(
  *
  * @category Utilities - Characters
  * @param walletAddress - The wallet
- * @param tenant - Tenant whose world package the cap type is under
- * @returns The wallet's characters, in creation order
+ * @param tenant - The characters' tenant (tenants can share a tier), and the
+ *   tier to use when VITE_EVE_WORLD_TIER is unset. Default stillness.
+ * @returns The wallet's characters on the tenant, in creation order
  * @throws If a GraphQL response has errors
  */
 export async function fetchWalletCharacters(
   walletAddress: string,
-  tenant?: string,
+  tenant: string = DEFAULT_TENANT,
 ): Promise<CharacterSummary[]> {
   const capType = getWorldType('core::access_cap::AccessCap', tenant)
   const entityIds: string[] = []
@@ -586,9 +599,10 @@ export async function fetchWalletCharacters(
       : undefined
   } while (after)
 
-  const characters = (await fetchCharactersById(entityIds)).filter(
-    (character) => sameAddress(character.walletAddress, walletAddress),
-  )
+  const characters = (await fetchCharacterObjects(entityIds))
+    .filter((node) => node?.asMoveObject?.contents.json.key?.tenant === tenant)
+    .flatMap((node) => parseCharacterObject(node) ?? [])
+    .filter((character) => sameAddress(character.walletAddress, walletAddress))
   if (characters.length < 2) return characters
   const created = await fetchCreationVersions(
     characters.map((character) => character.characterId),
