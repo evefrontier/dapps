@@ -42,15 +42,21 @@ const input = (overrides: Partial<AddSearchInput> = {}): AddSearchInput => ({
 
 describe('isLookupQuery', () => {
   it('looks up a full wallet or a name of two or more characters', () => {
-    expect(isLookupQuery(WALLET_A)).toBe(true)
-    expect(isLookupQuery('ra')).toBe(true)
-    expect(isLookupQuery('r')).toBe(false)
-    expect(isLookupQuery('')).toBe(false)
+    expect(isLookupQuery(WALLET_A, false)).toBe(true)
+    expect(isLookupQuery('ra', false)).toBe(true)
+    expect(isLookupQuery('r', false)).toBe(false)
+    expect(isLookupQuery('', false)).toBe(false)
+  })
+
+  it('needs three characters of a name with the flag on', () => {
+    expect(isLookupQuery(WALLET_A, true)).toBe(true)
+    expect(isLookupQuery('rau', true)).toBe(true)
+    expect(isLookupQuery('ra', true)).toBe(false)
   })
 
   it('never looks up a partial address', () => {
-    expect(isLookupQuery('0xa1a1')).toBe(false)
-    expect(isLookupQuery('0Xa1a1')).toBe(false)
+    expect(isLookupQuery('0xa1a1', false)).toBe(false)
+    expect(isLookupQuery('0Xa1a1', true)).toBe(false)
   })
 })
 
@@ -61,10 +67,6 @@ describe('addSearchSource', () => {
 
   it('searches names on the indexer with the flag on', () => {
     expect(addSearchSource('rau', true)).toBe('indexer')
-  })
-
-  it('searches names shorter than the indexer searches in the directory', () => {
-    expect(addSearchSource('ra', true)).toBe('events')
   })
 
   it('always looks a full wallet up on chain', () => {
@@ -109,22 +111,7 @@ describe('addSearchResults', () => {
     ).toBe('error')
   })
 
-  it('drops an indexer result that a newer character replaces', () => {
-    expect(
-      addSearchResults(
-        input({
-          source: 'indexer',
-          search: {
-            results: [{ ...older, keyId: '' }, other],
-            isLoading: false,
-            error: null,
-          },
-        }),
-      ),
-    ).toEqual({ results: [other], status: 'ready' })
-  })
-
-  it('shows indexer results before the directory loads', () => {
+  it('shows indexer results without the directory', () => {
     expect(
       addSearchResults(
         input({

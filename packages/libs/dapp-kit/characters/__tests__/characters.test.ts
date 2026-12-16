@@ -303,6 +303,7 @@ describe('searchIndexedCharacters', () => {
   it('maps indexer characters to summaries', async () => {
     respond({
       data: {
+        worldCharactersByWallet: [],
         worldCharacters: {
           items: [
             {
@@ -399,6 +400,7 @@ describe('searchIndexedCharacters', () => {
   it('leaves out a character with no owner, which the world deleted', async () => {
     respond({
       data: {
+        worldCharactersByWallet: [],
         worldCharacters: {
           items: [
             {
@@ -428,34 +430,40 @@ describe('searchIndexedCharacters', () => {
     ])
   })
 
+  const live = (objectId: string) => ({
+    name: 'Raudur',
+    objectId,
+    owner: objectId.replace('0xc', '0xa'),
+    itemId: '1',
+  })
+  const deleted = (objectId: string) => ({ ...live(objectId), owner: null })
+
   it('reads further pages until the limit is filled with live characters', async () => {
-    const page = (ids: string[], live: boolean, nextCursor: string | null) => ({
-      ok: true,
-      status: 200,
-      json: async () => ({
-        data: {
-          worldCharacters: {
-            nextCursor,
-            items: ids.map((id) => ({
-              name: 'Raudur',
-              objectId: id,
-              owner: live ? id.replace('0xc', '0xa') : null,
-              itemId: '1',
-            })),
-          },
-        },
-      }),
+    const pages: Record<string, unknown> = {
+      '': { nextCursor: 'p2', items: [deleted('0xc1'), deleted('0xc2')] },
+      p2: { nextCursor: 'p3', items: [live('0xc3')] },
+      p3: { nextCursor: 'p4', items: [live('0xc4'), live('0xc5')] },
+    }
+    fetchMock.mockImplementation(async (_url, init) => {
+      const { variables } = JSON.parse(init.body)
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          data: variables.wallets
+            ? { worldCharactersByWallet: [] }
+            : { worldCharacters: pages[variables.after ?? ''] },
+        }),
+      }
     })
-    fetchMock
-      .mockResolvedValueOnce(page(['0xc1', '0xc2'], false, 'p2'))
-      .mockResolvedValueOnce(page(['0xc3'], true, 'p3'))
-      .mockResolvedValueOnce(page(['0xc4', '0xc5'], true, 'p4'))
 
     const results = await searchIndexedCharacters('rau', { limit: 2 })
 
     expect(results.map((c) => c.characterId)).toEqual(['0xc3', '0xc4'])
     expect(
-      fetchMock.mock.calls.map(([, init]) => JSON.parse(init.body).variables),
+      fetchMock.mock.calls
+        .map(([, init]) => JSON.parse(init.body).variables)
+        .filter((variables) => 'search' in variables),
     ).toEqual([
       { search: 'rau', tenant: 'stillness', first: 2 },
       { search: 'rau', tenant: 'stillness', first: 2, after: 'p2' },
@@ -466,6 +474,7 @@ describe('searchIndexedCharacters', () => {
   it("takes the in-game id from the indexer's itemId", async () => {
     respond({
       data: {
+        worldCharactersByWallet: [],
         worldCharacters: {
           items: [
             {
@@ -490,58 +499,112 @@ describe('searchIndexedCharacters', () => {
     expect(sentBody().query).toContain('itemId')
   })
 
-  it("keeps only each wallet's most recently created character", async () => {
-    respond({
-      data: {
-        worldCharacters: {
-          items: [
-            {
-              name: 'Raudur',
-              objectId: '0xc1',
-              owner: WALLET_A,
-              itemId: '2112000438',
+  /** Answers the name search with `found`, the wallet lookup with `held`. */
+  const mockIndexer = (
+    found: { objectId: string; owner: string }[],
+    held: { wallet: string; objectId: string; tenant?: string }[],
+  ) =>
+    fetchMock.mockImplementation(async (_url, init) => ({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        data: JSON.parse(init.body).query.includes('worldCharactersByWallet')
+          ? {
+              worldCharactersByWallet: held.map((character) => ({
+                tenant: 'stillness',
+                ...character,
+              })),
+            }
+          : {
+              worldCharacters: {
+                nextCursor: null,
+                items: found.map((character) => ({
+                  name: 'Raudur',
+                  itemId: '1',
+                  ...character,
+                })),
+              },
             },
-            {
-              name: 'Other',
-              objectId: '0xc2',
-              owner: WALLET_B,
-              itemId: '7',
-            },
-            {
-              name: 'Raudur',
-              objectId: '0xc3',
-              owner: WALLET_A.toUpperCase().replace('0X', '0x'),
-              itemId: '2112000437',
-            },
-          ],
-        },
-      },
-    })
+      }),
+    }))
 
-    // In-game ids are not in creation order, so the chain decides
-    vi.mocked(executeGraphQLQuery).mockResolvedValue({
-      data: { r0: createdAt(100), r1: createdAt(200) },
-    })
+  const mockCreated = (versions: Record<string, number>) =>
+    vi
+      .mocked(executeGraphQLQuery)
+      .mockImplementation(async (_query, variables) => ({
+        data: Object.fromEntries(
+          Object.values(variables as Record<string, string>).map((id, i) => [
+            `r${i}`,
+            createdAt(versions[id]!),
+          ]),
+        ),
+      }))
+
+  const OLD = `0x${'71'.repeat(32)}`
+  const NEW = `0x${'72'.repeat(32)}`
+  const OTHER = `0x${'73'.repeat(32)}`
+
+  it("keeps only each wallet's most recently created character", async () => {
+    mockIndexer(
+      [
+        { objectId: OLD, owner: WALLET_A },
+        { objectId: OTHER, owner: WALLET_B },
+        { objectId: NEW, owner: WALLET_A.toUpperCase().replace('0X', '0x') },
+      ],
+      [
+        { wallet: WALLET_A, objectId: NEW },
+        { wallet: WALLET_A, objectId: OLD },
+        { wallet: WALLET_B, objectId: OTHER },
+      ],
+    )
+    mockCreated({ [OLD]: 100, [NEW]: 200 })
 
     const results = await searchIndexedCharacters('rau')
-    expect(results.map((c) => c.characterId)).toEqual(['0xc2', '0xc3'])
-    expect(vi.mocked(executeGraphQLQuery).mock.calls[0]?.[1]).toEqual({
-      id0: '0xc1',
-      id1: '0xc3',
-    })
+    expect(results.map((c) => c.characterId)).toEqual([OTHER, NEW])
+  })
+
+  it('drops a character replaced by one the name search did not find', async () => {
+    mockIndexer(
+      [
+        { objectId: OLD, owner: WALLET_A },
+        { objectId: OTHER, owner: WALLET_B },
+      ],
+      [
+        { wallet: WALLET_A, objectId: OLD },
+        { wallet: WALLET_A, objectId: NEW },
+        { wallet: WALLET_B, objectId: OTHER },
+      ],
+    )
+    mockCreated({ [OLD]: 100, [NEW]: 200 })
+
+    const results = await searchIndexedCharacters('rau')
+    expect(results.map((c) => c.characterId)).toEqual([OTHER])
+  })
+
+  it("ignores the wallet's characters of another tenant", async () => {
+    mockIndexer(
+      [{ objectId: OLD, owner: WALLET_A }],
+      [
+        { wallet: WALLET_A, objectId: OLD },
+        { wallet: WALLET_A, objectId: NEW, tenant: 'other' },
+      ],
+    )
+
+    await expect(searchIndexedCharacters('rau')).resolves.toHaveLength(1)
+    expect(executeGraphQLQuery).not.toHaveBeenCalled()
   })
 
   it('reads nothing from the chain when every wallet has one character', async () => {
-    respond({
-      data: {
-        worldCharacters: {
-          items: [
-            { name: 'A', objectId: '0xc1', owner: WALLET_A, itemId: '1' },
-            { name: 'B', objectId: '0xc2', owner: WALLET_B, itemId: '2' },
-          ],
-        },
-      },
-    })
+    mockIndexer(
+      [
+        { objectId: OLD, owner: WALLET_A },
+        { objectId: OTHER, owner: WALLET_B },
+      ],
+      [
+        { wallet: WALLET_A, objectId: OLD },
+        { wallet: WALLET_B, objectId: OTHER },
+      ],
+    )
 
     await expect(searchIndexedCharacters('rau')).resolves.toHaveLength(2)
     expect(executeGraphQLQuery).not.toHaveBeenCalled()

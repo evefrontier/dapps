@@ -44,7 +44,7 @@ export const FLAG_DEFINITIONS = {
   },
   'sui-custom-indexer': {
     description:
-      'Access tab: search character names on the Fenris private indexer of the world tier instead of the character list built from world events, for large lists; falls back to the list when the indexer fails (it is reachable only from the Fenris network today). Off (default): names are matched in that list, which is downloaded for a name search either way. A pasted full wallet address is always looked up on chain.',
+      'Access tab: search character names on the Fenris private indexer of the world tier instead of the character list built from world events, for large lists; downloads the list only when the indexer fails (it is reachable only from the Fenris network today). Off (default): names are matched in that list, downloaded once a name is typed. A pasted full wallet address is always looked up on chain.',
     variants: { on: 'on', off: 'off' },
     defaultVariant: 'off',
   },

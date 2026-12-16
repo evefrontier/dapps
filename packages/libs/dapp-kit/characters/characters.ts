@@ -123,9 +123,9 @@ interface IndexedCharacter {
  * @param options.limit - Maximum number of results. Default 20.
  * @param options.signal - Aborts the request
  * @returns Matching characters, in the indexer's order, with `keyId` from the
- *   indexer's `itemId`. Of several characters on one wallet, only the most
- *   recently created is kept, read from the chain. A character the world
- *   deleted is left out.
+ *   indexer's `itemId`. A character that a newer one on its wallet replaces is
+ *   left out, even when the newer one's name does not match, as is one the
+ *   world deleted.
  * @throws If a request fails or a response has errors
  */
 export async function searchIndexedCharacters(
@@ -140,77 +140,112 @@ export async function searchIndexedCharacters(
   if (!search || search.toLowerCase().startsWith('0x')) return []
 
   const limit = options.limit ?? 20
+  const tenant = options.tenant || DEFAULT_TENANT
+  const request = { tenant: options.tenant, signal: options.signal }
   const characters: CharacterSummary[] = []
   let after: string | undefined
-  // Deleted characters count towards a page, so one page can hold too few
+  // Deleted and replaced characters count towards a page, so one page can
+  // hold too few
   do {
-    const response = await fetch(getFenrisIndexerUrl(options.tenant), {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        query: SEARCH_INDEXED_CHARACTERS,
-        variables: {
-          search,
-          tenant: options.tenant || DEFAULT_TENANT,
-          first: limit,
-          after,
-        },
-      }),
-      signal: options.signal ?? null,
-    })
-    if (!response.ok) {
-      throw new Error(`HTTP error! status: ${response.status}`)
-    }
-    const body = (await response.json()) as GraphQLResponse<{
+    const { worldCharacters: page } = await queryIndexer<{
       worldCharacters: { nextCursor: string | null; items: IndexedCharacter[] }
-    }>
-    throwOnErrors(body)
-    const page = body.data?.worldCharacters
-    for (const { objectId, itemId, name, owner } of page?.items ?? []) {
-      if (!owner) continue
-      characters.push({
-        characterId: objectId,
-        keyId: itemId,
-        name,
-        walletAddress: owner,
-      })
-    }
-    after = page?.nextCursor ?? undefined
+    }>(
+      SEARCH_INDEXED_CHARACTERS,
+      { search, tenant, first: limit, after },
+      request,
+    )
+    const live = page.items.flatMap(({ objectId, itemId, name, owner }) =>
+      owner
+        ? [{ characterId: objectId, keyId: itemId, name, walletAddress: owner }]
+        : [],
+    )
+    characters.push(...(await withoutReplacedOnIndexer(live, tenant, request)))
+    after = page.nextCursor ?? undefined
   } while (after && characters.length < limit)
 
-  return (await keepNewestPerWallet(characters)).slice(0, limit)
+  return characters.slice(0, limit)
 }
 
-/**
- * Drops all but the most recently created of several characters on one wallet.
- * The indexer does not say when a character was created, and in-game ids are
- * not always in creation order, so the chain is asked.
- */
-async function keepNewestPerWallet(
-  characters: CharacterSummary[],
-): Promise<CharacterSummary[]> {
-  const byWallet = new Map<string, CharacterSummary[]>()
-  for (const character of characters) {
-    const wallet = normalizeSuiAddress(character.walletAddress)
-    byWallet.set(wallet, [...(byWallet.get(wallet) ?? []), character])
+/** Sends a query to the Fenris private indexer of the tenant's tier. */
+async function queryIndexer<T>(
+  query: string,
+  variables: Record<string, unknown>,
+  options: { tenant: string | undefined; signal: AbortSignal | undefined },
+): Promise<T> {
+  const response = await fetch(getFenrisIndexerUrl(options.tenant), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ query, variables }),
+    signal: options.signal ?? null,
+  })
+  if (!response.ok) {
+    throw new Error(`HTTP error! status: ${response.status}`)
   }
-  const shared = [...byWallet.values()].filter((group) => group.length > 1)
+  const body = (await response.json()) as GraphQLResponse<T>
+  throwOnErrors(body)
+  if (!body.data) throw new Error('The indexer returned no data')
+  return body.data
+}
+
+const INDEXED_CHARACTERS_BY_WALLET = `
+  query CharactersByWallet($wallets: [String!]!) {
+    worldCharactersByWallet(wallets: $wallets) {
+      wallet
+      objectId
+      tenant
+    }
+  }
+`
+
+/**
+ * Drops the characters that a newer one on the same wallet replaces, whether
+ * or not the newer one is in `characters`. The indexer lists each wallet's
+ * characters but not when they were created, and in-game ids are not always in
+ * creation order, so the chain is asked about a wallet with several.
+ */
+async function withoutReplacedOnIndexer(
+  characters: CharacterSummary[],
+  tenant: string,
+  request: { tenant: string | undefined; signal: AbortSignal | undefined },
+): Promise<CharacterSummary[]> {
+  if (characters.length === 0) return characters
+  const { worldCharactersByWallet: held } = await queryIndexer<{
+    worldCharactersByWallet: {
+      wallet: string
+      objectId: string
+      tenant: string
+    }[]
+  }>(
+    INDEXED_CHARACTERS_BY_WALLET,
+    { wallets: [...new Set(characters.map((c) => c.walletAddress))] },
+    request,
+  )
+
+  const idsByWallet = new Map<string, Set<string>>()
+  const add = (wallet: string, id: string) => {
+    const key = normalizeSuiAddress(wallet)
+    const ids = idsByWallet.get(key) ?? new Set()
+    idsByWallet.set(key, ids.add(normalizeSuiAddress(id)))
+  }
+  for (const c of characters) add(c.walletAddress, c.characterId)
+  for (const c of held) if (c.tenant === tenant) add(c.wallet, c.objectId)
+
+  const shared = [...idsByWallet.values()].filter((ids) => ids.size > 1)
   if (shared.length === 0) return characters
 
-  const created = await fetchCreationVersions(
-    shared.flat().map((character) => character.characterId),
-  )
-  const createdAt = (character: CharacterSummary) =>
-    created.get(character.characterId) ?? 0
+  const created = await fetchCreationVersions(shared.flatMap((ids) => [...ids]))
+  const createdAt = (id: string) => created.get(id) ?? 0
   const replaced = new Set(
-    shared.flatMap((group) => {
-      const newest = group.reduce((a, b) =>
+    shared.flatMap((ids) => {
+      const newest = [...ids].reduce((a, b) =>
         createdAt(b) > createdAt(a) ? b : a,
       )
-      return group.filter((character) => character !== newest)
+      return [...ids].filter((id) => id !== newest)
     }),
   )
-  return characters.filter((character) => !replaced.has(character))
+  return characters.filter(
+    (character) => !replaced.has(normalizeSuiAddress(character.characterId)),
+  )
 }
 
 /**

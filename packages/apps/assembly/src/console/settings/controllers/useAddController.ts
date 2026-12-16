@@ -83,7 +83,7 @@ export function useAddController({
   const indexerOn = useFlagVariant('sui-custom-indexer') === 'on'
   const query = address.trim()
   const isWallet = isFullAddress(query)
-  const showResults = addOpen && !picked && isLookupQuery(query)
+  const showResults = addOpen && !picked && isLookupQuery(query, indexerOn)
   const source = addSearchSource(query, indexerOn)
   const nameQuery = showResults && source !== 'wallet' ? query : ''
   const search = useCharacterSearch(nameQuery, {
@@ -100,10 +100,9 @@ export function useAddController({
     const latest = wallet.data?.[wallet.data.length - 1]
     return latest ? [latest] : []
   }, [wallet.data])
-  // Indexer results are checked against the directory, which is also the
-  // fallback when the indexer fails; only name searches download it
+  // Downloaded only as the fallback once the indexer fails
   const directory = useCharacterDirectory({
-    enabled: isShell && source === 'indexer' && !!nameQuery,
+    enabled: isShell && source === 'indexer' && !!nameQuery && !!search.error,
   })
   // Recomputed only when the results or the directory change: the query
   // matters only for the directory fallback after the indexer fails
