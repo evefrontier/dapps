@@ -1,11 +1,11 @@
 import {
-  type CharacterSummary,
   findCharactersByWallet,
   useConnection,
   useEntityManifest,
   useMemberManifests,
   useOwnedManifests,
   useSmartObject,
+  useWalletCharacters,
 } from '@evefrontier/dapp-kit'
 import { useEffect, useMemo, useSyncExternalStore } from 'react'
 
@@ -24,14 +24,11 @@ import {
  * The attached one comes from the Assembly's Policy on-chain, so it survives
  * a reload. The owned ones are those whose cap the wallet holds and those
  * listing any of its characters, read from the chain, plus any created this
- * session that it doesn't show yet.
+ * session that it doesn't show yet. Those listing the wallet's characters are
+ * found once the characters load (see `useWalletCharacters`).
  *
  * @param enabled - False skips reading the wallet's manifests (for anyone
  *   but the shell, who alone attaches)
- * @param characters - The character directory, to find the wallet's
- *   characters; manifests listing them are found once it loads
- * @param directory.failed - The directory failed to load
- * @param directory.retry - Fetches it again
  * @param shellId - The Assembly's shell character, for the counts (see
  *   {@link fromChain}); null until known
  * @returns
@@ -46,8 +43,6 @@ import {
  */
 export function useManifests(
   enabled = true,
-  characters?: CharacterSummary[],
-  directory: { failed?: boolean; retry?: () => void } = {},
   shellId: string | null = null,
 ): ManifestsState & { retryOwned: () => void } {
   const { entity, tenant } = useSmartObject()
@@ -59,6 +54,8 @@ export function useManifests(
   }, [scope])
   const { data } = useEntityManifest()
   const ownedOnChain = useOwnedManifests({ enabled })
+  const walletCharacters = useWalletCharacters(address, { enabled })
+  const characters = walletCharacters.data
   const characterIds = useMemo(
     () =>
       characters
@@ -69,8 +66,8 @@ export function useManifests(
   const listing = useMemberManifests(characterIds, { enabled })
   const snapshot = useSyncExternalStore(subscribeManifests, getManifestSnapshot)
   const manifestId = entity?.manifestId ?? null
-  const charactersFailed = !characters && !!directory.failed
-  const retryDirectory = directory.retry
+  const charactersFailed = !characters && walletCharacters.isError
+  const retryCharacters = walletCharacters.refetch
   const authoredData = ownedOnChain.data
   useEffect(() => {
     if (authoredData) confirmManifests(new Set(authoredData.map((m) => m.id)))
@@ -100,7 +97,7 @@ export function useManifests(
     const retryOwned = () => {
       if (ownedOnChain.isError) void refetchOwned()
       if (listing.isError) void refetchListing()
-      if (charactersFailed) retryDirectory?.()
+      if (charactersFailed) void retryCharacters()
     }
     return { ...state, retryOwned }
   }, [
@@ -121,6 +118,6 @@ export function useManifests(
     listing.isError,
     refetchOwned,
     refetchListing,
-    retryDirectory,
+    retryCharacters,
   ])
 }

@@ -11,7 +11,7 @@ import { identityViewProps } from './identityView'
 /**
  * The status sidebar, on every tab: the grid's state, the Assembly's details
  * and how it is doing. Editing lives in Settings. Everyone sees the controller
- * count (it needs the character directory, so it is fetched for visitors too).
+ * count (it needs their characters, so they are fetched for visitors too).
  */
 const IdentityPanel = ({
   entity,

@@ -10,6 +10,15 @@
 - Breaking: `formatM3` converts nano-m³ to m³ (divides by 10^9, not 1000), the unit of every world volume
 - Breaking: `getVolumeM3(quantity, unitVolume, decimals = 0)` returns a stack's volume in m³ as the contract computes it; before, it returned `quantity × volume` unconverted
 - add `getStackVolume`: a stack's volume in nano-m³, `ceil(unitVolume × quantity / 10^decimals)`
+- add `fetchCharactersById` and `useCharactersById`: characters read by object id from the chain (name, wallet, in-game id), with `withDeleted` keeping deleted characters by their in-game id
+- add `fetchWalletCharacters` and `useWalletCharacters`: a wallet's characters read from the chain through the `AccessCap`s it holds, oldest first, leaving out characters the world deleted
+
+### Patch Changes
+
+- `searchIndexedCharacters` (and `useCharacterSearch` with `source: 'indexer'`) sends the Fenris private indexer's new `worldCharacters` query, which every tier has; the old `characters(search:)` query is gone from the indexer. Without `tenant` it searches stillness, not every tenant, and a query under three characters is an error
+- `searchIndexedCharacters` leaves out a character that a newer one on its wallet replaces even when the search did not find the newer one, so its results no longer need checking with `resolveIndexedCharacters`
+- `useEntityRole` reads the connected wallet's characters from the chain instead of downloading the character directory
+- `useCharacterSearch` with `source: 'events'` downloads the character directory only once the query has text
 
 ## 0.2.1
 

@@ -16,7 +16,8 @@ import { removeController } from './controllers'
  *
  * @param input.attached - The Assembly's attached manifest, if any
  * @param input.canEdit - The viewer edits the attached manifest's list
- * @param input.characters - The character directory; undefined until it loads
+ * @param input.characters - The controllers' characters; undefined until they
+ *   load
  * @returns
  *   - `canRemove(characterId)` - Whether that controller can be removed
  *   - `remove(characterId, label)` - Removes it

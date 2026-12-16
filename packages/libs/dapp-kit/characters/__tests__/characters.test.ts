@@ -1,12 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('../../graphql/client', () => ({
+  executeGraphQLQuery: vi.fn(),
   getEventsByType: vi.fn(),
 }))
 
 import { FENRIS_INDEXER_URL } from '../../config/constants'
 import type { CharacterSummary } from '../../entity/types'
-import { getEventsByType } from '../../graphql/client'
+import { executeGraphQLQuery, getEventsByType } from '../../graphql/client'
 import {
   fetchCharacterDirectory,
   resolveIndexedCharacters,
@@ -282,6 +283,7 @@ describe('searchIndexedCharacters', () => {
 
   afterEach(() => {
     fetchMock.mockReset()
+    vi.mocked(executeGraphQLQuery).mockReset()
     vi.unstubAllGlobals()
     vi.unstubAllEnvs()
   })
@@ -289,55 +291,66 @@ describe('searchIndexedCharacters', () => {
   const respond = (body: unknown, ok = true, status = 200) =>
     fetchMock.mockResolvedValue({ ok, status, json: async () => body })
 
+  /** A creation, by its version; all are in one checkpoint. */
+  const createdAt = (lamportVersion: number) => ({
+    nodes: [
+      { effects: { lamportVersion, checkpoint: { sequenceNumber: 100 } } },
+    ],
+  })
+
   const sentBody = () => JSON.parse(fetchMock.mock.calls[0]?.[1].body)
 
   it('maps indexer characters to summaries', async () => {
     respond({
       data: {
-        characters: [
-          {
-            displayName: 'Grauz',
-            characterId: '0xc1',
-            characterAddress: '0xw1',
-          },
-          { displayName: null, characterId: '0xc2', characterAddress: '0xw2' },
-        ],
+        worldCharactersByWallet: [],
+        worldCharacters: {
+          items: [
+            {
+              name: 'Grauz',
+              objectId: '0xc1',
+              owner: '0xw1',
+              itemId: '1',
+            },
+            { name: '', objectId: '0xc2', owner: '0xw2', itemId: '2' },
+          ],
+        },
       },
     })
 
     await expect(searchIndexedCharacters('rau')).resolves.toEqual([
-      { characterId: '0xc1', keyId: '', name: 'Grauz', walletAddress: '0xw1' },
-      { characterId: '0xc2', keyId: '', name: '', walletAddress: '0xw2' },
+      { characterId: '0xc1', keyId: '1', name: 'Grauz', walletAddress: '0xw1' },
+      { characterId: '0xc2', keyId: '2', name: '', walletAddress: '0xw2' },
     ])
     expect(fetchMock.mock.calls[0]?.[0]).toBe(FENRIS_INDEXER_URL)
   })
 
   it('sends the trimmed query, tenant and limit', async () => {
-    respond({ data: { characters: [] } })
+    respond({ data: { worldCharacters: { items: [] } } })
 
     await searchIndexedCharacters('  rau ', { tenant: 'stillness', limit: 8 })
 
     expect(sentBody().variables).toEqual({
       search: 'rau',
-      tenantId: 'stillness',
-      limit: 8,
+      tenant: 'stillness',
+      first: 8,
     })
   })
 
-  it('searches every tenant when none is given', async () => {
-    respond({ data: { characters: [] } })
+  it('searches the default tenant when none is given', async () => {
+    respond({ data: { worldCharacters: { items: [] } } })
 
     await searchIndexedCharacters('rau')
 
     expect(sentBody().variables).toEqual({
       search: 'rau',
-      tenantId: null,
-      limit: 20,
+      tenant: 'stillness',
+      first: 20,
     })
   })
 
   it("uses the indexer of the tenant's world tier", async () => {
-    respond({ data: { characters: [] } })
+    respond({ data: { worldCharacters: { items: [] } } })
 
     await searchIndexedCharacters('rau', { tenant: 'utopia' })
 
@@ -348,7 +361,7 @@ describe('searchIndexedCharacters', () => {
 
   it('uses VITE_EVE_WORLD_TIER over the tenant', async () => {
     vi.stubEnv('VITE_EVE_WORLD_TIER', 'test')
-    respond({ data: { characters: [] } })
+    respond({ data: { worldCharacters: { items: [] } } })
 
     await searchIndexedCharacters('rau', { tenant: 'stillness' })
 
@@ -359,7 +372,7 @@ describe('searchIndexedCharacters', () => {
 
   it('uses VITE_FENRIS_INDEXER_URL when set', async () => {
     vi.stubEnv('VITE_FENRIS_INDEXER_URL', 'http://localhost:9000/graphql')
-    respond({ data: { characters: [] } })
+    respond({ data: { worldCharacters: { items: [] } } })
 
     await searchIndexedCharacters('rau')
 
@@ -384,42 +397,105 @@ describe('searchIndexedCharacters', () => {
     await expect(searchIndexedCharacters('rau')).rejects.toThrow('502')
   })
 
-  it('leaves out characters with no id or wallet', async () => {
+  it('leaves out a character with no owner, which the world deleted', async () => {
     respond({
       data: {
-        characters: [
-          {
-            displayName: 'NoWallet',
-            characterId: '0xc1',
-            characterAddress: null,
-          },
-          { displayName: 'NoId', characterId: null, characterAddress: '0xw2' },
-          {
-            displayName: 'Raudur',
-            characterId: '0xc3',
-            characterAddress: '0xw3',
-          },
-        ],
+        worldCharactersByWallet: [],
+        worldCharacters: {
+          items: [
+            {
+              name: 'Deleted',
+              objectId: '0xc1',
+              owner: null,
+              itemId: '1',
+            },
+            {
+              name: 'Raudur',
+              objectId: '0xc3',
+              owner: '0xw3',
+              itemId: '3',
+            },
+          ],
+        },
       },
     })
 
     await expect(searchIndexedCharacters('rau')).resolves.toEqual([
-      { characterId: '0xc3', keyId: '', name: 'Raudur', walletAddress: '0xw3' },
+      {
+        characterId: '0xc3',
+        keyId: '3',
+        name: 'Raudur',
+        walletAddress: '0xw3',
+      },
     ])
+  })
+
+  const live = (objectId: string) => ({
+    name: 'Raudur',
+    objectId,
+    owner: objectId.replace('0xc', '0xa'),
+    itemId: '1',
+  })
+  const deleted = (objectId: string) => ({ ...live(objectId), owner: null })
+
+  it('reads further pages until the limit is filled with live characters', async () => {
+    const pages: Record<string, unknown> = {
+      '': { nextCursor: 'p2', items: [deleted('0xc1'), deleted('0xc2')] },
+      p2: { nextCursor: 'p3', items: [live('0xc3')] },
+      p3: { nextCursor: 'p4', items: [live('0xc4'), live('0xc5')] },
+    }
+    fetchMock.mockImplementation(async (_url, init) => {
+      const { variables } = JSON.parse(init.body)
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          data: variables.wallets
+            ? { worldCharactersByWallet: [] }
+            : { worldCharacters: pages[variables.after ?? ''] },
+        }),
+      }
+    })
+
+    const results = await searchIndexedCharacters('rau', { limit: 2 })
+
+    expect(results.map((c) => c.characterId)).toEqual(['0xc3', '0xc4'])
+    expect(
+      fetchMock.mock.calls
+        .map(([, init]) => JSON.parse(init.body).variables)
+        .filter((variables) => 'search' in variables),
+    ).toEqual([
+      { search: 'rau', tenant: 'stillness', first: 2 },
+      { search: 'rau', tenant: 'stillness', first: 2, after: 'p2' },
+      { search: 'rau', tenant: 'stillness', first: 2, after: 'p3' },
+    ])
+  })
+
+  it('reads five pages at most', async () => {
+    respond({
+      data: {
+        worldCharacters: { nextCursor: 'more', items: [deleted('0xc1')] },
+      },
+    })
+
+    await expect(searchIndexedCharacters('rau')).resolves.toEqual([])
+    expect(fetchMock).toHaveBeenCalledTimes(5)
   })
 
   it("takes the in-game id from the indexer's itemId", async () => {
     respond({
       data: {
-        characters: [
-          {
-            displayName: 'Raudur',
-            characterId: '0xc1',
-            characterAddress: '0xw1',
-            itemId: '2112112313',
-            createdCheckpoint: 1,
-          },
-        ],
+        worldCharactersByWallet: [],
+        worldCharacters: {
+          items: [
+            {
+              name: 'Raudur',
+              objectId: '0xc1',
+              owner: '0xw1',
+              itemId: '2112112313',
+            },
+          ],
+        },
       },
     })
 
@@ -434,37 +510,115 @@ describe('searchIndexedCharacters', () => {
     expect(sentBody().query).toContain('itemId')
   })
 
-  it("keeps only each wallet's most recently created character", async () => {
-    respond({
-      data: {
-        characters: [
-          {
-            displayName: 'Raudur',
-            characterId: '0xc1',
-            characterAddress: WALLET_A,
-            itemId: '2112000427',
-            createdCheckpoint: 100,
-          },
-          {
-            displayName: 'Other',
-            characterId: '0xc2',
-            characterAddress: WALLET_B,
-            itemId: '7',
-            createdCheckpoint: null,
-          },
-          {
-            displayName: 'Raudur',
-            characterId: '0xc3',
-            characterAddress: WALLET_A.toUpperCase().replace('0X', '0x'),
-            itemId: '2112000437',
-            createdCheckpoint: 200,
-          },
-        ],
-      },
-    })
+  /** Answers the name search with `found`, the wallet lookup with `held`. */
+  const mockIndexer = (
+    found: { objectId: string; owner: string }[],
+    held: { wallet: string; objectId: string; tenant?: string }[],
+  ) =>
+    fetchMock.mockImplementation(async (_url, init) => ({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        data: JSON.parse(init.body).query.includes('worldCharactersByWallet')
+          ? {
+              worldCharactersByWallet: held.map((character) => ({
+                tenant: 'stillness',
+                ...character,
+              })),
+            }
+          : {
+              worldCharacters: {
+                nextCursor: null,
+                items: found.map((character) => ({
+                  name: 'Raudur',
+                  itemId: '1',
+                  ...character,
+                })),
+              },
+            },
+      }),
+    }))
 
-    const results = await searchIndexedCharacters('r')
-    expect(results.map((c) => c.keyId)).toEqual(['7', '2112000437'])
+  const mockCreated = (versions: Record<string, number>) =>
+    vi
+      .mocked(executeGraphQLQuery)
+      .mockImplementation(async (_query, variables) => ({
+        data: Object.fromEntries(
+          Object.values(variables as Record<string, string>).map((id, i) => [
+            `r${i}`,
+            createdAt(versions[id]!),
+          ]),
+        ),
+      }))
+
+  const OLD = `0x${'71'.repeat(32)}`
+  const NEW = `0x${'72'.repeat(32)}`
+  const OTHER = `0x${'73'.repeat(32)}`
+
+  it("keeps only each wallet's most recently created character", async () => {
+    mockIndexer(
+      [
+        { objectId: OLD, owner: WALLET_A },
+        { objectId: OTHER, owner: WALLET_B },
+        { objectId: NEW, owner: WALLET_A.toUpperCase().replace('0X', '0x') },
+      ],
+      [
+        { wallet: WALLET_A, objectId: NEW },
+        { wallet: WALLET_A, objectId: OLD },
+        { wallet: WALLET_B, objectId: OTHER },
+      ],
+    )
+    mockCreated({ [OLD]: 100, [NEW]: 200 })
+
+    const results = await searchIndexedCharacters('rau')
+    expect(results.map((c) => c.characterId)).toEqual([OTHER, NEW])
+  })
+
+  it('drops a character replaced by one the name search did not find', async () => {
+    mockIndexer(
+      [
+        { objectId: OLD, owner: WALLET_A },
+        { objectId: OTHER, owner: WALLET_B },
+      ],
+      [
+        { wallet: WALLET_A, objectId: OLD },
+        { wallet: WALLET_A, objectId: NEW },
+        { wallet: WALLET_B, objectId: OTHER },
+      ],
+    )
+    mockCreated({ [OLD]: 100, [NEW]: 200 })
+
+    const results = await searchIndexedCharacters('rau')
+    expect(results.map((c) => c.characterId)).toEqual([OTHER])
+  })
+
+  it("ignores the wallet's characters of another tenant", async () => {
+    mockIndexer(
+      [{ objectId: OLD, owner: WALLET_A }],
+      [
+        { wallet: WALLET_A, objectId: OLD },
+        { wallet: WALLET_A, objectId: NEW, tenant: 'other' },
+      ],
+    )
+
+    await expect(searchIndexedCharacters('rau')).resolves.toHaveLength(1)
+    expect(executeGraphQLQuery).not.toHaveBeenCalled()
+  })
+
+  it('reads nothing from the chain when every wallet has one character', async () => {
+    mockIndexer(
+      [
+        { objectId: OLD, owner: WALLET_A },
+        { objectId: OTHER, owner: WALLET_B },
+      ],
+      [
+        { wallet: WALLET_A, objectId: OLD },
+        { wallet: WALLET_B, objectId: OTHER },
+      ],
+    )
+
+    await expect(searchIndexedCharacters('rau')).resolves.toHaveLength(2)
+    expect(executeGraphQLQuery).not.toHaveBeenCalled()
   })
 })
 

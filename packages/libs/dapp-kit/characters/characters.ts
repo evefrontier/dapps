@@ -5,10 +5,14 @@ import {
   sameAddress,
   withoutReplacedCharacters,
 } from '../access/role'
-import { getFenrisIndexerUrl } from '../config/constants'
+import { DEFAULT_TENANT, getFenrisIndexerUrl } from '../config/constants'
 import { getWorldPackageId, getWorldType } from '../config/worldTypes'
 import type { CharacterSummary } from '../entity/types'
-import { getEventsByType } from '../graphql/client'
+import {
+  executeGraphQLQuery,
+  getEventsByType,
+  getOwnedObjectsWithJsonByType,
+} from '../graphql/client'
 import type { EventNode, GraphQLResponse } from '../graphql/types'
 
 // GraphQL JSON of the Move events read below (world-contracts)
@@ -85,25 +89,29 @@ export async function fetchCharacterDirectory(
 }
 
 const SEARCH_INDEXED_CHARACTERS = `
-  query SearchCharacters($search: String!, $tenantId: String, $limit: Int) {
-    characters(search: $search, tenantId: $tenantId, limit: $limit) {
-      displayName
-      characterId
-      characterAddress
-      itemId
-      createdCheckpoint
+  query SearchCharacters($search: String!, $tenant: String!, $first: Int!, $after: String) {
+    worldCharacters(search: $search, tenant: $tenant, first: $first, after: $after) {
+      nextCursor
+      items {
+        objectId
+        itemId
+        name
+        owner
+      }
     }
   }
 `
 
+/** Most pages one search reads, so a common name can't keep paging */
+const MAX_SEARCH_PAGES = 5
+
 interface IndexedCharacter {
-  displayName: string | null
-  characterId: string | null
-  characterAddress: string | null
+  objectId: string
   /** The in-game id (`key.id`), the directory's `keyId` */
-  itemId: string | null
-  /** Checkpoint the character was created in; null when unknown */
-  createdCheckpoint: number | null
+  itemId: string
+  name: string
+  /** The character's wallet; null once the world has deleted it */
+  owner: string | null
 }
 
 /**
@@ -113,15 +121,16 @@ interface IndexedCharacter {
  * `0x` matches nothing.
  *
  * @category Utilities - Characters
- * @param query - Search text
- * @param options.tenant - Only characters of this tenant; all tenants if unset
+ * @param query - Search text; the indexer refuses one under three characters
+ * @param options.tenant - The characters' tenant. Default stillness.
  * @param options.limit - Maximum number of results. Default 20.
  * @param options.signal - Aborts the request
  * @returns Matching characters, in the indexer's order, with `keyId` from the
- *   indexer's `itemId` (empty when it has none). Of several characters on one
- *   wallet, only the most recently created is kept. A character the indexer
- *   has no id or wallet for is left out.
- * @throws If the request fails or the response has errors
+ *   indexer's `itemId`. A character that a newer one on its wallet replaces is
+ *   left out, even when the newer one's name does not match, as is one the
+ *   world deleted. At most five pages of matches are read, so there can be
+ *   fewer than `limit` when most matches are left out.
+ * @throws If a request fails or a response has errors
  */
 export async function searchIndexedCharacters(
   query: string,
@@ -134,61 +143,115 @@ export async function searchIndexedCharacters(
   const search = query.trim()
   if (!search || search.toLowerCase().startsWith('0x')) return []
 
+  const limit = options.limit ?? 20
+  const tenant = options.tenant || DEFAULT_TENANT
+  const request = { tenant: options.tenant, signal: options.signal }
+  const characters: CharacterSummary[] = []
+  let after: string | undefined
+  let pages = 0
+  // Deleted and replaced characters count towards a page, so one page can
+  // hold too few
+  do {
+    const { worldCharacters: page } = await queryIndexer<{
+      worldCharacters: { nextCursor: string | null; items: IndexedCharacter[] }
+    }>(
+      SEARCH_INDEXED_CHARACTERS,
+      { search, tenant, first: limit, after },
+      request,
+    )
+    const live = page.items.flatMap(({ objectId, itemId, name, owner }) =>
+      owner
+        ? [{ characterId: objectId, keyId: itemId, name, walletAddress: owner }]
+        : [],
+    )
+    characters.push(...(await withoutReplacedOnIndexer(live, tenant, request)))
+    after = page.nextCursor ?? undefined
+    pages++
+  } while (after && characters.length < limit && pages < MAX_SEARCH_PAGES)
+
+  return characters.slice(0, limit)
+}
+
+/** Sends a query to the Fenris private indexer of the tenant's tier. */
+async function queryIndexer<T>(
+  query: string,
+  variables: Record<string, unknown>,
+  options: { tenant: string | undefined; signal: AbortSignal | undefined },
+): Promise<T> {
   const response = await fetch(getFenrisIndexerUrl(options.tenant), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      query: SEARCH_INDEXED_CHARACTERS,
-      variables: {
-        search,
-        tenantId: options.tenant || null,
-        limit: options.limit ?? 20,
-      },
-    }),
+    body: JSON.stringify({ query, variables }),
     signal: options.signal ?? null,
   })
   if (!response.ok) {
     throw new Error(`HTTP error! status: ${response.status}`)
   }
-  const body = (await response.json()) as GraphQLResponse<{
-    characters: IndexedCharacter[] | null
-  }>
-  if (body.errors?.length) {
-    throw new Error(body.errors.map((e) => e.message).join('; '))
-  }
+  const body = (await response.json()) as GraphQLResponse<T>
+  throwOnErrors(body)
+  if (!body.data) throw new Error('The indexer returned no data')
+  return body.data
+}
 
-  const complete = (body.data?.characters ?? []).filter(
-    (
-      character,
-    ): character is IndexedCharacter & {
-      characterId: string
-      characterAddress: string
-    } => !!character.characterId && !!character.characterAddress,
-  )
-  // Several characters can share a wallet; only the newest is the one to use
-  const newest = new Map<string, (typeof complete)[number]>()
-  for (const character of complete) {
-    const wallet = normalizeSuiAddress(character.characterAddress)
-    const seen = newest.get(wallet)
-    if (
-      !seen ||
-      (character.createdCheckpoint ?? -1) > (seen.createdCheckpoint ?? -1)
-    ) {
-      newest.set(wallet, character)
+const INDEXED_CHARACTERS_BY_WALLET = `
+  query CharactersByWallet($wallets: [String!]!) {
+    worldCharactersByWallet(wallets: $wallets) {
+      wallet
+      objectId
+      tenant
     }
   }
-  return complete
-    .filter(
-      (character) =>
-        newest.get(normalizeSuiAddress(character.characterAddress)) ===
-        character,
-    )
-    .map((character) => ({
-      characterId: character.characterId,
-      keyId: character.itemId ?? '',
-      name: character.displayName ?? '',
-      walletAddress: character.characterAddress,
-    }))
+`
+
+/**
+ * Drops the characters that a newer one on the same wallet replaces, whether
+ * or not the newer one is in `characters`. The indexer lists each wallet's
+ * characters but not when they were created, and in-game ids are not always in
+ * creation order, so the chain is asked about a wallet with several.
+ */
+async function withoutReplacedOnIndexer(
+  characters: CharacterSummary[],
+  tenant: string,
+  request: { tenant: string | undefined; signal: AbortSignal | undefined },
+): Promise<CharacterSummary[]> {
+  if (characters.length === 0) return characters
+  const { worldCharactersByWallet: held } = await queryIndexer<{
+    worldCharactersByWallet: {
+      wallet: string
+      objectId: string
+      tenant: string
+    }[]
+  }>(
+    INDEXED_CHARACTERS_BY_WALLET,
+    { wallets: [...new Set(characters.map((c) => c.walletAddress))] },
+    request,
+  )
+
+  const idsByWallet = new Map<string, Set<string>>()
+  const add = (wallet: string, id: string) => {
+    const key = normalizeSuiAddress(wallet)
+    const ids = idsByWallet.get(key) ?? new Set()
+    idsByWallet.set(key, ids.add(normalizeSuiAddress(id)))
+  }
+  for (const c of characters) add(c.walletAddress, c.characterId)
+  for (const c of held) if (c.tenant === tenant) add(c.wallet, c.objectId)
+
+  const shared = [...idsByWallet.values()].filter((ids) => ids.size > 1)
+  if (shared.length === 0) return characters
+
+  const created = await fetchCreationVersions(shared.flatMap((ids) => [...ids]))
+  const createdAt = (id: string) => created.get(id) ?? 0
+  const replaced = new Set(
+    shared.flatMap((ids) => {
+      const newest = [...ids].reduce((a, b) =>
+        createdAt(b) > createdAt(a) ? b : a,
+      )
+      return [...ids].filter((id) => id !== newest)
+    }),
+  )
+  return characters.filter(
+    (character) => !replaced.has(normalizeSuiAddress(character.characterId)),
+  )
 }
 
 /**
@@ -293,4 +356,245 @@ export function matchCharacters(
     else if (index > 0) contains.push(character)
   }
   return [...prefix, ...contains].slice(0, limit)
+}
+
+// Sui GraphQL rejects a request over 5000 bytes, variables included, or with
+// more than 21 lookups such as `dynamicFields` (its `maxRichQueries`)
+const IDS_PER_REQUEST = 20
+
+const GET_CHARACTER_OBJECTS = `
+  query GetCharacterObjects($keys: [ObjectKey!]!) {
+    multiGetObjects(keys: $keys) {
+      address
+      asMoveObject { contents { type { repr } json } }
+      dynamicFields(first: 50) {
+        nodes { value { ... on MoveValue { type { repr } json } } }
+      }
+    }
+  }
+`
+
+interface CharacterObjectNode {
+  address: string
+  asMoveObject: {
+    contents: { type: { repr: string }; json: { key?: { id?: string } } }
+  } | null
+  dynamicFields: {
+    nodes: {
+      value: { type: { repr: string }; json: { inner?: unknown } } | null
+    }[]
+  }
+}
+
+const ENTITY_TYPE = /::entity::Entity$/
+const COMPONENT_KIND = /::component::Component<0x[0-9a-fA-F]+::(\w+::\w+)/
+
+/** Throws a GraphQL response's errors, if any. */
+function throwOnErrors(response: GraphQLResponse<unknown>): void {
+  if (response.errors?.length) {
+    throw new Error(response.errors.map((e) => e.message).join('; '))
+  }
+}
+
+/** `items` in runs of at most `size`. */
+function chunks<T>(items: T[], size: number): T[][] {
+  const result: T[][] = []
+  for (let i = 0; i < items.length; i += size) {
+    result.push(items.slice(i, i + size))
+  }
+  return result
+}
+
+/**
+ * Runs one query per id in a single request, each under an alias, for queries
+ * Sui GraphQL has no batch form of.
+ *
+ * @param field - The aliased field, with `$id` where the id goes
+ * @returns Each id's `field` result, in order
+ */
+async function aliasedQuery<T>(ids: string[], field: string): Promise<T[]> {
+  const requests = chunks(ids, IDS_PER_REQUEST).map(async (chunk) => {
+    const params = chunk.map((_, i) => `$id${i}: SuiAddress!`).join(', ')
+    const body = chunk
+      .map((_, i) => `r${i}: ${field.split('$id').join(`$id${i}`)}`)
+      .join('\n')
+    const variables = Object.fromEntries(chunk.map((id, i) => [`id${i}`, id]))
+    const response = await executeGraphQLQuery<Record<string, T>>(
+      `query Aliased(${params}) {\n${body}\n}`,
+      variables,
+    )
+    throwOnErrors(response)
+    return chunk.map((_, i) => response.data?.[`r${i}`] as T)
+  })
+  return (await Promise.all(requests)).flat()
+}
+
+/** A character entity's summary, or null for any other object. */
+function parseCharacterObject(
+  node: CharacterObjectNode | null,
+): CharacterSummary | null {
+  const contents = node?.asMoveObject?.contents
+  if (!node || !contents || !ENTITY_TYPE.test(contents.type.repr)) return null
+  let walletAddress = ''
+  let name = ''
+  for (const { value } of node.dynamicFields.nodes) {
+    const kind = value && COMPONENT_KIND.exec(value.type.repr)?.[1]
+    const inner = value?.json.inner as { owner?: string; name?: string }
+    if (kind === 'identity::Identity') walletAddress = inner?.owner ?? ''
+    if (kind === 'metadata::Metadata') name = inner?.name ?? ''
+  }
+  if (!walletAddress) return null
+  return {
+    characterId: node.address,
+    keyId: contents.json.key?.id ?? '',
+    name,
+    walletAddress,
+  }
+}
+
+/**
+ * The in-game id of each deleted object, from its last version on chain.
+ * Only the object's own fields survive deletion, not its components, so the
+ * name and wallet are lost.
+ */
+async function fetchDeletedKeyIds(ids: string[]): Promise<Map<string, string>> {
+  const versions = await aliasedQuery<{
+    nodes: { asMoveObject: CharacterObjectNode['asMoveObject'] }[]
+  } | null>(
+    ids,
+    'objectVersions(last: 2, address: $id) { nodes { asMoveObject { contents { type { repr } json } } } }',
+  )
+  const keyIds = new Map<string, string>()
+  ids.forEach((id, i) => {
+    const last = versions[i]?.nodes
+      .map((node) => node.asMoveObject?.contents)
+      .filter((contents) => contents && ENTITY_TYPE.test(contents.type.repr))
+      .pop()
+    const keyId = last?.json.key?.id
+    if (keyId) keyIds.set(id, keyId)
+  })
+  return keyIds
+}
+
+/**
+ * Reads characters by object id from the chain: each `Entity`'s in-game id,
+ * and the name and wallet from its Metadata and Identity components. Ids that
+ * aren't characters are left out.
+ *
+ * A character the world has deleted (an older character of a wallet that made
+ * a new one) can still be listed on a manifest. With `withDeleted`, each one
+ * is kept with its in-game id, read from its last version, so it can still be
+ * removed, but with an empty name and wallet, which deletion loses.
+ *
+ * @category Utilities - Characters
+ * @param ids - Character object ids; duplicates are read once
+ * @param options.withDeleted - Keep deleted characters. Default false.
+ * @returns The characters, in the order of `ids`
+ * @throws If a GraphQL response has errors
+ */
+export async function fetchCharactersById(
+  ids: string[],
+  options: { withDeleted?: boolean } = {},
+): Promise<CharacterSummary[]> {
+  const unique = [...new Set(ids.map((id) => normalizeSuiAddress(id)))]
+  const found = new Map<string, CharacterSummary>()
+  const missing: string[] = []
+  const requests = chunks(unique, IDS_PER_REQUEST).map(async (chunk) => {
+    const response = await executeGraphQLQuery<{
+      multiGetObjects: (CharacterObjectNode | null)[]
+    }>(GET_CHARACTER_OBJECTS, {
+      keys: chunk.map((address) => ({ address })),
+    })
+    throwOnErrors(response)
+    return chunk.map((_, i) => response.data?.multiGetObjects[i] ?? null)
+  })
+  const nodes = (await Promise.all(requests)).flat()
+  unique.forEach((id, i) => {
+    const node = nodes[i] ?? null
+    const character = parseCharacterObject(node)
+    if (character) found.set(id, { ...character, characterId: id })
+    else if (!node) missing.push(id)
+  })
+  if (options.withDeleted && missing.length) {
+    for (const [id, keyId] of await fetchDeletedKeyIds(missing)) {
+      found.set(id, { characterId: id, keyId, name: '', walletAddress: '' })
+    }
+  }
+  return unique.flatMap((id) => found.get(id) ?? [])
+}
+
+/**
+ * The version each character was created at, which orders characters by
+ * creation. Every creation writes the tier's shared object registry, so a later
+ * one always has a higher version, even within one checkpoint. Relies on the
+ * Sui endpoint keeping every transaction since genesis, as testnet's does
+ * (`serviceConfig.availableRange`); a pruned one would give a later version.
+ */
+async function fetchCreationVersions(
+  ids: string[],
+): Promise<Map<string, number>> {
+  const first = await aliasedQuery<{
+    nodes: { effects: { lamportVersion: number } }[]
+  } | null>(
+    ids,
+    'transactions(first: 1, filter: { affectedObject: $id }) { nodes { effects { lamportVersion } } }',
+  )
+  const versions = new Map<string, number>()
+  ids.forEach((id, i) => {
+    const version = first[i]?.nodes[0]?.effects.lamportVersion
+    if (version !== undefined) versions.set(id, Number(version))
+  })
+  return versions
+}
+
+/**
+ * Reads a wallet's characters from the chain, oldest first, so the last one is
+ * the wallet's most recent character (see {@link findLatestCharacterByWallet}).
+ *
+ * The wallet holds the `AccessCap` of each of its characters, and of its
+ * Assemblies; the characters are the caps' entities with an Identity
+ * component bound to this wallet. A character the world deleted when the
+ * wallet made a new one is left out, though its cap stays in the wallet.
+ *
+ * @category Utilities - Characters
+ * @param walletAddress - The wallet
+ * @param tenant - Tenant whose world package the cap type is under
+ * @returns The wallet's characters, in creation order
+ * @throws If a GraphQL response has errors
+ */
+export async function fetchWalletCharacters(
+  walletAddress: string,
+  tenant?: string,
+): Promise<CharacterSummary[]> {
+  const capType = getWorldType('core::access_cap::AccessCap', tenant)
+  const entityIds: string[] = []
+  let after: string | undefined
+  do {
+    const response = await getOwnedObjectsWithJsonByType(
+      walletAddress,
+      capType,
+      after ? { after } : {},
+    )
+    throwOnErrors(response)
+    const objects = response.data?.address?.objects
+    for (const node of objects?.nodes ?? []) {
+      const entity = node.contents?.json['entity']
+      if (typeof entity === 'string') entityIds.push(entity)
+    }
+    after = objects?.pageInfo.hasNextPage
+      ? (objects.pageInfo.endCursor ?? undefined)
+      : undefined
+  } while (after)
+
+  const characters = (await fetchCharactersById(entityIds)).filter(
+    (character) => sameAddress(character.walletAddress, walletAddress),
+  )
+  if (characters.length < 2) return characters
+  const created = await fetchCreationVersions(
+    characters.map((character) => character.characterId),
+  )
+  return characters.sort(
+    (a, b) =>
+      (created.get(a.characterId) ?? 0) - (created.get(b.characterId) ?? 0),
+  )
 }

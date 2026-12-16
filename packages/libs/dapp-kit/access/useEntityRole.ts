@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { useCharacterDirectory } from '../characters/useCharacterDirectory'
+import { useWalletCharacters } from '../characters/useWalletCharacters'
 import { useSmartObject } from '../entity/useSmartObject'
 import { useConnection } from '../wallet/useConnection'
 import {
@@ -15,8 +15,8 @@ import { useEntityControllers } from './useEntityControllers'
  * recent character is the one that counts, as in search and when adding a
  * controller.
  *
- * Without `options.characterId`, the wallet's character is looked up in the
- * character directory, which is only fetched when it can change the answer: a
+ * Without `options.characterId`, the wallet's characters are read from the
+ * chain (see {@link useWalletCharacters}), only when they can change the answer: a
  * wallet is connected, it is not the shell's, and the entity has controllers
  * or its cap is parked on a character. Controllers are the access list and
  * the attached manifest's characters. Until they load, the role reads
@@ -29,7 +29,7 @@ import { useEntityControllers } from './useEntityControllers'
  * @returns
  *   - `role` - The wallet's role
  *   - `characterId` - The wallet's character id, when known
- *   - `isLoading` - True while the manifest or directory is loading for this answer
+ *   - `isLoading` - True while the manifest or the wallet's characters are loading for this answer
  *   - `error` - The manifest's load error, when the role may be missing a
  *     controller because of it
  */
@@ -55,7 +55,9 @@ export function useEntityRole(options: { characterId?: string | null } = {}): {
     controllers,
     knownCharacterId,
   })
-  const directory = useCharacterDirectory({ enabled: needsDirectory })
+  const walletCharacters = useWalletCharacters(walletAddress, {
+    enabled: needsDirectory,
+  })
 
   return useMemo(() => {
     const { role, characterId, error } = resolveWalletRole({
@@ -63,20 +65,21 @@ export function useEntityRole(options: { characterId?: string | null } = {}): {
       entityOwner,
       controllers,
       knownCharacterId,
-      characters: needsDirectory ? directory.data : undefined,
+      characters: needsDirectory ? walletCharacters.data : undefined,
       manifestFailed: !!controllersError,
     })
     return {
       role,
       characterId,
-      isLoading: controllersLoading || (needsDirectory && directory.isLoading),
+      isLoading:
+        controllersLoading || (needsDirectory && walletCharacters.isLoading),
       error: error ? controllersError : null,
     }
   }, [
     knownCharacterId,
     needsDirectory,
-    directory.data,
-    directory.isLoading,
+    walletCharacters.data,
+    walletCharacters.isLoading,
     controllersLoading,
     controllersError,
     walletAddress,
