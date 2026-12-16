@@ -102,6 +102,9 @@ const SEARCH_INDEXED_CHARACTERS = `
   }
 `
 
+/** Most pages one search reads, so a common name can't keep paging */
+const MAX_SEARCH_PAGES = 5
+
 interface IndexedCharacter {
   objectId: string
   /** The in-game id (`key.id`), the directory's `keyId` */
@@ -125,7 +128,8 @@ interface IndexedCharacter {
  * @returns Matching characters, in the indexer's order, with `keyId` from the
  *   indexer's `itemId`. A character that a newer one on its wallet replaces is
  *   left out, even when the newer one's name does not match, as is one the
- *   world deleted.
+ *   world deleted. At most five pages of matches are read, so there can be
+ *   fewer than `limit` when most matches are left out.
  * @throws If a request fails or a response has errors
  */
 export async function searchIndexedCharacters(
@@ -144,6 +148,7 @@ export async function searchIndexedCharacters(
   const request = { tenant: options.tenant, signal: options.signal }
   const characters: CharacterSummary[] = []
   let after: string | undefined
+  let pages = 0
   // Deleted and replaced characters count towards a page, so one page can
   // hold too few
   do {
@@ -161,7 +166,8 @@ export async function searchIndexedCharacters(
     )
     characters.push(...(await withoutReplacedOnIndexer(live, tenant, request)))
     after = page.nextCursor ?? undefined
-  } while (after && characters.length < limit)
+    pages++
+  } while (after && characters.length < limit && pages < MAX_SEARCH_PAGES)
 
   return characters.slice(0, limit)
 }
@@ -352,9 +358,9 @@ export function matchCharacters(
   return [...prefix, ...contains].slice(0, limit)
 }
 
-// Sui GraphQL rejects a request over 5000 bytes, variables included
-const OBJECT_KEYS_PER_REQUEST = 40
-const ALIASES_PER_REQUEST = 20
+// Sui GraphQL rejects a request over 5000 bytes, variables included, or with
+// more than 21 lookups such as `dynamicFields` (its `maxRichQueries`)
+const IDS_PER_REQUEST = 20
 
 const GET_CHARACTER_OBJECTS = `
   query GetCharacterObjects($keys: [ObjectKey!]!) {
@@ -407,8 +413,7 @@ function chunks<T>(items: T[], size: number): T[][] {
  * @returns Each id's `field` result, in order
  */
 async function aliasedQuery<T>(ids: string[], field: string): Promise<T[]> {
-  const results: T[] = []
-  for (const chunk of chunks(ids, ALIASES_PER_REQUEST)) {
+  const requests = chunks(ids, IDS_PER_REQUEST).map(async (chunk) => {
     const params = chunk.map((_, i) => `$id${i}: SuiAddress!`).join(', ')
     const body = chunk
       .map((_, i) => `r${i}: ${field.split('$id').join(`$id${i}`)}`)
@@ -419,9 +424,9 @@ async function aliasedQuery<T>(ids: string[], field: string): Promise<T[]> {
       variables,
     )
     throwOnErrors(response)
-    results.push(...chunk.map((_, i) => response.data?.[`r${i}`] as T))
-  }
-  return results
+    return chunk.map((_, i) => response.data?.[`r${i}`] as T)
+  })
+  return (await Promise.all(requests)).flat()
 }
 
 /** A character entity's summary, or null for any other object. */
@@ -494,21 +499,22 @@ export async function fetchCharactersById(
   const unique = [...new Set(ids.map((id) => normalizeSuiAddress(id)))]
   const found = new Map<string, CharacterSummary>()
   const missing: string[] = []
-  for (const chunk of chunks(unique, OBJECT_KEYS_PER_REQUEST)) {
+  const requests = chunks(unique, IDS_PER_REQUEST).map(async (chunk) => {
     const response = await executeGraphQLQuery<{
       multiGetObjects: (CharacterObjectNode | null)[]
     }>(GET_CHARACTER_OBJECTS, {
       keys: chunk.map((address) => ({ address })),
     })
     throwOnErrors(response)
-    const nodes = response.data?.multiGetObjects ?? []
-    chunk.forEach((id, i) => {
-      const node = nodes[i] ?? null
-      const character = parseCharacterObject(node)
-      if (character) found.set(id, { ...character, characterId: id })
-      else if (!node) missing.push(id)
-    })
-  }
+    return chunk.map((_, i) => response.data?.multiGetObjects[i] ?? null)
+  })
+  const nodes = (await Promise.all(requests)).flat()
+  unique.forEach((id, i) => {
+    const node = nodes[i] ?? null
+    const character = parseCharacterObject(node)
+    if (character) found.set(id, { ...character, characterId: id })
+    else if (!node) missing.push(id)
+  })
   if (options.withDeleted && missing.length) {
     for (const [id, keyId] of await fetchDeletedKeyIds(missing)) {
       found.set(id, { characterId: id, keyId, name: '', walletAddress: '' })
@@ -520,7 +526,9 @@ export async function fetchCharactersById(
 /**
  * The version each character was created at, which orders characters by
  * creation. Every creation writes the tier's shared object registry, so a later
- * one always has a higher version, even within one checkpoint.
+ * one always has a higher version, even within one checkpoint. Relies on the
+ * Sui endpoint keeping every transaction since genesis, as testnet's does
+ * (`serviceConfig.availableRange`); a pruned one would give a later version.
  */
 async function fetchCreationVersions(
   ids: string[],

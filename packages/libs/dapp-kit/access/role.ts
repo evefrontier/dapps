@@ -46,8 +46,8 @@ export function findCharacterByWallet(
 /**
  * The most recently created character bound to a wallet. The directory and
  * `fetchWalletCharacters` are in creation order (oldest first), so it is the
- * last one bound. A wallet
- * can be bound to several characters; this is the one to use for it.
+ * last one bound. A wallet can be bound to several characters; this is the one
+ * to use for it.
  *
  * @category Utilities - Access
  */
@@ -236,9 +236,10 @@ export interface DirectoryNeedInput {
 
 /**
  * Whether working out the wallet's role needs the wallet's characters (read
- * from the chain, see `fetchWalletCharacters`): only when a wallet is connected, its character isn't
- * known, it isn't the shell's wallet, and the answer could depend on a
- * character (the entity has controllers, or its cap is parked on one).
+ * from the chain, see `fetchWalletCharacters`): only when a wallet is
+ * connected, its character isn't known, it isn't the shell's wallet, and the
+ * answer could depend on a character (the entity has controllers, or its cap
+ * is parked on one).
  *
  * @category Utilities - Access
  */

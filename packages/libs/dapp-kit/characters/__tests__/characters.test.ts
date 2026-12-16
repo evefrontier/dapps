@@ -471,6 +471,17 @@ describe('searchIndexedCharacters', () => {
     ])
   })
 
+  it('reads five pages at most', async () => {
+    respond({
+      data: {
+        worldCharacters: { nextCursor: 'more', items: [deleted('0xc1')] },
+      },
+    })
+
+    await expect(searchIndexedCharacters('rau')).resolves.toEqual([])
+    expect(fetchMock).toHaveBeenCalledTimes(5)
+  })
+
   it("takes the in-game id from the indexer's itemId", async () => {
     respond({
       data: {

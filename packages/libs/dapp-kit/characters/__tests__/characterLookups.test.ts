@@ -173,7 +173,30 @@ describe('fetchCharactersById', () => {
     const characters = await fetchCharactersById(ids)
 
     expect(characters).toHaveLength(45)
-    expect(queries()).toHaveLength(2)
+    expect(queries()).toHaveLength(3)
+  })
+})
+
+describe('lookups of more ids than fit one request', () => {
+  /** Leaves requests unanswered, so only ones sent in parallel are counted. */
+  const neverAnswer = () =>
+    vi.mocked(executeGraphQLQuery).mockReturnValue(new Promise(() => {}))
+  const ids = Array.from({ length: 100 }, (_, i) => addr(i + 1))
+
+  it('reads characters in parallel requests of 20, within the limit of 21 lookups', () => {
+    neverAnswer()
+    fetchCharactersById(ids)
+    expect(
+      vi
+        .mocked(executeGraphQLQuery)
+        .mock.calls.map(([, variables]) => (variables['keys'] as []).length),
+    ).toEqual([20, 20, 20, 20, 20])
+  })
+
+  it('reads deleted characters in parallel requests, keeping each id with its own', async () => {
+    mockChain({}, Object.fromEntries(ids.map((id, i) => [id, `${i}`])))
+    const found = await fetchCharactersById(ids, { withDeleted: true })
+    expect(found.map((c) => c.keyId)).toEqual(ids.map((_, i) => `${i}`))
   })
 })
 
