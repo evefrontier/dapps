@@ -87,6 +87,17 @@ describe('buildControllerRows', () => {
     ])
   })
 
+  it('shows a deleted character by its id', () => {
+    const deleted: CharacterSummary = {
+      characterId: UNKNOWN_CHAR,
+      keyId: '7',
+      name: '',
+      walletAddress: '',
+    }
+    const { rows } = buildControllerRows([UNKNOWN_CHAR], null, [deleted])
+    expect(rows?.[0]?.address).toBe(UNKNOWN_CHAR)
+  })
+
   it('takes the holder as the shell when the cap is parked on a character', () => {
     const parked: EntityOwner = {
       kind: 'character',

@@ -25,13 +25,15 @@ export interface ControllerRow {
  * no controllers yet), its row is added at the end. The shell's row is
  * never removable.
  *
- * When a wallet holds the cap, its character is found in the directory, so
- * until the directory loads (or if it fails) any row could be the shell's:
- * the list is unknown rather than one that would offer to remove the shell.
+ * When a wallet holds the cap, its character is found among the wallet's
+ * characters, so until they load (or if that fails) any row could be the
+ * shell's: the list is unknown rather than one that would offer to remove the
+ * shell. A character the world deleted shows by its id, with no name.
  *
  * @param controllers - The entity's controllers (character ids)
  * @param owner - Who holds the entity's AccessCap
- * @param characters - The character directory; undefined until it loads
+ * @param characters - The controllers' characters and the cap-holding
+ *   wallet's; undefined until they load
  * @returns
  *   - `rows` - The list to show, or null while the shell is unknown
  *   - `shellId` - The shell's character id: the cap's holder when it is parked
@@ -59,7 +61,7 @@ export function buildControllerRows(
       key: id,
       characterId: id,
       name: character?.name ?? '',
-      address: character?.walletAddress ?? id,
+      address: character?.walletAddress || id,
       isShell: sameAddress(id, shellId),
     }
   })

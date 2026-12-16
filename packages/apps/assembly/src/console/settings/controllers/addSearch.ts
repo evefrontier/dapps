@@ -1,35 +1,43 @@
 import {
   type CharacterSummary,
   isFullAddress,
-  resolveIndexedCharacters,
   searchCharacters,
 } from '@evefrontier/dapp-kit'
 
-/** Shortest name the Add field searches for */
-export const MIN_NAME_LENGTH = 2
+/** Shortest name the Add field searches the character directory for */
+const MIN_NAME_LENGTH = 2
 
-/** Where the Add field searches a query */
-export type AddSearchSource = 'events' | 'indexer'
+/** Shortest name the Fenris private indexer searches for; it refuses shorter ones */
+const MIN_INDEXER_NAME_LENGTH = 3
+
+/**
+ * Where the Add field searches a query: names in the character directory
+ * (`events`) or on the Fenris private indexer (`indexer`), and a full wallet
+ * address among that wallet's characters on chain (`wallet`)
+ */
+export type AddSearchSource = 'events' | 'indexer' | 'wallet'
 
 /**
  * True when the Add field looks the text up: a full wallet address, or a name
- * of at least {@link MIN_NAME_LENGTH} characters. A partial address (starting
+ * of at least {@link MIN_NAME_LENGTH} characters, or
+ * {@link MIN_INDEXER_NAME_LENGTH} on the indexer. A partial address (starting
  * with `0x`) is not searched; it is entered in full.
  *
  * @param query - The field's text, trimmed
+ * @param indexerOn - The flag is on
  */
-export function isLookupQuery(query: string): boolean {
+export function isLookupQuery(query: string, indexerOn: boolean): boolean {
+  const minLength = indexerOn ? MIN_INDEXER_NAME_LENGTH : MIN_NAME_LENGTH
   return (
     isFullAddress(query) ||
-    (query.length >= MIN_NAME_LENGTH && !query.toLowerCase().startsWith('0x'))
+    (query.length >= minLength && !query.toLowerCase().startsWith('0x'))
   )
 }
 
 /**
  * Where the Add field searches: names go to the Fenris private indexer when
- * `assembly-character-search-indexer` is on, and to the character directory
- * otherwise. A full wallet always uses the directory, since the indexer does
- * not search addresses.
+ * `sui-custom-indexer` is on, and to the character directory otherwise. A full
+ * wallet is looked up on chain either way.
  *
  * @param query - The field's text, trimmed
  * @param indexerOn - The flag is on
@@ -38,7 +46,8 @@ export function addSearchSource(
   query: string,
   indexerOn: boolean,
 ): AddSearchSource {
-  return indexerOn && !isFullAddress(query) ? 'indexer' : 'events'
+  if (isFullAddress(query)) return 'wallet'
+  return indexerOn ? 'indexer' : 'events'
 }
 
 /** What {@link addSearchResults} reads */
@@ -56,7 +65,7 @@ export interface AddSearchInput {
     isLoading: boolean
     error: Error | null
   }
-  /** The character directory; undefined until it loads */
+  /** The character directory, needed once the indexer fails; undefined until it loads */
   directory: CharacterSummary[] | undefined
   /** The directory's load error, if any */
   directoryError: Error | null
@@ -67,12 +76,8 @@ export interface AddSearchInput {
 /**
  * The Add field's search results and status.
  *
- * Directory results are shown as the search gives them. Indexer results are
- * checked against the directory once it has loaded (see
- * {@link resolveIndexedCharacters}), so a name an older character still has
- * does not show when a newer character on that wallet replaces it. When the
- * indexer fails (unreachable, or a tier whose indexer has no character
- * search), the name is searched in the directory instead.
+ * Results are shown as the search gives them. When the indexer fails, the name
+ * is searched in the directory instead.
  *
  * @returns The characters to list, and whether they are still loading or the
  *   search failed
@@ -88,16 +93,10 @@ export function addSearchResults({
   results: CharacterSummary[]
   status: 'loading' | 'error' | 'ready'
 } {
-  if (source === 'events') {
+  if (source !== 'indexer' || !search.error) {
     return {
       results: search.results,
       status: search.isLoading ? 'loading' : search.error ? 'error' : 'ready',
-    }
-  }
-  if (!search.error) {
-    return {
-      results: resolveIndexedCharacters(search.results, directory ?? []),
-      status: search.isLoading ? 'loading' : 'ready',
     }
   }
   // The indexer failed: search the directory instead

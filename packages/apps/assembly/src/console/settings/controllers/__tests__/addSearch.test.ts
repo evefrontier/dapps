@@ -42,15 +42,21 @@ const input = (overrides: Partial<AddSearchInput> = {}): AddSearchInput => ({
 
 describe('isLookupQuery', () => {
   it('looks up a full wallet or a name of two or more characters', () => {
-    expect(isLookupQuery(WALLET_A)).toBe(true)
-    expect(isLookupQuery('ra')).toBe(true)
-    expect(isLookupQuery('r')).toBe(false)
-    expect(isLookupQuery('')).toBe(false)
+    expect(isLookupQuery(WALLET_A, false)).toBe(true)
+    expect(isLookupQuery('ra', false)).toBe(true)
+    expect(isLookupQuery('r', false)).toBe(false)
+    expect(isLookupQuery('', false)).toBe(false)
+  })
+
+  it('needs three characters of a name with the flag on', () => {
+    expect(isLookupQuery(WALLET_A, true)).toBe(true)
+    expect(isLookupQuery('rau', true)).toBe(true)
+    expect(isLookupQuery('ra', true)).toBe(false)
   })
 
   it('never looks up a partial address', () => {
-    expect(isLookupQuery('0xa1a1')).toBe(false)
-    expect(isLookupQuery('0Xa1a1')).toBe(false)
+    expect(isLookupQuery('0xa1a1', false)).toBe(false)
+    expect(isLookupQuery('0Xa1a1', true)).toBe(false)
   })
 })
 
@@ -60,12 +66,12 @@ describe('addSearchSource', () => {
   })
 
   it('searches names on the indexer with the flag on', () => {
-    expect(addSearchSource('ra', true)).toBe('indexer')
+    expect(addSearchSource('rau', true)).toBe('indexer')
   })
 
-  it('always looks a full wallet up in the directory', () => {
-    expect(addSearchSource(WALLET_A, true)).toBe('events')
-    expect(addSearchSource(WALLET_A, false)).toBe('events')
+  it('always looks a full wallet up on chain', () => {
+    expect(addSearchSource(WALLET_A, true)).toBe('wallet')
+    expect(addSearchSource(WALLET_A, false)).toBe('wallet')
   })
 })
 
@@ -74,6 +80,18 @@ describe('addSearchResults', () => {
     expect(
       addSearchResults(
         input({ search: { results: [newer], isLoading: false, error: null } }),
+      ),
+    ).toEqual({ results: [newer], status: 'ready' })
+  })
+
+  it("shows a wallet's character as the lookup gives it", () => {
+    expect(
+      addSearchResults(
+        input({
+          source: 'wallet',
+          search: { results: [newer], isLoading: false, error: null },
+          directory: undefined,
+        }),
       ),
     ).toEqual({ results: [newer], status: 'ready' })
   })
@@ -93,22 +111,7 @@ describe('addSearchResults', () => {
     ).toBe('error')
   })
 
-  it('drops an indexer result that a newer character replaces', () => {
-    expect(
-      addSearchResults(
-        input({
-          source: 'indexer',
-          search: {
-            results: [{ ...older, keyId: '' }, other],
-            isLoading: false,
-            error: null,
-          },
-        }),
-      ),
-    ).toEqual({ results: [other], status: 'ready' })
-  })
-
-  it('shows indexer results before the directory loads', () => {
+  it('shows indexer results without the directory', () => {
     expect(
       addSearchResults(
         input({

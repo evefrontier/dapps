@@ -46,17 +46,11 @@ const ControllersSection = React.memo((): React.JSX.Element | null => {
     shellId,
     characters,
     isLoading,
-    error: directoryError,
-    retryDirectory,
+    error: charactersError,
   } = useControllerRows(canManage)
 
   const { owned, ownedError, retryOwned, attached, attachedEditable } =
-    useManifests(
-      isShell,
-      characters,
-      { failed: !!directoryError, retry: retryDirectory },
-      shellId,
-    )
+    useManifests(isShell, shellId)
   // Only the manifest's author (its cap holder) edits the list; a shell only
   // listed on it can follow it, not change it (world-contracts `manifest.move`)
   // Read-only only once the cap list has loaded without the cap (`false`);
@@ -80,8 +74,7 @@ const ControllersSection = React.memo((): React.JSX.Element | null => {
     attached,
     canEdit,
     isShell,
-    characters,
-    directoryError,
+    charactersError,
     isLoading,
     shellId,
   })
