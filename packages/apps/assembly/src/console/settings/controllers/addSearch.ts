@@ -8,7 +8,7 @@ import {
 /** Shortest name the Add field searches for */
 export const MIN_NAME_LENGTH = 2
 
-/** Shortest name the Fenris private indexer matches; it returns nothing below */
+/** Shortest name the Fenris private indexer searches for; it refuses shorter ones */
 const MIN_INDEXER_NAME_LENGTH = 3
 
 /**
@@ -36,7 +36,7 @@ export function isLookupQuery(query: string): boolean {
  * Where the Add field searches: names go to the Fenris private indexer when
  * `sui-custom-indexer` is on, and to the character directory
  * otherwise, as does a name shorter than {@link MIN_INDEXER_NAME_LENGTH},
- * which the indexer matches to nothing. A full wallet is looked up on chain
+ * which the indexer refuses. A full wallet is looked up on chain
  * either way.
  *
  * @param query - The field's text, trimmed
@@ -82,8 +82,7 @@ export interface AddSearchInput {
  * checked against the directory once it has loaded (see
  * {@link resolveIndexedCharacters}), so a name an older character still has
  * does not show when a newer character on that wallet replaces it. When the
- * indexer fails (unreachable, or a tier whose indexer has no character
- * search), the name is searched in the directory instead.
+ * indexer fails, the name is searched in the directory instead.
  *
  * @returns The characters to list, and whether they are still loading or the
  *   search failed

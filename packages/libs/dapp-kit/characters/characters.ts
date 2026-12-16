@@ -5,7 +5,7 @@ import {
   sameAddress,
   withoutReplacedCharacters,
 } from '../access/role'
-import { getFenrisIndexerUrl } from '../config/constants'
+import { DEFAULT_TENANT, getFenrisIndexerUrl } from '../config/constants'
 import { getWorldPackageId, getWorldType } from '../config/worldTypes'
 import type { CharacterSummary } from '../entity/types'
 import {
@@ -89,25 +89,25 @@ export async function fetchCharacterDirectory(
 }
 
 const SEARCH_INDEXED_CHARACTERS = `
-  query SearchCharacters($search: String!, $tenantId: String, $limit: Int) {
-    characters(search: $search, tenantId: $tenantId, limit: $limit) {
-      displayName
-      characterId
-      characterAddress
-      itemId
-      createdCheckpoint
+  query SearchCharacters($search: String!, $tenant: String!, $first: Int!) {
+    worldCharacters(search: $search, tenant: $tenant, first: $first) {
+      items {
+        objectId
+        itemId
+        name
+        owner
+      }
     }
   }
 `
 
 interface IndexedCharacter {
-  displayName: string | null
-  characterId: string | null
-  characterAddress: string | null
+  objectId: string
   /** The in-game id (`key.id`), the directory's `keyId` */
-  itemId: string | null
-  /** Checkpoint the character was created in; null when unknown */
-  createdCheckpoint: number | null
+  itemId: string
+  name: string
+  /** The character's wallet; null once the world has deleted it */
+  owner: string | null
 }
 
 /**
@@ -117,15 +117,16 @@ interface IndexedCharacter {
  * `0x` matches nothing.
  *
  * @category Utilities - Characters
- * @param query - Search text
- * @param options.tenant - Only characters of this tenant; all tenants if unset
- * @param options.limit - Maximum number of results. Default 20.
+ * @param query - Search text; the indexer refuses one under three characters
+ * @param options.tenant - The characters' tenant. Default stillness.
+ * @param options.limit - Maximum number of results, at most the indexer's 50.
+ *   Default 20.
  * @param options.signal - Aborts the request
  * @returns Matching characters, in the indexer's order, with `keyId` from the
- *   indexer's `itemId` (empty when it has none). Of several characters on one
- *   wallet, only the most recently created is kept. A character the indexer
- *   has no id or wallet for is left out.
- * @throws If the request fails or the response has errors
+ *   indexer's `itemId`. Of several characters on one wallet, only the most
+ *   recently created is kept, read from the chain. A character the world
+ *   deleted is left out.
+ * @throws If a request fails or a response has errors
  */
 export async function searchIndexedCharacters(
   query: string,
@@ -145,8 +146,8 @@ export async function searchIndexedCharacters(
       query: SEARCH_INDEXED_CHARACTERS,
       variables: {
         search,
-        tenantId: options.tenant || null,
-        limit: options.limit ?? 20,
+        tenant: options.tenant || DEFAULT_TENANT,
+        first: options.limit ?? 20,
       },
     }),
     signal: options.signal ?? null,
@@ -155,44 +156,49 @@ export async function searchIndexedCharacters(
     throw new Error(`HTTP error! status: ${response.status}`)
   }
   const body = (await response.json()) as GraphQLResponse<{
-    characters: IndexedCharacter[] | null
+    worldCharacters: { items: IndexedCharacter[] }
   }>
-  if (body.errors?.length) {
-    throw new Error(body.errors.map((e) => e.message).join('; '))
-  }
+  throwOnErrors(body)
 
-  const complete = (body.data?.characters ?? []).filter(
-    (
-      character,
-    ): character is IndexedCharacter & {
-      characterId: string
-      characterAddress: string
-    } => !!character.characterId && !!character.characterAddress,
+  const characters = (body.data?.worldCharacters.items ?? []).flatMap(
+    ({ objectId, itemId, name, owner }) =>
+      owner
+        ? [{ characterId: objectId, keyId: itemId, name, walletAddress: owner }]
+        : [],
   )
-  // Several characters can share a wallet; only the newest is the one to use
-  const newest = new Map<string, (typeof complete)[number]>()
-  for (const character of complete) {
-    const wallet = normalizeSuiAddress(character.characterAddress)
-    const seen = newest.get(wallet)
-    if (
-      !seen ||
-      (character.createdCheckpoint ?? -1) > (seen.createdCheckpoint ?? -1)
-    ) {
-      newest.set(wallet, character)
-    }
+  return keepNewestPerWallet(characters)
+}
+
+/**
+ * Drops all but the most recently created of several characters on one wallet.
+ * The indexer does not say when a character was created, and in-game ids are
+ * not always in creation order, so the chain is asked.
+ */
+async function keepNewestPerWallet(
+  characters: CharacterSummary[],
+): Promise<CharacterSummary[]> {
+  const byWallet = new Map<string, CharacterSummary[]>()
+  for (const character of characters) {
+    const wallet = normalizeSuiAddress(character.walletAddress)
+    byWallet.set(wallet, [...(byWallet.get(wallet) ?? []), character])
   }
-  return complete
-    .filter(
-      (character) =>
-        newest.get(normalizeSuiAddress(character.characterAddress)) ===
-        character,
-    )
-    .map((character) => ({
-      characterId: character.characterId,
-      keyId: character.itemId ?? '',
-      name: character.displayName ?? '',
-      walletAddress: character.characterAddress,
-    }))
+  const shared = [...byWallet.values()].filter((group) => group.length > 1)
+  if (shared.length === 0) return characters
+
+  const created = await fetchCreationCheckpoints(
+    shared.flat().map((character) => character.characterId),
+  )
+  const createdAt = (character: CharacterSummary) =>
+    created.get(character.characterId) ?? 0
+  const replaced = new Set(
+    shared.flatMap((group) => {
+      const newest = group.reduce((a, b) =>
+        createdAt(b) > createdAt(a) ? b : a,
+      )
+      return group.filter((character) => character !== newest)
+    }),
+  )
+  return characters.filter((character) => !replaced.has(character))
 }
 
 /**

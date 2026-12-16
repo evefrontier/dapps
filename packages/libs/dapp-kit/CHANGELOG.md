@@ -9,6 +9,7 @@
 
 ### Patch Changes
 
+- `searchIndexedCharacters` (and `useCharacterSearch` with `source: 'indexer'`) sends the Fenris private indexer's new `worldCharacters` query, which every tier has; the old `characters(search:)` query is gone from the indexer. Without `tenant` it searches stillness, not every tenant, and a query under three characters is an error
 - `useEntityRole` reads the connected wallet's characters from the chain instead of downloading the character directory
 - `useCharacterSearch` with `source: 'events'` downloads the character directory only once the query has text
 

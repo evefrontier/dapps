@@ -116,8 +116,7 @@ export function useCharacterSearch(
       }),
     staleTime: INDEXER_STALE_TIME_MS,
     placeholderData: keepPreviousData,
-    // Report a failure at once, so a caller can fall back to another source;
-    // a tier whose indexer has no character search fails the same way each time
+    // Report a failure at once, so a caller can fall back to another source
     retry: false,
     enabled: enabled && source === 'indexer' && isSearchable(search),
   })

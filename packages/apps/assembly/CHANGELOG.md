@@ -4,7 +4,8 @@
 
 ### Patch Changes
 
-- The `assembly-character-search-indexer` flag is renamed `sui-custom-indexer`, and searches the indexer only for names of three or more characters, the shortest it matches
+- The `assembly-character-search-indexer` flag is renamed `sui-custom-indexer`, and searches the indexer only for names of three or more characters, the shortest it accepts
+- With `sui-custom-indexer` on, names are searched with the indexer's new `worldCharacters` query, which every tier has
 - The console no longer downloads every character to show the Controllers list, add by wallet, remove, or work out the wallet's role: those characters are read from the chain. The full list is downloaded only for a name search. A deleted character still on a manifest shows by its id, without a name, and can still be removed
 
 ## 0.5.0
