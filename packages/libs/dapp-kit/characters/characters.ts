@@ -89,8 +89,9 @@ export async function fetchCharacterDirectory(
 }
 
 const SEARCH_INDEXED_CHARACTERS = `
-  query SearchCharacters($search: String!, $tenant: String!, $first: Int!) {
-    worldCharacters(search: $search, tenant: $tenant, first: $first) {
+  query SearchCharacters($search: String!, $tenant: String!, $first: Int!, $after: String) {
+    worldCharacters(search: $search, tenant: $tenant, first: $first, after: $after) {
+      nextCursor
       items {
         objectId
         itemId
@@ -119,8 +120,7 @@ interface IndexedCharacter {
  * @category Utilities - Characters
  * @param query - Search text; the indexer refuses one under three characters
  * @param options.tenant - The characters' tenant. Default stillness.
- * @param options.limit - Maximum number of results, at most the indexer's 50.
- *   Default 20.
+ * @param options.limit - Maximum number of results. Default 20.
  * @param options.signal - Aborts the request
  * @returns Matching characters, in the indexer's order, with `keyId` from the
  *   indexer's `itemId`. Of several characters on one wallet, only the most
@@ -139,34 +139,46 @@ export async function searchIndexedCharacters(
   const search = query.trim()
   if (!search || search.toLowerCase().startsWith('0x')) return []
 
-  const response = await fetch(getFenrisIndexerUrl(options.tenant), {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      query: SEARCH_INDEXED_CHARACTERS,
-      variables: {
-        search,
-        tenant: options.tenant || DEFAULT_TENANT,
-        first: options.limit ?? 20,
-      },
-    }),
-    signal: options.signal ?? null,
-  })
-  if (!response.ok) {
-    throw new Error(`HTTP error! status: ${response.status}`)
-  }
-  const body = (await response.json()) as GraphQLResponse<{
-    worldCharacters: { items: IndexedCharacter[] }
-  }>
-  throwOnErrors(body)
+  const limit = options.limit ?? 20
+  const characters: CharacterSummary[] = []
+  let after: string | undefined
+  // Deleted characters count towards a page, so one page can hold too few
+  do {
+    const response = await fetch(getFenrisIndexerUrl(options.tenant), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        query: SEARCH_INDEXED_CHARACTERS,
+        variables: {
+          search,
+          tenant: options.tenant || DEFAULT_TENANT,
+          first: limit,
+          after,
+        },
+      }),
+      signal: options.signal ?? null,
+    })
+    if (!response.ok) {
+      throw new Error(`HTTP error! status: ${response.status}`)
+    }
+    const body = (await response.json()) as GraphQLResponse<{
+      worldCharacters: { nextCursor: string | null; items: IndexedCharacter[] }
+    }>
+    throwOnErrors(body)
+    const page = body.data?.worldCharacters
+    for (const { objectId, itemId, name, owner } of page?.items ?? []) {
+      if (!owner) continue
+      characters.push({
+        characterId: objectId,
+        keyId: itemId,
+        name,
+        walletAddress: owner,
+      })
+    }
+    after = page?.nextCursor ?? undefined
+  } while (after && characters.length < limit)
 
-  const characters = (body.data?.worldCharacters.items ?? []).flatMap(
-    ({ objectId, itemId, name, owner }) =>
-      owner
-        ? [{ characterId: objectId, keyId: itemId, name, walletAddress: owner }]
-        : [],
-  )
-  return keepNewestPerWallet(characters)
+  return (await keepNewestPerWallet(characters)).slice(0, limit)
 }
 
 /**
@@ -185,7 +197,7 @@ async function keepNewestPerWallet(
   const shared = [...byWallet.values()].filter((group) => group.length > 1)
   if (shared.length === 0) return characters
 
-  const created = await fetchCreationCheckpoints(
+  const created = await fetchCreationVersions(
     shared.flat().map((character) => character.characterId),
   )
   const createdAt = (character: CharacterSummary) =>
@@ -471,24 +483,25 @@ export async function fetchCharactersById(
 }
 
 /**
- * Each object's creation checkpoint: the checkpoint of the first transaction
- * that touched it.
+ * The version each character was created at, which orders characters by
+ * creation. Every creation writes the tier's shared object registry, so a later
+ * one always has a higher version, even within one checkpoint.
  */
-async function fetchCreationCheckpoints(
+async function fetchCreationVersions(
   ids: string[],
 ): Promise<Map<string, number>> {
   const first = await aliasedQuery<{
-    nodes: { effects: { checkpoint: { sequenceNumber: number } | null } }[]
+    nodes: { effects: { lamportVersion: number } }[]
   } | null>(
     ids,
-    'transactions(first: 1, filter: { affectedObject: $id }) { nodes { effects { checkpoint { sequenceNumber } } } }',
+    'transactions(first: 1, filter: { affectedObject: $id }) { nodes { effects { lamportVersion } } }',
   )
-  const checkpoints = new Map<string, number>()
+  const versions = new Map<string, number>()
   ids.forEach((id, i) => {
-    const sequence = first[i]?.nodes[0]?.effects.checkpoint?.sequenceNumber
-    if (sequence !== undefined) checkpoints.set(id, Number(sequence))
+    const version = first[i]?.nodes[0]?.effects.lamportVersion
+    if (version !== undefined) versions.set(id, Number(version))
   })
-  return checkpoints
+  return versions
 }
 
 /**
@@ -534,7 +547,7 @@ export async function fetchWalletCharacters(
     (character) => sameAddress(character.walletAddress, walletAddress),
   )
   if (characters.length < 2) return characters
-  const created = await fetchCreationCheckpoints(
+  const created = await fetchCreationVersions(
     characters.map((character) => character.characterId),
   )
   return characters.sort(

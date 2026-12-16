@@ -291,8 +291,11 @@ describe('searchIndexedCharacters', () => {
   const respond = (body: unknown, ok = true, status = 200) =>
     fetchMock.mockResolvedValue({ ok, status, json: async () => body })
 
-  const createdAt = (sequenceNumber: number) => ({
-    nodes: [{ effects: { checkpoint: { sequenceNumber } } }],
+  /** A creation, by its version; all are in one checkpoint. */
+  const createdAt = (lamportVersion: number) => ({
+    nodes: [
+      { effects: { lamportVersion, checkpoint: { sequenceNumber: 100 } } },
+    ],
   })
 
   const sentBody = () => JSON.parse(fetchMock.mock.calls[0]?.[1].body)
@@ -422,6 +425,41 @@ describe('searchIndexedCharacters', () => {
         name: 'Raudur',
         walletAddress: '0xw3',
       },
+    ])
+  })
+
+  it('reads further pages until the limit is filled with live characters', async () => {
+    const page = (ids: string[], live: boolean, nextCursor: string | null) => ({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        data: {
+          worldCharacters: {
+            nextCursor,
+            items: ids.map((id) => ({
+              name: 'Raudur',
+              objectId: id,
+              owner: live ? id.replace('0xc', '0xa') : null,
+              itemId: '1',
+            })),
+          },
+        },
+      }),
+    })
+    fetchMock
+      .mockResolvedValueOnce(page(['0xc1', '0xc2'], false, 'p2'))
+      .mockResolvedValueOnce(page(['0xc3'], true, 'p3'))
+      .mockResolvedValueOnce(page(['0xc4', '0xc5'], true, 'p4'))
+
+    const results = await searchIndexedCharacters('rau', { limit: 2 })
+
+    expect(results.map((c) => c.characterId)).toEqual(['0xc3', '0xc4'])
+    expect(
+      fetchMock.mock.calls.map(([, init]) => JSON.parse(init.body).variables),
+    ).toEqual([
+      { search: 'rau', tenant: 'stillness', first: 2 },
+      { search: 'rau', tenant: 'stillness', first: 2, after: 'p2' },
+      { search: 'rau', tenant: 'stillness', first: 2, after: 'p3' },
     ])
   })
 

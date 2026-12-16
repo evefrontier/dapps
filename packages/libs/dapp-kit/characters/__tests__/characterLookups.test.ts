@@ -61,8 +61,8 @@ type Node = ReturnType<typeof character> | null
 
 /**
  * Answers the lookups' GraphQL: live objects from `live`, the last version of
- * deleted ones from `deleted` (in-game id), creation checkpoints from
- * `created`.
+ * deleted ones from `deleted` (in-game id), creation versions from
+ * `created`, all in one checkpoint.
  */
 function mockChain(
   live: Record<string, Node>,
@@ -104,7 +104,14 @@ function mockChain(
             nodes:
               sequence === undefined
                 ? []
-                : [{ effects: { checkpoint: { sequenceNumber: sequence } } }],
+                : [
+                    {
+                      effects: {
+                        lamportVersion: sequence,
+                        checkpoint: { sequenceNumber: 100 },
+                      },
+                    },
+                  ],
           }
         }
       }
@@ -207,7 +214,7 @@ describe('fetchWalletCharacters', () => {
     )
   })
 
-  it('orders several characters oldest first, by creation checkpoint', async () => {
+  it('orders several characters oldest first, even when created in one checkpoint', async () => {
     vi.mocked(getOwnedObjectsWithJsonByType).mockResolvedValue(
       caps([addr(2), addr(1)]),
     )
