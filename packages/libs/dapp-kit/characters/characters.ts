@@ -79,6 +79,9 @@ export async function fetchCharacterDirectory(
   for (const event of created) {
     const json = event.contents?.json as CharacterCreatedJson | undefined
     if (!json) continue
+    // An event without a key is kept, with an empty `keyId`, so it can be found
+    // but not added. Entities always have a key, so `fetchWalletCharacters`
+    // needs no such exception
     if (json.key?.tenant && json.key.tenant !== tenant) continue
     characters.push({
       characterId: json.character_id,
