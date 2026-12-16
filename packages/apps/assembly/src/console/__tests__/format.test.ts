@@ -10,6 +10,7 @@ import {
   m3,
   mw,
   shortCode,
+  stackQuantity,
   timeLeft,
   units,
 } from '../format'
@@ -26,6 +27,19 @@ describe('format', () => {
     expect(m3('352834018')).toBe('0.35')
     expect(m3(10_000_000n)).toBe('0.01')
     expect(m3('12345000000000')).toBe('12,345')
+    expect(m3('0')).toBe('0')
+  })
+
+  it('keeps a volume too small for two decimals visible', () => {
+    expect(m3('1245073')).toBe('0.0012')
+    expect(m3('4999999')).toBe('0.005')
+    expect(m3('1')).toBe('0.000000001')
+  })
+
+  it('shows item stacks as a count and mass stacks in kg', () => {
+    expect(stackQuantity('12400', 0)).toBe('12,400')
+    expect(stackQuantity('592000000000', 9)).toBe('592 kg')
+    expect(stackQuantity('400000', 9)).toBe('0.0004 kg')
   })
 
   it('turns fixed-point fuel into whole units with separators', () => {

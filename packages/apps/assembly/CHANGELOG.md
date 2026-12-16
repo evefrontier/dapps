@@ -4,7 +4,7 @@
 
 ### Patch Changes
 
-- The Airlock tab no longer fails once an airlock holds items, and shows volumes in m³: capacity, used and item volumes are nano-m³ on chain, not hundredths of a m³. Mass items show their quantity in kg, and variants of one type are listed separately
+- The Airlock tab no longer fails once an airlock holds items, and shows volumes in m³: capacity, used and item volumes are nano-m³ on chain, not hundredths of a m³. Amounts too small for two decimals show more digits instead of 0. Mass items show their quantity in kg, and variants of one type are listed separately
 
 ## 0.5.0
 

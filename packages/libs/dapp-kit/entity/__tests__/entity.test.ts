@@ -409,6 +409,28 @@ describe('parseEntity', () => {
               },
               value: null,
             } as never,
+            // A balance without unit_volume, and a key that is not a VariantKey
+            {
+              name: {
+                type: { repr: 'VariantKey' },
+                json: { tenant: 't', type_id: '75', variant_id: '0' },
+              },
+              value: {
+                type: { repr: 'LinkedTableNode' },
+                json: { prev: null, next: null, value: { quantity: '3' } },
+              },
+            },
+            {
+              name: { type: { repr: 'u64' }, json: '74' } as never,
+              value: {
+                type: { repr: 'LinkedTableNode' },
+                json: {
+                  prev: null,
+                  next: null,
+                  value: { quantity: '3', unit_volume: '10', decimals: 0 },
+                },
+              },
+            },
             {
               name: {
                 type: { repr: 'VariantKey' },

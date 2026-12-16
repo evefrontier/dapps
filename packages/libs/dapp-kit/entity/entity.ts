@@ -116,7 +116,7 @@ interface InventoryJson {
 // A type, not an interface, so a table entry's `Record<string, unknown>` name casts to it
 type VariantKeyJson = { tenant: string; type_id: string; variant_id: string }
 interface LinkedTableNodeJson {
-  value: { quantity: string; unit_volume: string; decimals: number }
+  value: Partial<{ quantity: string; unit_volume: string; decimals: number }>
 }
 interface GenericModuleJson {
   type_id: string
@@ -441,25 +441,35 @@ function parseInventory(
     // variant_id }, values are nodes { prev, next, value: Balance }.
     // Entries without a readable balance are skipped rather than failing the entity.
     items: (table ?? []).flatMap((entry) => {
-      const key = entry.name.json as VariantKeyJson
+      const key = entry.name.json as Partial<VariantKeyJson> | null
       const balance = (entry.value?.json as LinkedTableNodeJson | undefined)
         ?.value
-      return balance
-        ? [
-            {
-              typeId: key.type_id,
-              variantId: key.variant_id,
-              quantity: balance.quantity,
-              decimals: balance.decimals,
-              unitVolume: balance.unit_volume,
-              volume: getStackVolume(
-                BigInt(balance.quantity),
-                BigInt(balance.unit_volume),
-                balance.decimals,
-              ).toString(),
-            },
-          ]
-        : []
+      if (
+        key?.type_id == null ||
+        key.variant_id == null ||
+        balance?.quantity == null ||
+        balance.unit_volume == null ||
+        balance.decimals == null
+      ) {
+        log.warn(
+          `[DappKit] Skipping an unreadable item stack in inventory ${component.id}`,
+        )
+        return []
+      }
+      return [
+        {
+          typeId: key.type_id,
+          variantId: key.variant_id,
+          quantity: balance.quantity,
+          decimals: balance.decimals,
+          unitVolume: balance.unit_volume,
+          volume: getStackVolume(
+            BigInt(balance.quantity),
+            BigInt(balance.unit_volume),
+            balance.decimals,
+          ).toString(),
+        },
+      ]
     }),
   }
 }

@@ -48,7 +48,12 @@ describe('airlockCards', () => {
     })
     expect(card?.items).toEqual([
       { id: '95340:77', name: 'Ore', quantity: '2', volume: '0.02' },
-      { id: '96715:1192', name: 'Type 96715', quantity: '592', volume: '0.18' },
+      {
+        id: '96715:1192',
+        name: 'Type 96715',
+        quantity: '592 kg',
+        volume: '0.18',
+      },
     ])
   })
 
