@@ -2,8 +2,11 @@
 // Environment Variable Helpers
 // ============================================================================
 
-import type { ApiTier } from '@evefrontier/wallet-core/jwt'
-import { TENANT_CONFIG, type TenantId } from '@evefrontier/wallet-core/tenant'
+import {
+  EVE_VAULT_WEB_ORIGINS,
+  TENANT_CONFIG,
+  type TenantId,
+} from '@evefrontier/wallet-core/tenant'
 import type { SuiGraphqlNetwork } from './types'
 import { getWorldTier } from './worldTypes'
 
@@ -14,6 +17,7 @@ export {
 export {
   DEFAULT_TENANT,
   EVE_PACKAGE_ID_BY_TENANT,
+  EVE_VAULT_WEB_ORIGINS,
   TenantId,
   WORLD_PACKAGES,
   type WorldPackage,
@@ -270,17 +274,6 @@ export const STORAGE_KEYS = {
  */
 export const EVE_VAULT_DOWNLOAD_URL =
   'https://github.com/evefrontier/evevault/releases'
-
-/** Where the EVE Vault web app is hosted, per world tier. No `dev` vault exists.
- *  Matches each tenant's `webOrigin` in evevault's tenant config.
- *  @category Constants
- */
-export const EVE_VAULT_WEB_ORIGINS: Partial<Record<ApiTier, string>> = {
-  live: 'https://evevault.evefrontier.com',
-  ptu: 'https://ptu.evevault.evefrontier.com',
-  uat: 'https://uat.evevault.evefrontier.com',
-  test: 'https://test.evevault.evefrontier.com',
-}
 
 /**
  * The EVE Vault web app's origin for a tenant: `VITE_EVE_VAULT_WEB_ORIGIN` when

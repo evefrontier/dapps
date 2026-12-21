@@ -15,7 +15,7 @@
 - Breaking: `needsCharacterDirectory` is renamed `needsWalletCharacters`, and its input type `DirectoryNeedInput` is renamed `WalletCharactersNeedInput`: the role needs the wallet's characters, no longer the character directory
 - add `EveVaultWebWallet` (`Eve Vault Web`), EVE Vault's web app as a Wallet Standard wallet for players without the extension, phones included. It connects and signs personal messages through the vault's `/dapp-request` popup, and answers the popup's origin handshake. dapp-kit registers it; `registerEveVaultWebWallet` registers it in other dApps
 - add `DappError` and `DappErrorCode`: the web wallet's refusals carry the same stable codes as the extension's errors
-- add `getVaultWebOrigin` and `EVE_VAULT_WEB_ORIGINS`: the vault web app per world tier, overridden by `VITE_EVE_VAULT_WEB_ORIGIN`
+- add `getVaultWebOrigin` and `EVE_VAULT_WEB_ORIGINS` (re-exported from `@evefrontier/wallet-core` 0.3.1): the vault web app per world tier, overridden by `VITE_EVE_VAULT_WEB_ORIGIN`
 - add `connectError` to `useConnection`: why the last connect failed, e.g. a `DappError` such as the web popup's `invalid_request`
 - `hasEveVault` is also true when EVE Vault's web wallet is registered, which is on every tier with a vault
 - `handleConnect` (and `pickConnectWallet`) connects the web wallet when neither the client wallet nor the EVE Vault extension is installed, instead of opening the EVE Vault download page; the extension still wins when both are present
