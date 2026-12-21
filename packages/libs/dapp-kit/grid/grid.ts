@@ -25,10 +25,7 @@ import {
  * @category Utilities - Power
  */
 export type NoPowerReason =
-  | 'mainOff'
-  | 'generatorOff'
-  | 'outOfFuel'
-  | 'notEnoughPower'
+  'mainOff' | 'generatorOff' | 'outOfFuel' | 'notEnoughPower'
 
 /**
  * - `online`: drawing all it asks for (or it asks for 0 and the grid is live)

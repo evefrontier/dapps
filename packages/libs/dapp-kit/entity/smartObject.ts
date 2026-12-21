@@ -5,8 +5,7 @@ import { QueryParams } from '../config/types'
  * @category Types
  */
 export type FetchObjectDataInput =
-  | { itemId: string; selectedTenant: string }
-  | { objectId: string }
+  { itemId: string; selectedTenant: string } | { objectId: string }
 
 /** The object a SmartObjectProvider shows, as chosen by env or query params. */
 export type ObjectSelection = {
