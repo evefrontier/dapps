@@ -120,8 +120,7 @@ export function withDetails(
 }
 
 export type CheckedDetails =
-  | { ok: true; details: AssemblyDetails }
-  | { ok: false; error: string }
+  { ok: true; details: AssemblyDetails } | { ok: false; error: string }
 
 /**
  * The details to save, trimmed. An empty URL is allowed: it clears the dapp,

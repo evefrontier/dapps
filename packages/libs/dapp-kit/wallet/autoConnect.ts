@@ -1,9 +1,6 @@
 /** Mysten dapp-kit wallet connection status. @category Utilities - Connection */
 export type WalletConnectionStatus =
-  | 'disconnected'
-  | 'connecting'
-  | 'reconnecting'
-  | 'connected'
+  'disconnected' | 'connecting' | 'reconnecting' | 'connected'
 
 /** Inputs to {@link shouldAutoConnect}. @category Utilities - Connection */
 export interface AutoConnectState {
