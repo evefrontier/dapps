@@ -1,6 +1,6 @@
 # @evefrontier/dapp-kit
 
-## Unreleased
+## 0.2.2
 
 ### Minor Changes
 

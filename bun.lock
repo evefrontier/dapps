@@ -53,7 +53,7 @@
     },
     "packages/libs/dapp-kit": {
       "name": "@evefrontier/dapp-kit",
-      "version": "0.2.1",
+      "version": "0.2.2",
       "dependencies": {
         "@evefrontier/wallet-core": "0.3.0",
         "@evefrontier/world-sdk": "^1.1.27",
