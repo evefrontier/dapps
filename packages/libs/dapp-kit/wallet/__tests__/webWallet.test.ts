@@ -106,6 +106,63 @@ describe('EveVaultWebWallet', () => {
     expect(mockRequest).not.toHaveBeenCalled()
   })
 
+  it('disconnects when the session expires while the page is open', async () => {
+    vi.useFakeTimers()
+    try {
+      mockRequest.mockResolvedValueOnce({
+        type: 'connect',
+        session: await makeSession('1h'),
+      })
+      const wallet = makeWallet()
+      const [account] = (await connect(wallet)).accounts
+      const onChange = vi.fn()
+      wallet.features['standard:events'].on('change', onChange)
+
+      vi.advanceTimersByTime(2 * 60 * 60 * 1000)
+
+      expect((await connect(wallet, true)).accounts).toEqual([])
+      expect(onChange).toHaveBeenCalledWith({ accounts: [] })
+      await expect(
+        wallet.features['sui:signPersonalMessage'].signPersonalMessage({
+          message: new Uint8Array([1]),
+          account: account as NonNullable<typeof account>,
+        }),
+      ).rejects.toMatchObject({ code: DappErrorCode.NOT_CONNECTED })
+      expect(mockRequest).toHaveBeenCalledTimes(1)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('signs without localStorage, with the session kept in memory', async () => {
+    vi.stubGlobal('localStorage', {
+      getItem: () => {
+        throw new Error('blocked')
+      },
+      setItem: () => {
+        throw new Error('blocked')
+      },
+      removeItem: () => {
+        throw new Error('blocked')
+      },
+    })
+    const session = await makeSession()
+    mockRequest.mockResolvedValueOnce({ type: 'connect', session })
+    const wallet = makeWallet()
+    const [account] = (await connect(wallet)).accounts
+    mockRequest.mockResolvedValueOnce({ bytes: 'Ynl0ZXM=', signature: 'sig' })
+
+    await wallet.features['sui:signPersonalMessage'].signPersonalMessage({
+      message: new Uint8Array([1]),
+      account: account as NonNullable<typeof account>,
+    })
+    expect(mockRequest).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        payload: expect.objectContaining({ session }),
+      }),
+    )
+  })
+
   it('forgets an expired session', async () => {
     const expired = Math.floor(Date.now() / 1000) - 60
     mockRequest.mockResolvedValue({

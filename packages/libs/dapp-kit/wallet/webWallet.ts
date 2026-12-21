@@ -77,8 +77,9 @@ function accountsFromSession(session: string | null): WalletAccount[] {
  * but no account offers it, so dapp-kit refuses transactions before they reach
  * the wallet; called directly, it rejects with `unsupported`.
  *
- * The connect reply's session token is kept in `localStorage` (per vault
- * origin) and sent back with each signing request. The dApp can't verify it:
+ * The connect reply's session token is kept in memory, and in `localStorage`
+ * (per vault origin) where it can be, and sent back with each signing request.
+ * Once it expires, the wallet disconnects. The dApp can't verify it:
  * the vault's own record of connected sites decides what a site may ask for.
  * @category Wallet
  */
@@ -92,6 +93,7 @@ export class EveVaultWebWallet implements Wallet {
   readonly #appName: string
   readonly #sessionKey: string
   readonly #listeners = new Set<StandardEventsListeners['change']>()
+  #session: string | null
   #accounts: WalletAccount[]
 
   /**
@@ -102,7 +104,9 @@ export class EveVaultWebWallet implements Wallet {
     this.#origin = new URL(origin).origin
     this.#appName = appName
     this.#sessionKey = `evevault:web-session:${this.#origin}`
-    this.#accounts = accountsFromSession(readStorage(this.#sessionKey))
+    const stored = readStorage(this.#sessionKey)
+    this.#accounts = accountsFromSession(stored)
+    this.#session = this.#accounts.length > 0 ? stored : null
   }
 
   get accounts() {
@@ -125,13 +129,29 @@ export class EveVaultWebWallet implements Wallet {
     }
   }
 
-  #setAccounts(accounts: WalletAccount[]) {
-    this.#accounts = accounts
-    for (const listener of this.#listeners) listener({ accounts })
+  /** Keeps the session in memory, and in `localStorage` where it can. */
+  #setSession(session: string | null) {
+    this.#session = session
+    writeStorage(this.#sessionKey, session)
+    this.#accounts = accountsFromSession(session)
+    for (const listener of this.#listeners) {
+      listener({ accounts: this.#accounts })
+    }
+  }
+
+  /** The session, or `null` once it has expired, which also disconnects. */
+  #liveSession(): string | null {
+    if (this.#session && accountsFromSession(this.#session).length === 0) {
+      this.#setSession(null)
+    }
+    return this.#session
   }
 
   #connect: StandardConnectMethod = async (input) => {
-    if (input?.silent) return { accounts: this.#accounts }
+    if (input?.silent) {
+      this.#liveSession()
+      return { accounts: this.#accounts }
+    }
     const { session } = await requestVault<{ session?: unknown }>({
       vaultOrigin: this.#origin,
       appName: this.#appName,
@@ -143,14 +163,12 @@ export class EveVaultWebWallet implements Wallet {
         'EVE Vault replied without a session.',
       )
     }
-    writeStorage(this.#sessionKey, session)
-    this.#setAccounts(accountsFromSession(session))
+    this.#setSession(session)
     return { accounts: this.#accounts }
   }
 
   #disconnect: StandardDisconnectMethod = async () => {
-    writeStorage(this.#sessionKey, null)
-    this.#setAccounts([])
+    this.#setSession(null)
   }
 
   #on: StandardEventsOnMethod = (event, listener) => {
@@ -165,7 +183,7 @@ export class EveVaultWebWallet implements Wallet {
     account,
     chain,
   }) => {
-    const session = readStorage(this.#sessionKey)
+    const session = this.#liveSession()
     if (!session) {
       throw new DappError(
         DappErrorCode.NOT_CONNECTED,
