@@ -1,5 +1,10 @@
-import { describe, expect, it } from 'vitest'
-import { getEveCoinType, getSuiGraphqlEndpoint, TenantId } from '../constants'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import {
+  getEveCoinType,
+  getSuiGraphqlEndpoint,
+  getVaultWebOrigin,
+  TenantId,
+} from '../constants'
 
 describe('constants', () => {
   // ============================================================================
@@ -70,6 +75,56 @@ describe('constants', () => {
       ],
     ])('returns the EVE coin type for tenant %s', (tenantId, expected) => {
       expect(getEveCoinType(tenantId)).toBe(expected)
+    })
+  })
+
+  // ============================================================================
+  // getVaultWebOrigin
+  // ============================================================================
+
+  describe('getVaultWebOrigin', () => {
+    afterEach(() => {
+      vi.unstubAllEnvs()
+    })
+
+    it("returns the vault of the tenant's world tier", () => {
+      vi.stubEnv('VITE_EVE_WORLD_TIER', '')
+      vi.stubEnv('VITE_EVE_VAULT_WEB_ORIGIN', '')
+      expect(getVaultWebOrigin(TenantId.STILLNESS)).toBe(
+        'https://evevault.evefrontier.com',
+      )
+      expect(getVaultWebOrigin(TenantId.LIMINALITY)).toBe(
+        'https://ptu.evevault.evefrontier.com',
+      )
+      expect(getVaultWebOrigin(TenantId.UTOPIA)).toBe(
+        'https://uat.evevault.evefrontier.com',
+      )
+      expect(getVaultWebOrigin(TenantId.TETRA)).toBe(
+        'https://test.evevault.evefrontier.com',
+      )
+    })
+
+    it('follows VITE_EVE_WORLD_TIER over the tenant', () => {
+      vi.stubEnv('VITE_EVE_WORLD_TIER', 'test')
+      vi.stubEnv('VITE_EVE_VAULT_WEB_ORIGIN', '')
+      expect(getVaultWebOrigin(TenantId.STILLNESS)).toBe(
+        'https://test.evevault.evefrontier.com',
+      )
+    })
+
+    it('uses VITE_EVE_VAULT_WEB_ORIGIN when set, as an origin', () => {
+      vi.stubEnv('VITE_EVE_VAULT_WEB_ORIGIN', 'http://localhost:3005/')
+      expect(getVaultWebOrigin(TenantId.STILLNESS)).toBe(
+        'http://localhost:3005',
+      )
+    })
+
+    it('throws for a tier with no web vault', () => {
+      vi.stubEnv('VITE_EVE_WORLD_TIER', 'dev')
+      vi.stubEnv('VITE_EVE_VAULT_WEB_ORIGIN', '')
+      expect(() => getVaultWebOrigin()).toThrow(
+        'No EVE Vault web app for the "dev" tier.',
+      )
     })
   })
 })

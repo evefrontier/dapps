@@ -21,6 +21,7 @@ export const VaultContext = createContext<VaultContextType>({
   hasEveVault: false,
   isConnected: false,
   isConnecting: false,
+  connectError: null,
   handleConnect: () => {},
   handleDisconnect: () => {},
 })
@@ -55,9 +56,10 @@ const writeFlag = (key: string, value: boolean) => {
  * purpose. EVE Vault (and the client wallet without `autoConnect`) is only
  * restored by Mysten dapp-kit's own silent reconnect of a previous session.
  *
- * `handleConnect` connects the client wallet or EVE Vault only; other Sui
- * wallets are never used. With neither installed it opens the EVE Vault
- * download page ({@link EVE_VAULT_DOWNLOAD_URL}).
+ * `handleConnect` connects the client wallet or the EVE Vault extension, and
+ * otherwise EVE Vault's web wallet (phones included); other Sui wallets are
+ * never used. With none of them registered it opens the EVE Vault download
+ * page ({@link EVE_VAULT_DOWNLOAD_URL}).
  * @category Providers
  */
 const VaultProvider = ({
@@ -73,6 +75,7 @@ const VaultProvider = ({
   const { status } = useWalletConnection()
   const wallets = useWallets()
   const [isConnecting, setIsConnecting] = useState(false)
+  const [connectError, setConnectError] = useState<Error | null>(null)
 
   const eveWallet = pickConnectWallet(wallets)
   const clientWallet = wallets.find((wallet) =>
@@ -86,6 +89,7 @@ const VaultProvider = ({
         return
       }
       setIsConnecting(true)
+      setConnectError(null)
       try {
         await dAppKit.connectWallet({ wallet })
         writeFlag(STORAGE_KEYS.CONNECTED, true)
@@ -93,6 +97,9 @@ const VaultProvider = ({
         log.info('[DappKit] Connected to wallet:', wallet.name)
       } catch (error) {
         log.error('[DappKit] Failed to connect wallet:', error)
+        setConnectError(
+          error instanceof Error ? error : new Error(String(error)),
+        )
       } finally {
         setIsConnecting(false)
       }
@@ -102,7 +109,7 @@ const VaultProvider = ({
 
   const handleConnect = useCallback(() => {
     if (!eveWallet) {
-      // No EVE wallet installed: send the user to get EVE Vault
+      // No EVE wallet, not even the web wallet: send the user to get EVE Vault
       log.info('[DappKit] EVE Vault not found, opening its download page')
       window.open(EVE_VAULT_DOWNLOAD_URL, '_blank', 'noopener,noreferrer')
       return
@@ -148,6 +155,7 @@ const VaultProvider = ({
         isConnected: !!currentAccount,
         isConnecting:
           isConnecting || status === 'connecting' || status === 'reconnecting',
+        connectError,
         handleConnect,
         handleDisconnect,
       }}

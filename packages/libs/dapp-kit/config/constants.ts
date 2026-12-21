@@ -2,7 +2,11 @@
 // Environment Variable Helpers
 // ============================================================================
 
-import { TENANT_CONFIG, type TenantId } from '@evefrontier/wallet-core/tenant'
+import {
+  EVE_VAULT_WEB_ORIGINS,
+  TENANT_CONFIG,
+  type TenantId,
+} from '@evefrontier/wallet-core/tenant'
 import type { SuiGraphqlNetwork } from './types'
 import { getWorldTier } from './worldTypes'
 
@@ -13,6 +17,7 @@ export {
 export {
   DEFAULT_TENANT,
   EVE_PACKAGE_ID_BY_TENANT,
+  EVE_VAULT_WEB_ORIGINS,
   TenantId,
   WORLD_PACKAGES,
   type WorldPackage,
@@ -269,6 +274,25 @@ export const STORAGE_KEYS = {
  */
 export const EVE_VAULT_DOWNLOAD_URL =
   'https://github.com/evefrontier/evevault/releases'
+
+/**
+ * The EVE Vault web app's origin for a tenant: `VITE_EVE_VAULT_WEB_ORIGIN` when
+ * set (e.g. `http://localhost:3005`), otherwise the vault of the tenant's world
+ * tier (see {@link getWorldTier}).
+ *
+ * @param tenant - Tenant id (e.g. from `?tenant=`)
+ * @throws If the tier can't be resolved or has no web vault
+ * @category Utilities - Config
+ */
+export function getVaultWebOrigin(tenant?: string): string {
+  const envOrigin = import.meta.env.VITE_EVE_VAULT_WEB_ORIGIN
+  if (envOrigin) return new URL(envOrigin).origin
+
+  const tier = getWorldTier(tenant)
+  const origin = EVE_VAULT_WEB_ORIGINS[tier]
+  if (!origin) throw new Error(`No EVE Vault web app for the "${tier}" tier.`)
+  return origin
+}
 
 /** Type IDs for in-game items.
  *  @category Constants
