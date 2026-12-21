@@ -14,6 +14,23 @@ describe('pickConnectWallet', () => {
     expect(pickConnectWallet([wallet('Some Sui Wallet'), client])).toBe(client)
   })
 
+  it('picks the EVE Vault extension over the web wallet, whatever the order', () => {
+    const extension = wallet('Eve Vault')
+    expect(pickConnectWallet([wallet('Eve Vault Web'), extension])).toBe(
+      extension,
+    )
+  })
+
+  it('picks the client wallet over the web wallet', () => {
+    const client = wallet('EVE Frontier Client Wallet')
+    expect(pickConnectWallet([wallet('Eve Vault Web'), client])).toBe(client)
+  })
+
+  it('picks the web wallet when nothing is installed', () => {
+    const web = wallet('Eve Vault Web')
+    expect(pickConnectWallet([wallet('Slush'), web])).toBe(web)
+  })
+
   it('never picks an unsupported wallet', () => {
     expect(pickConnectWallet([wallet('Slush')])).toBeUndefined()
   })

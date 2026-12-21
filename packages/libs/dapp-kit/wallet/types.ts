@@ -18,5 +18,7 @@ export interface VaultContextType {
 /** Names of the wallets dapp-kit connects. @category Wallet */
 export enum SupportedWallets {
   EVE_VAULT = 'Eve Vault',
+  /** EVE Vault's web app, used without the extension: see {@link EveVaultWebWallet} */
+  EVE_VAULT_WEB = 'Eve Vault Web',
   EVE_FRONTIER_CLIENT_WALLET = 'EVE Frontier Client Wallet',
 }

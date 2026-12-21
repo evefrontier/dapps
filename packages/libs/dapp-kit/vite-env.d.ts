@@ -16,6 +16,8 @@ interface ImportMetaEnv {
   readonly VITE_GRAPHQL_SUBSCRIPTION_AUTH_TOKEN?: string
   /** Fenris private indexer GraphQL endpoint; defaults to the world tier's indexer */
   readonly VITE_FENRIS_INDEXER_URL?: string
+  /** EVE Vault web app origin, e.g. http://localhost:3005; defaults to the world tier's vault */
+  readonly VITE_EVE_VAULT_WEB_ORIGIN?: string
 }
 
 interface ImportMeta {

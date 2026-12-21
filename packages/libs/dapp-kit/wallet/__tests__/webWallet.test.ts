@@ -1,0 +1,177 @@
+import { toBase64 } from '@mysten/sui/utils'
+import { createJwtSession } from '@mysten/window-wallet-core'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { DappErrorCode } from '../errors'
+import { requestVault } from '../vaultRequest'
+import { EveVaultWebWallet } from '../webWallet'
+
+vi.mock('../vaultRequest', () => ({ requestVault: vi.fn() }))
+const mockRequest = vi.mocked(requestVault)
+
+const ORIGIN = 'https://test.evevault.evefrontier.com'
+const ADDRESS = `0x${'a'.repeat(64)}`
+const PUBLIC_KEY = toBase64(new Uint8Array(32).fill(1))
+
+const makeSession = (expirationTime: string | number = '30d') =>
+  createJwtSession(
+    {
+      accounts: [
+        { address: ADDRESS, publicKey: PUBLIC_KEY, chains: ['sui:testnet'] },
+      ],
+    },
+    {
+      secretKey: new Uint8Array(32),
+      expirationTime,
+      issuer: ORIGIN,
+      audience: 'https://dapp.example',
+    },
+  )
+
+const makeWallet = () =>
+  new EveVaultWebWallet({ origin: ORIGIN, appName: 'Assembly' })
+
+const connect = (wallet: EveVaultWebWallet, silent = false) =>
+  wallet.features['standard:connect'].connect({ silent })
+
+beforeEach(() => {
+  const store = new Map<string, string>()
+  vi.stubGlobal('localStorage', {
+    getItem: (key: string) => store.get(key) ?? null,
+    setItem: (key: string, value: string) => store.set(key, value),
+    removeItem: (key: string) => store.delete(key),
+  })
+  mockRequest.mockReset()
+})
+
+describe('EveVaultWebWallet', () => {
+  it('offers message signing only on its accounts', () => {
+    const wallet = makeWallet()
+    expect(Object.keys(wallet.features).sort()).toEqual([
+      'standard:connect',
+      'standard:disconnect',
+      'standard:events',
+      'sui:signPersonalMessage',
+      'sui:signTransaction',
+    ])
+    expect(wallet.name).toBe('Eve Vault Web')
+  })
+
+  it("connects with the session's account and tells listeners", async () => {
+    mockRequest.mockResolvedValue({
+      type: 'connect',
+      session: await makeSession(),
+    })
+    const wallet = makeWallet()
+    const onChange = vi.fn()
+    wallet.features['standard:events'].on('change', onChange)
+
+    const { accounts } = await connect(wallet)
+
+    expect(mockRequest).toHaveBeenCalledWith({
+      vaultOrigin: ORIGIN,
+      appName: 'Assembly',
+      payload: { type: 'connect' },
+    })
+    expect(accounts).toEqual([
+      expect.objectContaining({
+        address: ADDRESS,
+        chains: ['sui:testnet'],
+        features: ['sui:signPersonalMessage'],
+      }),
+    ])
+    expect(onChange).toHaveBeenCalledWith({ accounts })
+  })
+
+  it('restores the saved session on a silent connect, without a popup', async () => {
+    mockRequest.mockResolvedValue({
+      type: 'connect',
+      session: await makeSession(),
+    })
+    await connect(makeWallet())
+    mockRequest.mockClear()
+
+    const { accounts } = await connect(makeWallet(), true)
+    expect(accounts.map((account) => account.address)).toEqual([ADDRESS])
+    expect(mockRequest).not.toHaveBeenCalled()
+  })
+
+  it('forgets an expired session', async () => {
+    const expired = Math.floor(Date.now() / 1000) - 60
+    mockRequest.mockResolvedValue({
+      type: 'connect',
+      session: await makeSession(expired),
+    })
+    await connect(makeWallet())
+
+    expect(makeWallet().accounts).toEqual([])
+  })
+
+  it('sends the saved session back with a signing request', async () => {
+    const session = await makeSession()
+    mockRequest.mockResolvedValueOnce({ type: 'connect', session })
+    const wallet = makeWallet()
+    const [account] = (await connect(wallet)).accounts
+    mockRequest.mockResolvedValueOnce({ bytes: 'Ynl0ZXM=', signature: 'sig' })
+
+    const result = await wallet.features[
+      'sui:signPersonalMessage'
+    ].signPersonalMessage({
+      message: new TextEncoder().encode('hello'),
+      account: account as NonNullable<typeof account>,
+    })
+
+    expect(mockRequest).toHaveBeenLastCalledWith({
+      vaultOrigin: ORIGIN,
+      appName: 'Assembly',
+      payload: {
+        type: 'sign-personal-message',
+        chain: 'sui:testnet',
+        message: toBase64(new TextEncoder().encode('hello')),
+        address: ADDRESS,
+        session,
+      },
+    })
+    expect(result).toEqual({ bytes: 'Ynl0ZXM=', signature: 'sig' })
+  })
+
+  it('refuses to sign before connecting', async () => {
+    const wallet = makeWallet()
+    await expect(
+      wallet.features['sui:signPersonalMessage'].signPersonalMessage({
+        message: new Uint8Array([1]),
+        account: {
+          address: ADDRESS,
+          publicKey: new Uint8Array(32),
+          chains: ['sui:testnet'],
+          features: [],
+        },
+      }),
+    ).rejects.toMatchObject({ code: DappErrorCode.NOT_CONNECTED })
+    expect(mockRequest).not.toHaveBeenCalled()
+  })
+
+  it('refuses transactions without opening a popup', async () => {
+    const wallet = makeWallet()
+    await expect(
+      wallet.features['sui:signTransaction'].signTransaction(
+        {} as Parameters<
+          EveVaultWebWallet['features']['sui:signTransaction']['signTransaction']
+        >[0],
+      ),
+    ).rejects.toMatchObject({ code: DappErrorCode.UNSUPPORTED })
+    expect(mockRequest).not.toHaveBeenCalled()
+  })
+
+  it('forgets the session on disconnect', async () => {
+    mockRequest.mockResolvedValue({
+      type: 'connect',
+      session: await makeSession(),
+    })
+    const wallet = makeWallet()
+    await connect(wallet)
+
+    await wallet.features['standard:disconnect'].disconnect()
+    expect(wallet.accounts).toEqual([])
+    expect(makeWallet().accounts).toEqual([])
+  })
+})
