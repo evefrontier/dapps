@@ -53,52 +53,43 @@ updates:
       - dependency-name: "nx"
       - dependency-name: "@nx/*"
       - dependency-name: "typedoc"
-    # Packages that must move together, majors included, get one PR each.
-    # Order does not decide which group a package lands in: when several
-    # groups match, Dependabot picks the one it rates most specific, and it
-    # rates npm-minor-and-patch (with update-types) above a wildcard like
-    # '@mysten/*'. npm-minor-and-patch therefore excludes these packages
-    # itself; keep its exclude-patterns in step with the patterns here.
+      # The root package.json overrides vite to ^8, so a Vite major needs the
+      # override raised with it; @vitejs/* majors follow Vite's.
+      - dependency-name: "vite"
+        update-types:
+          - version-update:semver-major
+      - dependency-name: "@vitejs/*"
+        update-types:
+          - version-update:semver-major
+    # At most four PRs at a time, below Dependabot's default limit of five:
+    # wallet-core on its own (left out of every group, so a failing group
+    # can't hold back its releases), Biome, and two groups for everything
+    # else. Packages that release together (@mysten/*, React, Vite with its
+    # plugin) stay together inside the groups.
     groups:
-      # The Sui SDK packages are released together and depend on each other.
-      mysten:
-        patterns:
-          - "@mysten/*"
-      react:
-        patterns:
-          - "react"
-          - "react-dom"
-          - "@types/react"
-          - "@types/react-dom"
-      # Each major version of the React plugin supports a matching Vite.
-      vite:
-        patterns:
-          - "vite"
-          - "@vitejs/*"
-          - "vitest"
-          - "@vitest/*"
-      # Minor and patch updates of everything else in one PR; each major
-      # update outside the groups above gets its own PR. wallet-core is left
-      # out so its release lands in a PR of its own, not behind the group.
       # A Biome update also needs `biome migrate --write` for the schema
-      # version in biome.jsonc, and `biome check --write` for format changes.
-      npm-minor-and-patch:
+      # version in biome.jsonc, and `biome check --write` for format changes,
+      # so it gets a PR of its own instead of holding up the groups below.
+      biome:
+        patterns:
+          - "@biomejs/biome"
+      minor-and-patch:
         patterns:
           - "*"
         exclude-patterns:
           - "@evefrontier/wallet-core"
-          - "@mysten/*"
-          - "react"
-          - "react-dom"
-          - "@types/react"
-          - "@types/react-dom"
-          - "vite"
-          - "@vitejs/*"
-          - "vitest"
-          - "@vitest/*"
+          - "@biomejs/biome"
         update-types:
           - minor
           - patch
+      major:
+        patterns:
+          - "*"
+        exclude-patterns:
+          - "@evefrontier/wallet-core"
+          - "@biomejs/biome"
+        update-types:
+          - major
     commit-message:
       prefix: build
       include: scope
@@ -111,10 +102,9 @@ updates:
     cooldown:
       default-days: 7
     ignore:
-      # The build stage's Node major matches .nvmrc.
+      # The build stage's Node version matches .nvmrc, which Dependabot does
+      # not update, so both are bumped together by hand for now.
       - dependency-name: node
-        update-types:
-          - version-update:semver-major
     commit-message:
       prefix: build
       include: scope
