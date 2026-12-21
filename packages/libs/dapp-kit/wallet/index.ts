@@ -21,7 +21,6 @@ export {
   getSponsoredTransactionFeature,
   walletSupportsSponsoredTransaction,
 } from './utils'
-export { VAULT_HELLO_ACK_TYPE, VAULT_HELLO_TYPE } from './vaultRequest'
 export {
   EveVaultWebWallet,
   type EveVaultWebWalletFeatures,

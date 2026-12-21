@@ -39,6 +39,7 @@ const Console = () => {
     currentAccount,
     hasEveVault,
     isConnecting,
+    connectError,
     handleConnect,
     handleDisconnect,
   } = useConnection()
@@ -81,13 +82,19 @@ const Console = () => {
       : null,
     onConnect: handleConnect,
     connecting: isConnecting,
-    // Without an EVE wallet, handleConnect opens the EVE Vault download page
-    ...(hasEveVault
-      ? {}
-      : {
+    // Without an EVE wallet, not even EVE Vault on the web, handleConnect
+    // opens the EVE Vault download page
+    ...(!hasEveVault
+      ? {
           connectLabel: 'Install EVE Vault',
           connectTitle: 'EVE Vault is not installed: opens its download page',
-        }),
+        }
+      : connectError
+        ? {
+            connectLabel: 'Connect failed: try again',
+            connectTitle: connectError.message,
+          }
+        : {}),
   }
 
   if (!entity) {

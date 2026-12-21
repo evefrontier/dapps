@@ -1,4 +1,3 @@
-import { DEFAULT_TENANT } from '@evefrontier/wallet-core/tenant'
 import { fromBase64, toBase64 } from '@mysten/sui/utils'
 import {
   getWallets,
@@ -19,7 +18,7 @@ import {
 } from '@mysten/wallet-standard'
 import { decodeJwtSession } from '@mysten/window-wallet-core'
 import { getVaultWebOrigin } from '../config/constants'
-import { QueryParams } from '../config/types'
+import { resolveTenantFromSearch } from '../datahub/datahub'
 import { DappError, DappErrorCode } from './errors'
 import { SupportedWallets } from './types'
 import { EVE_VAULT_ICON } from './vaultIcon'
@@ -133,11 +132,17 @@ export class EveVaultWebWallet implements Wallet {
 
   #connect: StandardConnectMethod = async (input) => {
     if (input?.silent) return { accounts: this.#accounts }
-    const { session } = await requestVault<{ session: string }>({
+    const { session } = await requestVault<{ session?: unknown }>({
       vaultOrigin: this.#origin,
       appName: this.#appName,
       payload: { type: 'connect' },
     })
+    if (typeof session !== 'string') {
+      throw new DappError(
+        DappErrorCode.INTERNAL_ERROR,
+        'EVE Vault replied without a session.',
+      )
+    }
     writeStorage(this.#sessionKey, session)
     this.#setAccounts(accountsFromSession(session))
     return { accounts: this.#accounts }
@@ -222,12 +227,10 @@ export function registerEveVaultWebWallet({
   wallet: EveVaultWebWallet
   unregister: () => void
 } {
-  const tenant =
-    new URLSearchParams(window.location.search)
-      .get(QueryParams.TENANT)
-      ?.trim() || DEFAULT_TENANT
   const wallet = new EveVaultWebWallet({
-    origin: origin ?? getVaultWebOrigin(tenant),
+    origin:
+      origin ??
+      getVaultWebOrigin(resolveTenantFromSearch(window.location.search)),
     appName: appName ?? document.title,
   })
   return { wallet, unregister: getWallets().register(wallet) }

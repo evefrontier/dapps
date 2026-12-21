@@ -1,8 +1,8 @@
 import { DappError, DappErrorCode, toDappError } from './errors'
 
-/** The popup's hello, sent to the window that opened it. @category Wallet */
+/** The popup's hello, sent to the window that opened it. @internal */
 export const VAULT_HELLO_TYPE = 'evevault:hello'
-/** The answer to {@link VAULT_HELLO_TYPE}. @category Wallet */
+/** The answer to {@link VAULT_HELLO_TYPE}. @internal */
 export const VAULT_HELLO_ACK_TYPE = 'evevault:hello-ack'
 
 /** A request the EVE Vault web popup accepts. @internal */

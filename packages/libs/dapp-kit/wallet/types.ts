@@ -11,6 +11,9 @@ export interface VaultContextType {
   isConnected: boolean
   /** A connect is in progress (including an auto-connect on load) */
   isConnecting: boolean
+  /** Why the last connect failed, e.g. a `DappError` from EVE Vault;
+   *  `null` once a new connect starts */
+  connectError: Error | null
   handleConnect: () => void
   handleDisconnect: () => void
 }

@@ -21,6 +21,7 @@ export const VaultContext = createContext<VaultContextType>({
   hasEveVault: false,
   isConnected: false,
   isConnecting: false,
+  connectError: null,
   handleConnect: () => {},
   handleDisconnect: () => {},
 })
@@ -74,6 +75,7 @@ const VaultProvider = ({
   const { status } = useWalletConnection()
   const wallets = useWallets()
   const [isConnecting, setIsConnecting] = useState(false)
+  const [connectError, setConnectError] = useState<Error | null>(null)
 
   const eveWallet = pickConnectWallet(wallets)
   const clientWallet = wallets.find((wallet) =>
@@ -87,6 +89,7 @@ const VaultProvider = ({
         return
       }
       setIsConnecting(true)
+      setConnectError(null)
       try {
         await dAppKit.connectWallet({ wallet })
         writeFlag(STORAGE_KEYS.CONNECTED, true)
@@ -94,6 +97,9 @@ const VaultProvider = ({
         log.info('[DappKit] Connected to wallet:', wallet.name)
       } catch (error) {
         log.error('[DappKit] Failed to connect wallet:', error)
+        setConnectError(
+          error instanceof Error ? error : new Error(String(error)),
+        )
       } finally {
         setIsConnecting(false)
       }
@@ -149,6 +155,7 @@ const VaultProvider = ({
         isConnected: !!currentAccount,
         isConnecting:
           isConnecting || status === 'connecting' || status === 'reconnecting',
+        connectError,
         handleConnect,
         handleDisconnect,
       }}

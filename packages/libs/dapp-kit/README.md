@@ -75,6 +75,7 @@ By default, `EveFrontierProvider` only restores a previous session (Mysten dapp-
 - Only the client wallet is connected without a click. EVE Vault, with or without `autoConnect`, is only restored silently when this browser connected before; it never shows a connect prompt on load. `handleConnect` connects the client wallet or the EVE Vault extension, and otherwise [EVE Vault on the web](#eve-vault-on-the-web). Other Sui wallets (Slush included, which Mysten dapp-kit would otherwise register) are never used; with none of them registered, `handleConnect` opens the EVE Vault download page (`EVE_VAULT_DOWNLOAD_URL`).
 - `handleDisconnect` is remembered (`STORAGE_KEYS.DISCONNECTED`): the client wallet is not auto-connected again until the user connects.
 - `useConnection().isConnecting` is true while a connect, including the automatic one, is in progress.
+- `useConnection().connectError` holds why the last connect failed (a `DappError` from EVE Vault carries a `code`), until the next connect starts.
 
 ### EVE Vault on the web
 

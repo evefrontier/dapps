@@ -1,9 +1,9 @@
 import { toBase64 } from '@mysten/sui/utils'
 import { createJwtSession } from '@mysten/window-wallet-core'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DappErrorCode } from '../errors'
 import { requestVault } from '../vaultRequest'
-import { EveVaultWebWallet } from '../webWallet'
+import { EveVaultWebWallet, registerEveVaultWebWallet } from '../webWallet'
 
 vi.mock('../vaultRequest', () => ({ requestVault: vi.fn() }))
 const mockRequest = vi.mocked(requestVault)
@@ -80,6 +80,17 @@ describe('EveVaultWebWallet', () => {
       }),
     ])
     expect(onChange).toHaveBeenCalledWith({ accounts })
+  })
+
+  it('refuses a connect reply without a session', async () => {
+    mockRequest.mockResolvedValue({ type: 'connect' })
+    const wallet = makeWallet()
+
+    await expect(connect(wallet)).rejects.toMatchObject({
+      code: DappErrorCode.INTERNAL_ERROR,
+    })
+    expect(wallet.accounts).toEqual([])
+    expect(makeWallet().accounts).toEqual([])
   })
 
   it('restores the saved session on a silent connect, without a popup', async () => {
@@ -173,5 +184,53 @@ describe('EveVaultWebWallet', () => {
     await wallet.features['standard:disconnect'].disconnect()
     expect(wallet.accounts).toEqual([])
     expect(makeWallet().accounts).toEqual([])
+  })
+})
+
+describe('registerEveVaultWebWallet', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs()
+  })
+
+  const stubPage = (search: string) => {
+    // Only the request matters here, not its reply
+    mockRequest.mockReturnValue(new Promise(() => {}))
+    vi.stubGlobal(
+      'window',
+      Object.assign(new EventTarget(), { location: { search } }),
+    )
+    vi.stubGlobal('document', { title: 'Assembly' })
+  }
+
+  it("uses the vault of the page's tenant and the page title", () => {
+    vi.stubEnv('VITE_EVE_WORLD_TIER', '')
+    vi.stubEnv('VITE_EVE_VAULT_WEB_ORIGIN', '')
+    stubPage('?tenant=tetra')
+    const { wallet, unregister } = registerEveVaultWebWallet()
+
+    void wallet.features['standard:connect'].connect()
+    expect(mockRequest).toHaveBeenCalledWith({
+      vaultOrigin: 'https://test.evevault.evefrontier.com',
+      appName: 'Assembly',
+      payload: { type: 'connect' },
+    })
+    unregister()
+  })
+
+  it('takes an origin and name from the dApp', () => {
+    stubPage('')
+    const { wallet, unregister } = registerEveVaultWebWallet({
+      origin: 'https://evevault.evefrontier.com/',
+      appName: 'My dApp',
+    })
+
+    void wallet.features['standard:connect'].connect()
+    expect(mockRequest).toHaveBeenCalledWith(
+      expect.objectContaining({
+        vaultOrigin: 'https://evevault.evefrontier.com',
+        appName: 'My dApp',
+      }),
+    )
+    unregister()
   })
 })
