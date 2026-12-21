@@ -1,6 +1,7 @@
 import {
   abbreviateAddress,
   canManage,
+  DappErrorCode,
   liveGrid,
   useConnection,
   useGridSnapshot,
@@ -16,6 +17,10 @@ import IdentityPanel from './identity/IdentityPanel'
 import OverviewTab from './overview/OverviewTab'
 import SettingsTab from './settings/SettingsTab'
 import { useNow } from './useNow'
+
+// By code, not class: the extension's errors have the same shape
+const isUserRejection = (error: Error) =>
+  'code' in error && error.code === DappErrorCode.USER_REJECTED
 
 /**
  * The Assembly's grid console: one screen per Assembly, in the Creation
@@ -89,7 +94,8 @@ const Console = () => {
           connectLabel: 'Install EVE Vault',
           connectTitle: 'EVE Vault is not installed: opens its download page',
         }
-      : connectError
+      : // Not after the player closed the popup or said no: nothing failed
+        connectError && !isUserRejection(connectError)
         ? {
             connectLabel: 'Connect failed: try again',
             connectTitle: connectError.message,

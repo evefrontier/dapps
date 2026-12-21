@@ -197,17 +197,31 @@ export class EveVaultWebWallet implements Wallet {
         'The account has no chain to sign on.',
       )
     }
-    const reply = await requestVault<{ bytes: string; signature: string }>({
-      vaultOrigin: this.#origin,
-      appName: this.#appName,
-      payload: {
-        type: 'sign-personal-message',
-        chain: signChain,
-        message: toBase64(message),
-        address: account.address,
-        session,
-      },
-    })
+    let reply: { bytes: string; signature: string }
+    try {
+      reply = await requestVault<{ bytes: string; signature: string }>({
+        vaultOrigin: this.#origin,
+        appName: this.#appName,
+        payload: {
+          type: 'sign-personal-message',
+          chain: signChain,
+          message: toBase64(message),
+          address: account.address,
+          session,
+        },
+      })
+    } catch (error) {
+      // The vault no longer counts this site as connected: disconnect here
+      // too, unless a newer connect has replaced the session meanwhile
+      if (
+        error instanceof DappError &&
+        error.code === DappErrorCode.NOT_CONNECTED &&
+        this.#session === session
+      ) {
+        this.#setSession(null)
+      }
+      throw error
+    }
     return { bytes: reply.bytes, signature: reply.signature }
   }
 

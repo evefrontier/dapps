@@ -1,7 +1,7 @@
 import { toBase64 } from '@mysten/sui/utils'
 import { createJwtSession } from '@mysten/window-wallet-core'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { DappErrorCode } from '../errors'
+import { DappError, DappErrorCode } from '../errors'
 import { requestVault } from '../vaultRequest'
 import { EveVaultWebWallet, registerEveVaultWebWallet } from '../webWallet'
 
@@ -200,6 +200,47 @@ describe('EveVaultWebWallet', () => {
       },
     })
     expect(result).toEqual({ bytes: 'Ynl0ZXM=', signature: 'sig' })
+  })
+
+  it('disconnects when the vault refuses the session as not connected', async () => {
+    mockRequest.mockResolvedValueOnce({
+      type: 'connect',
+      session: await makeSession(),
+    })
+    const wallet = makeWallet()
+    const [account] = (await connect(wallet)).accounts
+    mockRequest.mockRejectedValueOnce(
+      new DappError(DappErrorCode.NOT_CONNECTED, 'Connect first.'),
+    )
+
+    await expect(
+      wallet.features['sui:signPersonalMessage'].signPersonalMessage({
+        message: new Uint8Array([1]),
+        account: account as NonNullable<typeof account>,
+      }),
+    ).rejects.toMatchObject({ code: DappErrorCode.NOT_CONNECTED })
+    expect(wallet.accounts).toEqual([])
+    expect(makeWallet().accounts).toEqual([])
+  })
+
+  it('stays connected when a signature is refused for another reason', async () => {
+    mockRequest.mockResolvedValueOnce({
+      type: 'connect',
+      session: await makeSession(),
+    })
+    const wallet = makeWallet()
+    const [account] = (await connect(wallet)).accounts
+    mockRequest.mockRejectedValueOnce(
+      new DappError(DappErrorCode.USER_REJECTED, 'No.'),
+    )
+
+    await expect(
+      wallet.features['sui:signPersonalMessage'].signPersonalMessage({
+        message: new Uint8Array([1]),
+        account: account as NonNullable<typeof account>,
+      }),
+    ).rejects.toMatchObject({ code: DappErrorCode.USER_REJECTED })
+    expect(wallet.accounts).toHaveLength(1)
   })
 
   it('refuses to sign before connecting', async () => {
