@@ -17,25 +17,25 @@
   "dependencies": {
     "@evefrontier/dapp-kit": "workspace:*",
     "@eveworld/ui-components": "workspace:*",
-    "@mysten/dapp-kit-core": "^2.0.1",
-    "@mysten/dapp-kit-react": "^3.0.1",
+    "@mysten/dapp-kit-core": "^2.0.5",
+    "@mysten/dapp-kit-react": "^3.0.5",
     "@openfeature/react-sdk": "^1.4.1",
     "@openfeature/web-sdk": "^1.10.0",
-    "@tanstack/react-query": "^5.108.4",
+    "@tanstack/react-query": "^5.108.7",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "react-error-boundary": "^6.1.6",
+    "react-error-boundary": "^6.1.7",
     "vitest": "^5.1.2"
   },
   "devDependencies": {
-    "@types/node": "^25.9.12",
+    "@types/node": "^25.9.13",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react-swc": "^4.3.3",
     "@vitest/ui": "5.1.2",
     "babel-plugin-react-compiler": "^1.0.0",
     "typescript": "^7.0.2",
-    "vite": "^8.4.0",
+    "vite": "^8.4.3",
     "vite-plugin-babel": "^1.7.3"
   },
   "nx": {
