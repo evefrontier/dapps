@@ -63,7 +63,7 @@
   },
   "devDependencies": {
     "@types/node": "^25.9.13",
-    "@types/react": "^19.3.3",
+    "@types/react": "^19.3.4",
     "@vitejs/plugin-react-swc": "^4.3.3",
     "@vitest/coverage-v8": "5.1.2",
     "@vitest/ui": "5.1.2",
