@@ -97,6 +97,7 @@ export class EveVaultWebWallet implements Wallet {
   #accounts: WalletAccount[]
 
   /**
+   * @param options - The vault to use and this dApp's name
    * @param options.origin - The vault web app's origin
    * @param options.appName - This dApp's name, shown in the popup
    */
@@ -243,6 +244,7 @@ export class EveVaultWebWallet implements Wallet {
  * through `@mysten/window-wallet-core` instead must answer it itself: see the
  * README's "EVE Vault on the web" section.
  *
+ * @param options - The vault to use and this dApp's name
  * @param options.origin - Vault web app origin; defaults to the vault of the
  *   page's `?tenant=` (see {@link getVaultWebOrigin})
  * @param options.appName - Name shown in the popup; defaults to the page title
