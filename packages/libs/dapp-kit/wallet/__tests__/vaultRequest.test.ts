@@ -283,6 +283,21 @@ describe('requestVault', () => {
       expect(popup.location.assign).not.toHaveBeenCalled()
     })
 
+    it('sends nothing when the payload is ready before the closed popup is noticed', async () => {
+      const { popup, win } = setup()
+      const result = startWith(win, async () =>
+        transaction('sign-and-execute-transaction'),
+      )
+      const rejected = expect(result).rejects.toMatchObject({
+        code: DappErrorCode.USER_REJECTED,
+      })
+
+      popup.closed = true
+      await vi.advanceTimersByTimeAsync(1000)
+      await rejected
+      expect(popup.location.assign).not.toHaveBeenCalled()
+    })
+
     it.each([
       ['sign-transaction', DappErrorCode.USER_REJECTED],
       ['sign-and-execute-transaction', DappErrorCode.OUTCOME_UNKNOWN],

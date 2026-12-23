@@ -186,8 +186,9 @@ export function requestVault<T>(
     }
     payload()
       .then((ready) => {
-        // Closed while the payload was being prepared
-        if (!settled) send(ready)
+        // Closed while the payload was being prepared: `closedCheck` rejects,
+        // if it hasn't yet
+        if (!settled && !popup.closed) send(ready)
       })
       .catch((error: unknown) => {
         if (settled) return
