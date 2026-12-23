@@ -41,7 +41,7 @@
       },
       "devDependencies": {
         "@types/node": "^25.9.13",
-        "@types/react": "^19.3.3",
+        "@types/react": "^19.3.4",
         "@types/react-dom": "^19.3.0",
         "@vitejs/plugin-react-swc": "^4.3.3",
         "@vitest/ui": "5.1.2",
@@ -56,7 +56,7 @@
       "version": "0.2.2",
       "dependencies": {
         "@evefrontier/wallet-core": "0.3.1",
-        "@evefrontier/world-sdk": "^1.1.30",
+        "@evefrontier/world-sdk": "^1.1.32",
         "@mysten/dapp-kit-core": "^2.0.5",
         "@mysten/dapp-kit-react": "^3.0.5",
         "@mysten/sui": "^3.1.2",
@@ -68,7 +68,7 @@
       },
       "devDependencies": {
         "@types/node": "^25.9.13",
-        "@types/react": "^19.3.3",
+        "@types/react": "^19.3.4",
         "@vitejs/plugin-react-swc": "^4.3.3",
         "@vitest/coverage-v8": "5.1.2",
         "@vitest/ui": "5.1.2",
@@ -90,7 +90,7 @@
         "react": "^19.2.4",
       },
       "devDependencies": {
-        "@types/react": "^19.2.14",
+        "@types/react": "^19.3.4",
         "@types/react-dom": "^19.3.0",
         "react-dom": "^19.3.1",
         "typescript": "^7.0.2",
@@ -392,7 +392,7 @@
 
     "@evefrontier/wallet-core": ["@evefrontier/wallet-core@0.3.1", "", { "dependencies": { "@mysten/sui": "^3.0.1", "@mysten/wallet-standard": "^0.22.1", "@mysten/webcrypto-signer": "^0.3.1", "@scure/bip39": "^2.4.0" }, "peerDependencies": { "@ledgerhq/hw-transport-webhid": "^6.0.0", "@mysten/ledgerjs-hw-app-sui": "^0.9.1", "@mysten/signers": "^2.0.1" }, "optionalPeers": ["@ledgerhq/hw-transport-webhid", "@mysten/ledgerjs-hw-app-sui", "@mysten/signers"] }, "sha512-qlhTRK3xNuUnlG6SW12pcv4UAwxMhDzgh0KnqMxavVfne+F8RQ73iIjP7NPEbURoC39yXCkA+rIaD3hn71daNg=="],
 
-    "@evefrontier/world-sdk": ["@evefrontier/world-sdk@1.1.30", "", { "dependencies": { "@noble/hashes": "^2.4.0" }, "peerDependencies": { "@mysten/sui": "^3.0.1" } }, "sha512-jInrdkSyKnSIfp8aHA+VE7ZeOCiBvSvZgMIoVR7MQoPMz5lGI7tkH6W9FbdBHorkj658xascDde4fEMeimuZUg=="],
+    "@evefrontier/world-sdk": ["@evefrontier/world-sdk@1.1.32", "", { "dependencies": { "@noble/hashes": "^2.4.0" }, "peerDependencies": { "@mysten/sui": "^3.0.1" } }, "sha512-LW9ti5+x94jKPwewP52Lj5QiNhZ5tKnjDPaMGLfi3mNUFAj6GAWV95U6ZBT6YDTUh1Vg3cH7c6XgBtr816nNYA=="],
 
     "@eveworld/assembly": ["@eveworld/assembly@workspace:packages/apps/assembly"],
 
@@ -652,7 +652,7 @@
 
     "@types/parse-json": ["@types/parse-json@4.0.2", "", {}, "sha512-dISoDXWWQwUquiKsyZ4Ng+HX2KsPL7LyHKHQwgGFEA3IaKac4Obd+h2a/a6waisAoepJlBcx9paWqjA8/HVjCw=="],
 
-    "@types/react": ["@types/react@19.3.3", "", { "dependencies": { "csstype": "^3.2.2" } }, "sha512-K8uWpJc4teiuOPdiP1umjeA9rGMgVPiXuoL66fcS1QlwBT1WMqY8PORmub9FadopIs+RCW6siYEs7Lpq+vDlog=="],
+    "@types/react": ["@types/react@19.3.4", "", { "dependencies": { "csstype": "^3.2.2" } }, "sha512-T+yZThgNTZ3fbdj82vUZZMO8JtHd6YiHXHhd65LkIyi8wrWmc3rMXgQsFM0M7AqNqkr+A0Yvvg9+Do6MlK5GbA=="],
 
     "@types/react-dom": ["@types/react-dom@19.3.0", "", { "peerDependencies": { "@types/react": "^19.3.0" } }, "sha512-ZI7bU42mZXXKHn/qNLEw2IrbiINU7X5+vfgdixBHkCNpYWXjKgfQ/P+uyGb5CjOLB9UcnTeg3rylQtV2hym44Q=="],
 
@@ -1335,8 +1335,6 @@
     "nx/dotenv": ["dotenv@16.4.7", "", {}, "sha512-47qPchRCykZC03FhkYAhrvwU4xDBFIj1QPqaarj6mdM/hgUzfPHcpkHJOn3mJAufFeeAxAzeGsr5X0M4k6fLZQ=="],
 
     "parse-json/lines-and-columns": ["lines-and-columns@1.2.4", "", {}, "sha512-7ylylesZQ/PV29jhEDl3Ufjo6ZX7gCqJr5F7PKrqc93v7fzSymt1BpwEU8nAUXs8qzzvqhbjhK5QZg6Mt/HkBg=="],
-
-    "typedoc/typescript": ["@typescript/typescript6@6.0.2", "", { "dependencies": { "@typescript/old": "npm:typescript@^6" }, "bin": { "tsc6": "bin/tsc6" } }, "sha512-mbCddXd+jm7hfx7w2YU64/Av4/NqqeG3GoRZgxPcgoTxYjhrcfJRw9ULch71SS4G+Q3bOXFhRvPqjguN0Hyp5w=="],
 
     "@changesets/cli/@clack/prompts/@clack/core": ["@clack/core@1.6.0", "", { "dependencies": { "fast-string-width": "^3.0.2", "fast-wrap-ansi": "^0.2.0", "sisteransi": "^2.0.0" } }, "sha512-4GZynIB2IIe431odxesswvWTCP6orvqd6e2b07b3VFWBQRqUqIHc/EPIZwFoKS692QBp+ooPuXKaJV8g4kXuYA=="],
 

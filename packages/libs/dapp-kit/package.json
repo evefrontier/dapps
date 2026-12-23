@@ -51,7 +51,7 @@
   },
   "dependencies": {
     "@evefrontier/wallet-core": "0.3.1",
-    "@evefrontier/world-sdk": "^1.1.30",
+    "@evefrontier/world-sdk": "^1.1.32",
     "@mysten/dapp-kit-core": "^2.0.5",
     "@mysten/dapp-kit-react": "^3.0.5",
     "@mysten/sui": "^3.1.2",
@@ -63,7 +63,7 @@
   },
   "devDependencies": {
     "@types/node": "^25.9.13",
-    "@types/react": "^19.3.3",
+    "@types/react": "^19.3.4",
     "@vitejs/plugin-react-swc": "^4.3.3",
     "@vitest/coverage-v8": "5.1.2",
     "@vitest/ui": "5.1.2",
