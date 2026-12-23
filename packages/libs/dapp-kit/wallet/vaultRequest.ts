@@ -16,6 +16,14 @@ export type VaultRequestPayload =
       address: string
       session: string
     }
+  | {
+      type: 'sign-transaction' | 'sign-and-execute-transaction'
+      chain: string
+      /** The transaction's JSON */
+      transaction: string
+      address: string
+      session: string
+    }
 
 /** The window calls this module makes; `window` outside tests. @internal */
 export type VaultRequestWindow = Pick<
@@ -61,8 +69,10 @@ const toBase64Json = (value: unknown) =>
  * settles: the popup says hello again after a login redirect. A popup with no
  * answer within 10 seconds refuses with `invalid_request`.
  *
- * Opens the popup before anything else, so call it straight from a click.
- * Rejects with a {@link DappError}.
+ * Opens the popup before anything else, so call it straight from a click. A
+ * payload that takes time to prepare is passed as a function, which runs once
+ * the popup is open; if it fails, the popup closes and its error is thrown.
+ * Otherwise rejects with a {@link DappError}.
  * @internal
  */
 export function requestVault<T>(
@@ -70,7 +80,11 @@ export function requestVault<T>(
     vaultOrigin,
     appName,
     payload,
-  }: { vaultOrigin: string; appName: string; payload: VaultRequestPayload },
+  }: {
+    vaultOrigin: string
+    appName: string
+    payload: VaultRequestPayload | (() => Promise<VaultRequestPayload>)
+  },
   win: VaultRequestWindow = window,
 ): Promise<T> {
   const popup = win.open('about:blank', '_blank')
@@ -85,7 +99,13 @@ export function requestVault<T>(
   const requestId = crypto.randomUUID()
 
   return new Promise<T>((resolve, reject) => {
+    let settled = false
+    // The popup has a transaction to submit: closed without a reply, it may
+    // have been submitted already.
+    let mayExecute = false
+
     const settle = (finish: () => void) => {
+      settled = true
       clearInterval(closedCheck)
       win.removeEventListener('message', onMessage)
       finish()
@@ -131,24 +151,48 @@ export function requestVault<T>(
       if (!popup.closed) return
       settle(() =>
         reject(
-          new DappError(
-            DappErrorCode.USER_REJECTED,
-            'The EVE Vault window was closed.',
-          ),
+          mayExecute
+            ? new DappError(
+                DappErrorCode.OUTCOME_UNKNOWN,
+                'The EVE Vault window was closed before it replied. The transaction may have run: check before retrying.',
+              )
+            : new DappError(
+                DappErrorCode.USER_REJECTED,
+                'The EVE Vault window was closed.',
+              ),
         ),
       )
     }, 1000)
 
     win.addEventListener('message', onMessage)
-    const request = {
-      version: '1',
-      requestId,
-      appUrl: win.location.href.split('#')[0],
-      appName,
-      payload,
+
+    const send = (ready: VaultRequestPayload) => {
+      const request = {
+        version: '1',
+        requestId,
+        appUrl: win.location.href.split('#')[0],
+        appName,
+        payload: ready,
+      }
+      mayExecute = ready.type === 'sign-and-execute-transaction'
+      popup.location.assign(
+        `${vaultOrigin}/dapp-request#${encodeURIComponent(toBase64Json(request))}`,
+      )
     }
-    popup.location.assign(
-      `${vaultOrigin}/dapp-request#${encodeURIComponent(toBase64Json(request))}`,
-    )
+
+    if (typeof payload !== 'function') {
+      send(payload)
+      return
+    }
+    payload()
+      .then((ready) => {
+        // Closed while the payload was being prepared
+        if (!settled) send(ready)
+      })
+      .catch((error: unknown) => {
+        if (settled) return
+        popup.close()
+        settle(() => reject(error))
+      })
   })
 }

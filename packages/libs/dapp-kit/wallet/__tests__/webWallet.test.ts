@@ -44,12 +44,13 @@ beforeEach(() => {
 })
 
 describe('EveVaultWebWallet', () => {
-  it('offers message signing only on its accounts', () => {
+  it('offers message and transaction signing', () => {
     const wallet = makeWallet()
     expect(Object.keys(wallet.features).sort()).toEqual([
       'standard:connect',
       'standard:disconnect',
       'standard:events',
+      'sui:signAndExecuteTransaction',
       'sui:signPersonalMessage',
       'sui:signTransaction',
     ])
@@ -76,7 +77,11 @@ describe('EveVaultWebWallet', () => {
       expect.objectContaining({
         address: ADDRESS,
         chains: ['sui:testnet'],
-        features: ['sui:signPersonalMessage'],
+        features: [
+          'sui:signPersonalMessage',
+          'sui:signTransaction',
+          'sui:signAndExecuteTransaction',
+        ],
       }),
     ])
     expect(onChange).toHaveBeenCalledWith({ accounts })
@@ -259,16 +264,112 @@ describe('EveVaultWebWallet', () => {
     expect(mockRequest).not.toHaveBeenCalled()
   })
 
-  it('refuses transactions without opening a popup', async () => {
-    const wallet = makeWallet()
-    await expect(
-      wallet.features['sui:signTransaction'].signTransaction(
-        {} as Parameters<
-          EveVaultWebWallet['features']['sui:signTransaction']['signTransaction']
-        >[0],
-      ),
-    ).rejects.toMatchObject({ code: DappErrorCode.UNSUPPORTED })
-    expect(mockRequest).not.toHaveBeenCalled()
+  describe('transactions', () => {
+    const connected = async () => {
+      const session = await makeSession()
+      mockRequest.mockResolvedValueOnce({ type: 'connect', session })
+      const wallet = makeWallet()
+      const [account] = (await connect(wallet)).accounts
+      return {
+        wallet,
+        session,
+        input: {
+          transaction: { toJSON: vi.fn(async () => '{"version":2}') },
+          account: account as NonNullable<typeof account>,
+          chain: 'sui:testnet' as const,
+        },
+      }
+    }
+
+    /** The payload of the last request, prepared as `requestVault` would. */
+    const lastPayload = () => {
+      const payload = mockRequest.mock.lastCall?.[0].payload
+      return typeof payload === 'function' ? payload() : payload
+    }
+
+    it('signs a transaction', async () => {
+      const { wallet, session, input } = await connected()
+      mockRequest.mockResolvedValueOnce({
+        type: 'sign-transaction',
+        bytes: 'dHg=',
+        signature: 'sig',
+      })
+
+      await expect(
+        wallet.features['sui:signTransaction'].signTransaction(input),
+      ).resolves.toEqual({ bytes: 'dHg=', signature: 'sig' })
+      // Serialized only once the popup is open
+      expect(input.transaction.toJSON).not.toHaveBeenCalled()
+      expect(await lastPayload()).toEqual({
+        type: 'sign-transaction',
+        transaction: '{"version":2}',
+        chain: 'sui:testnet',
+        address: ADDRESS,
+        session,
+      })
+    })
+
+    it('signs and executes a transaction', async () => {
+      const { wallet, session, input } = await connected()
+      const reply = {
+        bytes: 'dHg=',
+        signature: 'sig',
+        digest: 'digest',
+        effects: 'ZWZm',
+      }
+      mockRequest.mockResolvedValueOnce({
+        type: 'sign-and-execute-transaction',
+        ...reply,
+      })
+
+      await expect(
+        wallet.features[
+          'sui:signAndExecuteTransaction'
+        ].signAndExecuteTransaction(input),
+      ).resolves.toEqual(reply)
+      expect(await lastPayload()).toEqual({
+        type: 'sign-and-execute-transaction',
+        transaction: '{"version":2}',
+        chain: 'sui:testnet',
+        address: ADDRESS,
+        session,
+      })
+    })
+
+    it('asks for the popup before anything async, to keep the click', async () => {
+      const { wallet, input } = await connected()
+      mockRequest.mockClear()
+      mockRequest.mockReturnValue(new Promise(() => {}))
+
+      void wallet.features[
+        'sui:signAndExecuteTransaction'
+      ].signAndExecuteTransaction(input)
+      expect(mockRequest).toHaveBeenCalledTimes(1)
+    })
+
+    it('disconnects when the vault refuses the session as not connected', async () => {
+      const { wallet, input } = await connected()
+      mockRequest.mockRejectedValueOnce(
+        new DappError(DappErrorCode.NOT_CONNECTED, 'Connect first.'),
+      )
+
+      await expect(
+        wallet.features['sui:signTransaction'].signTransaction(input),
+      ).rejects.toMatchObject({ code: DappErrorCode.NOT_CONNECTED })
+      expect(wallet.accounts).toEqual([])
+    })
+
+    it('refuses to sign before connecting', async () => {
+      const { input } = await connected()
+      mockRequest.mockClear()
+      const wallet = makeWallet()
+      await wallet.features['standard:disconnect'].disconnect()
+
+      await expect(
+        wallet.features['sui:signTransaction'].signTransaction(input),
+      ).rejects.toMatchObject({ code: DappErrorCode.NOT_CONNECTED })
+      expect(mockRequest).not.toHaveBeenCalled()
+    })
   })
 
   it('forgets the session on disconnect', async () => {

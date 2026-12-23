@@ -1,5 +1,12 @@
 # @evefrontier/dapp-kit
 
+## Unreleased
+
+### Minor Changes
+
+- `EveVaultWebWallet` signs transactions (`sui:signTransaction`) and signs and executes them (`sui:signAndExecuteTransaction`) through the vault's popup, so `useDAppKit()`'s `signTransaction` and `signAndExecuteTransaction` work without the extension. Sponsored transactions still need the extension. A vault that doesn't sign transactions yet refuses with `unsupported`
+- closing the web popup while it has a transaction to execute rejects with `outcome_unknown`, not `user_rejected`: the transaction may have run
+
 ## 0.2.2
 
 ### Minor Changes

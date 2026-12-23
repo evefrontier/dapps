@@ -5,6 +5,7 @@ import {
   requestVault,
   VAULT_HELLO_ACK_TYPE,
   VAULT_HELLO_TYPE,
+  type VaultRequestPayload,
   type VaultRequestWindow,
 } from '../vaultRequest'
 
@@ -13,6 +14,7 @@ const APP_URL = 'https://dapp.example/assembly?tenant=tetra'
 
 type FakePopup = {
   closed: boolean
+  close: ReturnType<typeof vi.fn>
   postMessage: ReturnType<typeof vi.fn>
   location: { assign: ReturnType<typeof vi.fn> }
 }
@@ -20,6 +22,7 @@ type FakePopup = {
 function setup({ blocked = false } = {}) {
   const popup: FakePopup = {
     closed: false,
+    close: vi.fn(),
     postMessage: vi.fn(),
     location: { assign: vi.fn() },
   }
@@ -205,6 +208,94 @@ describe('requestVault', () => {
     expect(win.removeEventListener).toHaveBeenCalledWith(
       'message',
       expect.any(Function),
+    )
+  })
+
+  describe('with a transaction', () => {
+    const transaction = (
+      type: 'sign-transaction' | 'sign-and-execute-transaction',
+    ): VaultRequestPayload => ({
+      type,
+      chain: 'sui:testnet',
+      transaction: '{"version":2}',
+      address: '0x1',
+      session: 'jwt',
+    })
+    const startWith = (
+      win: VaultRequestWindow,
+      payload: VaultRequestPayload | (() => Promise<VaultRequestPayload>),
+    ) => requestVault({ vaultOrigin: VAULT, appName: 'Assembly', payload }, win)
+
+    it('opens the popup first and sends the payload once it is ready', async () => {
+      const { popup, win, sentRequest } = setup()
+      const payload = transaction('sign-transaction')
+      void startWith(win, async () => payload)
+
+      expect(win.open).toHaveBeenCalledTimes(1)
+      expect(popup.location.assign).not.toHaveBeenCalled()
+      await vi.advanceTimersByTimeAsync(0)
+      expect(sentRequest().data.payload).toEqual(payload)
+    })
+
+    it("is read by the vault's WalletPostMessageChannel", () => {
+      const { win, popup } = setup()
+      const payload = transaction('sign-and-execute-transaction')
+      void startWith(win, payload)
+
+      const hash = String(popup.location.assign.mock.calls[0]?.[0]).split(
+        '#',
+      )[1]
+      vi.stubGlobal('window', { opener: {} })
+      const request =
+        WalletPostMessageChannel.fromUrlHash(hash).getRequestData()
+      vi.unstubAllGlobals()
+      expect(request.payload).toEqual(payload)
+    })
+
+    it('closes the popup and rejects when the payload fails', async () => {
+      const { popup, win } = setup()
+      const failure = new Error('cannot build')
+      await expect(startWith(win, () => Promise.reject(failure))).rejects.toBe(
+        failure,
+      )
+      expect(popup.close).toHaveBeenCalled()
+      expect(popup.location.assign).not.toHaveBeenCalled()
+    })
+
+    it('sends nothing when the popup closes before the payload is ready', async () => {
+      const { popup, win } = setup()
+      let ready = (_: VaultRequestPayload) => {}
+      const result = startWith(
+        win,
+        () =>
+          new Promise((resolve) => {
+            ready = resolve
+          }),
+      )
+      popup.closed = true
+      vi.advanceTimersByTime(1000)
+      await expect(result).rejects.toMatchObject({
+        code: DappErrorCode.USER_REJECTED,
+      })
+
+      ready(transaction('sign-and-execute-transaction'))
+      await vi.advanceTimersByTimeAsync(0)
+      expect(popup.location.assign).not.toHaveBeenCalled()
+    })
+
+    it.each([
+      ['sign-transaction', DappErrorCode.USER_REJECTED],
+      ['sign-and-execute-transaction', DappErrorCode.OUTCOME_UNKNOWN],
+    ] as const)(
+      'closing the popup during %s rejects with %s',
+      async (type, code) => {
+        const { popup, win } = setup()
+        const result = startWith(win, transaction(type))
+
+        popup.closed = true
+        vi.advanceTimersByTime(1000)
+        await expect(result).rejects.toMatchObject({ code })
+      },
     )
   })
 
