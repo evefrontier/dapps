@@ -9,6 +9,8 @@ import {
   type StandardEventsListeners,
   type StandardEventsOnMethod,
   SUI_CHAINS,
+  type SuiSignAndExecuteTransactionFeature,
+  type SuiSignAndExecuteTransactionMethod,
   type SuiSignPersonalMessageFeature,
   type SuiSignPersonalMessageMethod,
   type SuiSignTransactionFeature,
@@ -22,16 +24,21 @@ import { resolveTenantFromSearch } from '../datahub/datahub'
 import { DappError, DappErrorCode } from './errors'
 import { SupportedWallets } from './types'
 import { EVE_VAULT_ICON } from './vaultIcon'
-import { requestVault } from './vaultRequest'
+import { requestVault, type VaultRequestPayload } from './vaultRequest'
 
-const ACCOUNT_FEATURES = ['sui:signPersonalMessage'] as const
+const ACCOUNT_FEATURES = [
+  'sui:signPersonalMessage',
+  'sui:signTransaction',
+  'sui:signAndExecuteTransaction',
+] as const
 
 /** Features of {@link EveVaultWebWallet}. @category Wallet */
 export type EveVaultWebWalletFeatures = StandardConnectFeature &
   StandardDisconnectFeature &
   StandardEventsFeature &
   SuiSignPersonalMessageFeature &
-  SuiSignTransactionFeature
+  SuiSignTransactionFeature &
+  SuiSignAndExecuteTransactionFeature
 
 const readStorage = (key: string): string | null => {
   try {
@@ -72,10 +79,9 @@ function accountsFromSession(session: string | null): WalletAccount[] {
  * vault's `/dapp-request` popup. For players without the EVE Vault extension,
  * phones included.
  *
- * It connects and signs personal messages only. `sui:signTransaction` is
- * listed because Mysten dapp-kit hides wallets that can't sign transactions,
- * but no account offers it, so dapp-kit refuses transactions before they reach
- * the wallet; called directly, it rejects with `unsupported`.
+ * It connects, signs personal messages, and signs or executes transactions,
+ * whose gas the player pays. It can't send sponsored transactions. A vault that
+ * doesn't sign transactions yet refuses them with `unsupported`.
  *
  * The connect reply's session token is kept in memory, and in `localStorage`
  * (per vault origin) where it can be, and sent back with each signing request.
@@ -125,6 +131,10 @@ export class EveVaultWebWallet implements Wallet {
       'sui:signTransaction': {
         version: '2.0.0',
         signTransaction: this.#signTransaction,
+      },
+      'sui:signAndExecuteTransaction': {
+        version: '2.0.0',
+        signAndExecuteTransaction: this.#signAndExecuteTransaction,
       },
     }
   }
@@ -178,11 +188,15 @@ export class EveVaultWebWallet implements Wallet {
     return () => this.#listeners.delete(change)
   }
 
-  #signPersonalMessage: SuiSignPersonalMessageMethod = async ({
-    message,
-    account,
-    chain,
-  }) => {
+  /** Sends a signing request for `account`, with the session it needs. */
+  async #requestSignature<T>(
+    { account, chain }: { account: WalletAccount; chain: string | undefined },
+    payload: (signing: {
+      chain: string
+      address: string
+      session: string
+    }) => VaultRequestPayload | (() => Promise<VaultRequestPayload>),
+  ): Promise<T> {
     const session = this.#liveSession()
     if (!session) {
       throw new DappError(
@@ -197,18 +211,15 @@ export class EveVaultWebWallet implements Wallet {
         'The account has no chain to sign on.',
       )
     }
-    let reply: { bytes: string; signature: string }
     try {
-      reply = await requestVault<{ bytes: string; signature: string }>({
+      return await requestVault<T>({
         vaultOrigin: this.#origin,
         appName: this.#appName,
-        payload: {
-          type: 'sign-personal-message',
+        payload: payload({
           chain: signChain,
-          message: toBase64(message),
           address: account.address,
           session,
-        },
+        }),
       })
     } catch (error) {
       // The vault no longer counts this site as connected: disconnect here
@@ -222,14 +233,56 @@ export class EveVaultWebWallet implements Wallet {
       }
       throw error
     }
-    return { bytes: reply.bytes, signature: reply.signature }
   }
 
-  #signTransaction: SuiSignTransactionMethod = async () => {
-    throw new DappError(
-      DappErrorCode.UNSUPPORTED,
-      'EVE Vault on the web can only sign messages.',
-    )
+  #signPersonalMessage: SuiSignPersonalMessageMethod = async ({
+    message,
+    account,
+    chain,
+  }) => {
+    const { bytes, signature } = await this.#requestSignature<{
+      bytes: string
+      signature: string
+    }>({ account, chain }, (signing) => ({
+      type: 'sign-personal-message',
+      message: toBase64(message),
+      ...signing,
+    }))
+    return { bytes, signature }
+  }
+
+  #signTransaction: SuiSignTransactionMethod = async ({
+    transaction,
+    account,
+    chain,
+  }) => {
+    const { bytes, signature } = await this.#requestSignature<{
+      bytes: string
+      signature: string
+    }>({ account, chain }, (signing) => async () => ({
+      type: 'sign-transaction',
+      transaction: await transaction.toJSON(),
+      ...signing,
+    }))
+    return { bytes, signature }
+  }
+
+  #signAndExecuteTransaction: SuiSignAndExecuteTransactionMethod = async ({
+    transaction,
+    account,
+    chain,
+  }) => {
+    const { bytes, signature, digest, effects } = await this.#requestSignature<{
+      bytes: string
+      signature: string
+      digest: string
+      effects: string
+    }>({ account, chain }, (signing) => async () => ({
+      type: 'sign-and-execute-transaction',
+      transaction: await transaction.toJSON(),
+      ...signing,
+    }))
+    return { bytes, signature, digest, effects }
   }
 }
 
