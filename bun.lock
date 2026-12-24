@@ -29,8 +29,8 @@
       "dependencies": {
         "@evefrontier/dapp-kit": "workspace:*",
         "@eveworld/ui-components": "workspace:*",
-        "@mysten/dapp-kit-core": "^2.0.5",
-        "@mysten/dapp-kit-react": "^3.0.5",
+        "@mysten/dapp-kit-core": "^2.0.6",
+        "@mysten/dapp-kit-react": "^3.0.6",
         "@openfeature/react-sdk": "^1.4.1",
         "@openfeature/web-sdk": "^1.10.0",
         "@tanstack/react-query": "^5.108.7",
@@ -41,7 +41,7 @@
       },
       "devDependencies": {
         "@types/node": "^25.9.13",
-        "@types/react": "^19.3.3",
+        "@types/react": "^19.3.4",
         "@types/react-dom": "^19.3.0",
         "@vitejs/plugin-react-swc": "^4.3.3",
         "@vitest/ui": "5.1.2",
@@ -56,11 +56,11 @@
       "version": "0.2.2",
       "dependencies": {
         "@evefrontier/wallet-core": "0.3.1",
-        "@evefrontier/world-sdk": "^1.1.30",
-        "@mysten/dapp-kit-core": "^2.0.5",
-        "@mysten/dapp-kit-react": "^3.0.5",
+        "@evefrontier/world-sdk": "^1.1.32",
+        "@mysten/dapp-kit-core": "^2.0.6",
+        "@mysten/dapp-kit-react": "^3.0.6",
         "@mysten/sui": "^3.1.2",
-        "@mysten/wallet-standard": "^0.22.1",
+        "@mysten/wallet-standard": "^0.23.0",
         "@mysten/window-wallet-core": "0.4.1",
         "@tanstack/react-query": "^5.108.7",
         "graphql-sse": "^2.6.4",
@@ -68,7 +68,7 @@
       },
       "devDependencies": {
         "@types/node": "^25.9.13",
-        "@types/react": "^19.3.3",
+        "@types/react": "^19.3.4",
         "@vitejs/plugin-react-swc": "^4.3.3",
         "@vitest/coverage-v8": "5.1.2",
         "@vitest/ui": "5.1.2",
@@ -90,7 +90,7 @@
         "react": "^19.2.4",
       },
       "devDependencies": {
-        "@types/react": "^19.2.14",
+        "@types/react": "^19.3.4",
         "@types/react-dom": "^19.3.0",
         "react-dom": "^19.3.1",
         "typescript": "^7.0.2",
@@ -392,7 +392,7 @@
 
     "@evefrontier/wallet-core": ["@evefrontier/wallet-core@0.3.1", "", { "dependencies": { "@mysten/sui": "^3.0.1", "@mysten/wallet-standard": "^0.22.1", "@mysten/webcrypto-signer": "^0.3.1", "@scure/bip39": "^2.4.0" }, "peerDependencies": { "@ledgerhq/hw-transport-webhid": "^6.0.0", "@mysten/ledgerjs-hw-app-sui": "^0.9.1", "@mysten/signers": "^2.0.1" }, "optionalPeers": ["@ledgerhq/hw-transport-webhid", "@mysten/ledgerjs-hw-app-sui", "@mysten/signers"] }, "sha512-qlhTRK3xNuUnlG6SW12pcv4UAwxMhDzgh0KnqMxavVfne+F8RQ73iIjP7NPEbURoC39yXCkA+rIaD3hn71daNg=="],
 
-    "@evefrontier/world-sdk": ["@evefrontier/world-sdk@1.1.30", "", { "dependencies": { "@noble/hashes": "^2.4.0" }, "peerDependencies": { "@mysten/sui": "^3.0.1" } }, "sha512-jInrdkSyKnSIfp8aHA+VE7ZeOCiBvSvZgMIoVR7MQoPMz5lGI7tkH6W9FbdBHorkj658xascDde4fEMeimuZUg=="],
+    "@evefrontier/world-sdk": ["@evefrontier/world-sdk@1.1.32", "", { "dependencies": { "@noble/hashes": "^2.4.0" }, "peerDependencies": { "@mysten/sui": "^3.0.1" } }, "sha512-LW9ti5+x94jKPwewP52Lj5QiNhZ5tKnjDPaMGLfi3mNUFAj6GAWV95U6ZBT6YDTUh1Vg3cH7c6XgBtr816nNYA=="],
 
     "@eveworld/assembly": ["@eveworld/assembly@workspace:packages/apps/assembly"],
 
@@ -444,9 +444,9 @@
 
     "@mysten/bcs": ["@mysten/bcs@2.1.4", "", { "dependencies": { "@mysten/utils": "^0.4.2", "@scure/base": "^2.3.0" } }, "sha512-ksfm0HGy82iDcuLaf4kAduaeTNqALH8D8WCdxxwU/L2Gpk4SnqoC7D8R4qMoMpCSkh56CFVG3Tme343Iz2P8PA=="],
 
-    "@mysten/dapp-kit-core": ["@mysten/dapp-kit-core@2.0.5", "", { "dependencies": { "@floating-ui/dom": "^1.8.0", "@lit-labs/scoped-registry-mixin": "^1.0.4", "@lit/task": "^1.0.3", "@mysten/slush-wallet": "^2.0.5", "@mysten/utils": "^0.4.2", "@mysten/wallet-standard": "^0.22.5", "@nanostores/lit": "^0.2.3", "@wallet-standard/ui": "^1.0.3", "@wallet-standard/ui-registry": "^1.1.1", "@webcomponents/scoped-custom-element-registry": "^0.0.10", "lit": "^3.3.3", "nanostores": "^1.4.2" }, "peerDependencies": { "@mysten/sui": "^3.1.2" } }, "sha512-88AbB+aI8D1B2sxs72avLdz3+/T9XHNXZ+/PHA4x286NCwXmlxr9lW6w2VHz56/9OL79vtfm26jhsCx0gH4p7A=="],
+    "@mysten/dapp-kit-core": ["@mysten/dapp-kit-core@2.0.6", "", { "dependencies": { "@floating-ui/dom": "^1.8.0", "@lit-labs/scoped-registry-mixin": "^1.0.4", "@lit/task": "^1.0.3", "@mysten/slush-wallet": "^2.0.6", "@mysten/utils": "^0.4.2", "@mysten/wallet-standard": "^0.23.0", "@nanostores/lit": "^0.2.3", "@wallet-standard/ui": "^1.0.3", "@wallet-standard/ui-registry": "^1.1.1", "@webcomponents/scoped-custom-element-registry": "^0.0.10", "lit": "^3.3.3", "nanostores": "^1.4.2" }, "peerDependencies": { "@mysten/sui": "^3.2.0" } }, "sha512-AtHdjegEg+jJu86qFz89a9olCIqlT2IcvQARARy12yX4h2GVNXrji16pum48CN1A/lcymS3Y48bU0io7XPR/7w=="],
 
-    "@mysten/dapp-kit-react": ["@mysten/dapp-kit-react@3.0.5", "", { "dependencies": { "@lit/react": "^1.0.8", "@mysten/dapp-kit-core": "^2.0.5", "@nanostores/react": "^1.0.0", "nanostores": "^1.4.2" }, "peerDependencies": { "@types/react": ">=17.0.0", "react": ">=17.0.0" } }, "sha512-f28aF9Tqgb+4P43QY68iwVmGlCHK3VwEFPuwoqw4xF7Ak6Ypa/IKWGemxELgenRVTxPpJFozllped5WzfSqexA=="],
+    "@mysten/dapp-kit-react": ["@mysten/dapp-kit-react@3.0.6", "", { "dependencies": { "@lit/react": "^1.0.8", "@mysten/dapp-kit-core": "^2.0.6", "@nanostores/react": "^1.0.0", "nanostores": "^1.4.2" }, "peerDependencies": { "@types/react": ">=17.0.0", "react": ">=17.0.0" } }, "sha512-yVJwsm112GR557ylG8n+cJTeDU/k3G9bSv3p+D29uDW3CThTOA8b9xvjceMSRT5X3oJ5Y6K70PaYiii20dvxSA=="],
 
     "@mysten/slush-wallet": ["@mysten/slush-wallet@2.0.6", "", { "dependencies": { "@mysten/utils": "^0.4.2", "@mysten/wallet-standard": "^0.23.0", "@mysten/window-wallet-core": "^0.4.1", "valibot": "^1.4.2" }, "peerDependencies": { "@mysten/sui": "^3.2.0" } }, "sha512-id2TvIW7NDivhiqLewpngUag6F1uThMNpWKe01/kqs5dOHA9EwmUa8MmhJoZF8QHYH5kXwXcuVXMQzqesuIXgw=="],
 
@@ -454,7 +454,7 @@
 
     "@mysten/utils": ["@mysten/utils@0.4.2", "", {}, "sha512-K/5eBuYKxUFCrYcic1lvYvWE9OVSH581cjVjwsSJGUqPit91nZq2acUwes+B4lo98VE/CILIUeBcyEIvuNxMhA=="],
 
-    "@mysten/wallet-standard": ["@mysten/wallet-standard@0.22.5", "", { "dependencies": { "@wallet-standard/core": "1.1.2" }, "peerDependencies": { "@mysten/sui": "^3.0.0" } }, "sha512-ItZYcOskZBnZPU6APhyZIF0rrhLt3+Kdj1mhunpeSq2l8dtxnR5EUxTuVdrvcj7ycIlPJX5HhKXVixAUzZmruA=="],
+    "@mysten/wallet-standard": ["@mysten/wallet-standard@0.23.0", "", { "dependencies": { "@wallet-standard/core": "1.1.2" }, "peerDependencies": { "@mysten/sui": "^3.0.0" } }, "sha512-r7hDZdq1xUiVlQ2qapE5E8OTYTB0PPZllPvl04omTFdc1QUK+yQQR+l7r3/7sYpU0+mznBAUesNCu93LBZFR2w=="],
 
     "@mysten/webcrypto-signer": ["@mysten/webcrypto-signer@0.3.1", "", { "dependencies": { "@noble/curves": "^2.3.0" }, "peerDependencies": { "@mysten/sui": "^3.0.0" } }, "sha512-BBbKSpkeW69nMg/sxmQ3PfVPa8eom9SzBodzO+HrThxbUS6O+6gMeOQ76X2ZqUKfwqn58OUxQWlDXZE7UzbaQQ=="],
 
@@ -652,7 +652,7 @@
 
     "@types/parse-json": ["@types/parse-json@4.0.2", "", {}, "sha512-dISoDXWWQwUquiKsyZ4Ng+HX2KsPL7LyHKHQwgGFEA3IaKac4Obd+h2a/a6waisAoepJlBcx9paWqjA8/HVjCw=="],
 
-    "@types/react": ["@types/react@19.3.3", "", { "dependencies": { "csstype": "^3.2.2" } }, "sha512-K8uWpJc4teiuOPdiP1umjeA9rGMgVPiXuoL66fcS1QlwBT1WMqY8PORmub9FadopIs+RCW6siYEs7Lpq+vDlog=="],
+    "@types/react": ["@types/react@19.3.4", "", { "dependencies": { "csstype": "^3.2.2" } }, "sha512-T+yZThgNTZ3fbdj82vUZZMO8JtHd6YiHXHhd65LkIyi8wrWmc3rMXgQsFM0M7AqNqkr+A0Yvvg9+Do6MlK5GbA=="],
 
     "@types/react-dom": ["@types/react-dom@19.3.0", "", { "peerDependencies": { "@types/react": "^19.3.0" } }, "sha512-ZI7bU42mZXXKHn/qNLEw2IrbiINU7X5+vfgdixBHkCNpYWXjKgfQ/P+uyGb5CjOLB9UcnTeg3rylQtV2hym44Q=="],
 
@@ -1314,7 +1314,7 @@
 
     "@changesets/cli/@clack/prompts": ["@clack/prompts@1.9.0", "", { "dependencies": { "@clack/core": "1.6.0", "fast-string-width": "^3.0.2", "fast-wrap-ansi": "^0.2.0", "sisteransi": "^2.0.0" } }, "sha512-tEj8X2No2A1c9NDnZECxiiJ8TP3vmFlN9tLlLeSaMqVW4tUmVG2R4qpv/eP4zymWxnymYLkLcIYVV0VcWj3RCQ=="],
 
-    "@mysten/slush-wallet/@mysten/wallet-standard": ["@mysten/wallet-standard@0.23.0", "", { "dependencies": { "@wallet-standard/core": "1.1.2" }, "peerDependencies": { "@mysten/sui": "^3.0.0" } }, "sha512-r7hDZdq1xUiVlQ2qapE5E8OTYTB0PPZllPvl04omTFdc1QUK+yQQR+l7r3/7sYpU0+mznBAUesNCu93LBZFR2w=="],
+    "@evefrontier/wallet-core/@mysten/wallet-standard": ["@mysten/wallet-standard@0.22.5", "", { "dependencies": { "@wallet-standard/core": "1.1.2" }, "peerDependencies": { "@mysten/sui": "^3.0.0" } }, "sha512-ItZYcOskZBnZPU6APhyZIF0rrhLt3+Kdj1mhunpeSq2l8dtxnR5EUxTuVdrvcj7ycIlPJX5HhKXVixAUzZmruA=="],
 
     "@rollup/pluginutils/estree-walker": ["estree-walker@2.0.2", "", {}, "sha512-Rfkk/Mp/DL7JVje3u18FxFujQlTNR2q6QfMSMB7AvCBx91NGj/ba3kCfza0f6dVDbw7YlRf/nDrn7pQrCCyQ/w=="],
 
@@ -1335,8 +1335,6 @@
     "nx/dotenv": ["dotenv@16.4.7", "", {}, "sha512-47qPchRCykZC03FhkYAhrvwU4xDBFIj1QPqaarj6mdM/hgUzfPHcpkHJOn3mJAufFeeAxAzeGsr5X0M4k6fLZQ=="],
 
     "parse-json/lines-and-columns": ["lines-and-columns@1.2.4", "", {}, "sha512-7ylylesZQ/PV29jhEDl3Ufjo6ZX7gCqJr5F7PKrqc93v7fzSymt1BpwEU8nAUXs8qzzvqhbjhK5QZg6Mt/HkBg=="],
-
-    "typedoc/typescript": ["@typescript/typescript6@6.0.2", "", { "dependencies": { "@typescript/old": "npm:typescript@^6" }, "bin": { "tsc6": "bin/tsc6" } }, "sha512-mbCddXd+jm7hfx7w2YU64/Av4/NqqeG3GoRZgxPcgoTxYjhrcfJRw9ULch71SS4G+Q3bOXFhRvPqjguN0Hyp5w=="],
 
     "@changesets/cli/@clack/prompts/@clack/core": ["@clack/core@1.6.0", "", { "dependencies": { "fast-string-width": "^3.0.2", "fast-wrap-ansi": "^0.2.0", "sisteransi": "^2.0.0" } }, "sha512-4GZynIB2IIe431odxesswvWTCP6orvqd6e2b07b3VFWBQRqUqIHc/EPIZwFoKS692QBp+ooPuXKaJV8g4kXuYA=="],
 
