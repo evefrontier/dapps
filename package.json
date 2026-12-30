@@ -9,7 +9,7 @@
     "prepare": "husky || true"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.11",
+    "@biomejs/biome": "2.6.12",
     "@typescript/typescript6": "npm:@typescript/typescript6@^6.0.2",
     "@nx/vite": "23.3.3",
     "@nx/web": "23.3.3",
