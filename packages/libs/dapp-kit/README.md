@@ -79,11 +79,13 @@ By default, `EveFrontierProvider` only restores a previous session (Mysten dapp-
 
 ### EVE Vault on the web
 
-Players without the EVE Vault extension, on a phone for example, connect through EVE Vault's web app: each request opens its `/dapp-request` popup. dapp-kit registers this wallet (`EveVaultWebWallet`, named `Eve Vault Web`) for you. It connects and signs personal messages only: no transactions, sponsored or not.
+Players without the EVE Vault extension, on a phone for example, connect through EVE Vault's web app: each request opens its `/dapp-request` popup. dapp-kit registers this wallet (`EveVaultWebWallet`, named `Eve Vault Web`) for you. It connects, signs personal messages, and signs or executes transactions the dApp builds, whose gas the player pays. It can't send sponsored transactions.
 
 - The popup is opened by the connect or sign call itself, so make that call straight from a click; browsers, phones especially, block popups opened later.
 - The vault is the one for the page's world tier (`getVaultWebOrigin`). Set `VITE_EVE_VAULT_WEB_ORIGIN` to use another, e.g. `http://localhost:3005` for a local vault.
 - Refusals reject with a `DappError` whose `code` is a `DappErrorCode` (`user_rejected`, `not_connected`, `wrong_network`, `invalid_request`, …), the same codes the extension uses.
+- A vault that doesn't sign transactions yet refuses them with `unsupported`.
+- `signAndExecuteTransaction` rejects with `outcome_unknown` when the popup closes without a reply, because the transaction may have run: check the chain before retrying.
 
 A dApp that doesn't use dapp-kit can register the same wallet:
 
