@@ -1,6 +1,6 @@
 # Code Review Guide for EVE Frontier Dapps
 
-This guide provides instructions for agents reviewing code changes in this TypeScript/React monorepo. Focus on architectural patterns, component design, Sui SDK usage, and testing rather than linting issues (which are handled by ESLint and Prettier).
+This guide provides instructions for agents reviewing code changes in this TypeScript/React monorepo. Focus on architectural patterns, component design, Sui SDK usage, and testing rather than linting issues (which are handled by Biome).
 
 ## Table of Contents
 
@@ -455,10 +455,10 @@ it('works with TenantItemId struct', () => {
 
 Do not flag issues handled by automated tools:
 
-- **Code formatting** - Handled by Prettier
-- **Unused imports** - Handled by ESLint
+- **Code formatting** - Handled by Biome
+- **Import order** - Handled by Biome
+- **Unused imports in dapp-kit** - Handled by `tsc`
 - **TypeScript strict checks** - Handled by `tsc`
-- **Naming conventions** - Handled by ESLint rules
 
 Focus on logic, architecture, Sui SDK usage, testing, and type safety rather than style issues.
 
@@ -479,7 +479,7 @@ Focus on logic, architecture, Sui SDK usage, testing, and type safety rather tha
 
 **Bad Review Comment:**
 
-> "You should add a semicolon here." (Handled by Prettier)
+> "You should add a semicolon here." (Handled by Biome)
 
 **Good Review Comment:**
 
@@ -487,4 +487,4 @@ Focus on logic, architecture, Sui SDK usage, testing, and type safety rather tha
 
 **Bad Review Comment:**
 
-> "This import is unused." (Handled by ESLint)
+> "These imports are out of order." (Handled by Biome)

@@ -107,7 +107,7 @@ Releases are cut from GitHub releases and tags. The tag must match the package's
 
 1. Bump the version in `packages/apps/assembly/package.json` and update its `CHANGELOG.md`.
 2. Push a tag `dapp/v<version>`.
-   - [`image.yaml`](./.github/workflows/image.yaml) scans the sources with Grype, then builds one Caddy-served container image per tier (`dev`, `test`, `uat`, `live`) and architecture (`amd64`, `arm64`).
+   - [`image.yaml`](./.github/workflows/image.yaml) scans the sources with Grype, then builds one Caddy-served container image per tier (`dev`, `test`, `uat`, `ptu`, `live`) and architecture (`amd64`, `arm64`).
    - Tier configuration is baked into each bundle at build time. Images are pushed to ECR as `<version>-<tier>-<arch>`.
 
 ## License

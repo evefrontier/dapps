@@ -81,8 +81,8 @@ To get a local copy of the project up and running, follow these simple steps.
 1.  **Clone the Repository**
 
     ```bash
-    git clone https://github.com/evefrontier/eve-frontier-dapps.git
-    cd eve-frontier-dapps/packages/apps/assembly
+    git clone https://github.com/evefrontier/dapps.git
+    cd dapps/packages/apps/assembly
     ```
 
 2.  **Install Packages**
